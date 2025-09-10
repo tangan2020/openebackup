@@ -1,15 +1,15 @@
 /*
-* This file is a part of the open-eBackup project.
-* This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
-* If a copy of the MPL was not distributed with this file, You can obtain one at
-* http://mozilla.org/MPL/2.0/.
-*
-* Copyright (c) [2024] Huawei Technologies Co.,Ltd.
-*
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
-* EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
-* MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
-*/
+ * This file is a part of the open-eBackup project.
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * http://mozilla.org/MPL/2.0/.
+ *
+ * Copyright (c) [2024] Huawei Technologies Co.,Ltd.
+ *
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+ * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ */
 import { Component, OnInit, TemplateRef, ViewChild } from '@angular/core';
 import {
   AbstractControl,
@@ -144,9 +144,7 @@ export class RegisterVmComponent implements OnInit {
     [ResourceType.NUTANIX]: this.i18n.get(
       'protection_register_nutanix_cert_tips_label'
     ),
-    [ResourceType.HCI]: this.i18n.get(
-      'protection_register_hci_cert_tips_label'
-    )
+    [ResourceType.HCI]: this.i18n.get('protection_register_hci_cert_tips_label')
   };
 
   @ViewChild('storageTypeTpl', { static: true }) storageTypeTpl: TemplateRef<
@@ -189,7 +187,10 @@ export class RegisterVmComponent implements OnInit {
 
   getProxyOptions() {
     if (
-      !includes([ResourceType.CNWARE, ResourceType.NUTANIX, ResourceType.HCI], this.resourceType)
+      !includes(
+        [ResourceType.CNWARE, ResourceType.NUTANIX, ResourceType.HCI],
+        this.resourceType
+      )
     ) {
       return;
     }
@@ -356,7 +357,10 @@ export class RegisterVmComponent implements OnInit {
     });
 
     if (
-      includes([ResourceType.CNWARE, ResourceType.NUTANIX, ResourceType.HCI], this.resourceType)
+      includes(
+        [ResourceType.CNWARE, ResourceType.NUTANIX, ResourceType.HCI],
+        this.resourceType
+      )
     ) {
       this.formGroup
         .get('ip')
@@ -596,7 +600,7 @@ export class RegisterVmComponent implements OnInit {
 
           if (
             includes(
-              [ResourceType.CNWARE, ResourceType.NUTANIX, ResourceType.HCI],
+              [ResourceType.CNWARE, ResourceType.SmartX, ResourceType.NUTANIX, ResourceType.HCI],
               this.resourceType
             )
           ) {
@@ -800,7 +804,10 @@ export class RegisterVmComponent implements OnInit {
   }
   getOriginInfo(startPage) {
     if (
-      includes([ResourceType.CNWARE, ResourceType.NUTANIX, ResourceType.HCI], this.resourceType)
+      includes(
+        [ResourceType.CNWARE, ResourceType.NUTANIX, ResourceType.HCI],
+        this.resourceType
+      )
     ) {
       return;
     }
@@ -993,7 +1000,15 @@ export class RegisterVmComponent implements OnInit {
   create(): Observable<void> {
     return new Observable<void>((observer: Observer<void>) => {
       if (
-        includes([ResourceType.CNWARE, ResourceType.NUTANIX, ResourceType.HCI], this.resourceType)
+        includes(
+          [
+            ResourceType.CNWARE,
+            ResourceType.SmartX,
+            ResourceType.NUTANIX,
+            ResourceType.HCI
+          ],
+          this.resourceType
+        )
       ) {
         this.protectedEnvironmentApiService
           .RegisterProtectedEnviroment({
@@ -1034,7 +1049,10 @@ export class RegisterVmComponent implements OnInit {
   modify(): Observable<void> {
     return new Observable<void>((observer: Observer<void>) => {
       if (
-        includes([ResourceType.CNWARE, ResourceType.NUTANIX, ResourceType.HCI], this.resourceType)
+        includes(
+          [ResourceType.CNWARE, ResourceType.SmartX, ResourceType.NUTANIX, ResourceType.HCI],
+          this.resourceType
+        )
       ) {
         this.protectedEnvironmentApiService
           .UpdateProtectedEnvironment({

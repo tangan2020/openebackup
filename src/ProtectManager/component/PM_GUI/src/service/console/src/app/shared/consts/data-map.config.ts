@@ -4400,6 +4400,30 @@ export const DataMap = {
       value: 'HCIVm',
       label: 'common_hci_vm_label'
     },
+    SmartX: {
+      value: 'SmartX',
+      label: 'common_hci_label'
+    },
+    SmartXHostPool: {
+      value: 'SmartXHostPool',
+      label: 'common_smartx_host_pool_label'
+    },
+    SmartXCluster: {
+      value: 'SmartXCluster',
+      label: 'common_smartx_cluster_label'
+    },
+    SmartXHost: {
+      value: 'SmartXHost',
+      label: 'common_smartx_host_label'
+    },
+    SmartXVm: {
+      value: 'SmartXVm',
+      label: 'common_smartx_vm_label'
+    },
+    SmartXDisk: {
+      value: 'SmartXDisk',
+      label: 'common_disk_label'
+    },
     cloudGroup: {
       value: 'CloudVmGroup',
       label: 'common_cnware_vm_label'

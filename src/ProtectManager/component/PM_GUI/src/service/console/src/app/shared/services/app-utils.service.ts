@@ -1135,6 +1135,50 @@ export class AppUtilsService {
             DataMap.Job_Target_Type.nutanixVm.value
           ]
         },
+         {
+          id: 'SmartX',
+          // 保护策略的ID
+          slaId: ApplicationType.SmartX,
+          // 统计数量会用到
+          key: [
+            DataMap.Resource_Type.SmartXCluster.value,
+            DataMap.Resource_Type.SmartXHost.value,
+            DataMap.Resource_Type.SmartXVm.value
+          ],
+          // 资源集
+          resourceSetKey: [
+            DataMap.Resource_Type.SmartXCluster.value,
+            DataMap.Resource_Type.SmartXHost.value,
+            DataMap.Resource_Type.SmartXVm.value,
+            ResourceSetType.RESOURCE_GROUP
+          ],
+          hide: !includes(items, ApplicationType.SmartX),
+          label: this.i18n.get('common_smartx_label'),
+          prefix: 'S',
+          color: '#44A8FF',
+          protected_count: 0,
+          count: 0,
+          // 保护对应的URL
+          protectionUrl: RouterUrl.ProtectionVirtualizationSmartX,
+          // 副本URL
+          copyUrl: RouterUrl.ExploreCopyDataCNware,
+          // 即时挂载URL
+          // livemountUrl: RouterUrl.ExploreLiveMountApplicationCnware,
+          // 已废弃
+          antiUrl: RouterUrl.ExploreAntiApplicationCnware,
+          // 已废弃
+          resType: ResourceType.CNWARE,
+          // 资源集的大类
+          resourceSetType: ResourceSetType.HCI,
+          // 已废弃。为了不同的部署形态。
+          // jobTargetType: [
+          //   DataMap.Job_Target_Type.cNware.value,
+          //   DataMap.Job_Target_Type.cNwareHostPool.value,
+          //   DataMap.Job_Target_Type.cNwareCluster.value,
+          //   DataMap.Job_Target_Type.cNwareHost.value,
+          //   DataMap.Job_Target_Type.cNwareVm.value
+          // ]
+        },
         {
           id: 'HCI',
           // 保护策略的ID

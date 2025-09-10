@@ -161,7 +161,8 @@ export enum ResourceType {
   HCSProject = 'HCSProject',
   Virtualization = 'Virtualization',
   VirtualPlatform = 'VirtualPlatform',
-  HCI = 'HCI'
+  HCI = 'HCI',
+  SmartX = 'SmartX'
 }
 
 // 保护资源类型以及批量保护还是单个保护
@@ -342,7 +343,8 @@ export enum ApplicationType {
   CommonShare = 'CommonShare',
   ActiveDirectory = 'ADDS',
   ApsaraStack = 'ApsaraStack',
-  HCI="HCIVm"
+  HCI="HCIVm",
+  SmartX="SmartXVm"
 }
 
 export const allAppType = {
