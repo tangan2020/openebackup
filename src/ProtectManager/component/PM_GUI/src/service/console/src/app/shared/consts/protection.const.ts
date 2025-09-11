@@ -276,7 +276,8 @@ export enum ResourceSetType {
   Worm = 'PREVENT_EXTORTION_AND_WORM',
   Report = 'REPORT',
   ReportSubscription = 'SCHEDULE_REPORT',
-  HCI = 'HCI'
+  HCI = 'HCI',
+  SmartX = 'SmartX',
 }
 
 // 用于资源集的类型（老的）

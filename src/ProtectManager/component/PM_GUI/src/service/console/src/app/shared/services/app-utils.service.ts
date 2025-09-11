@@ -1161,15 +1161,15 @@ export class AppUtilsService {
           // 保护对应的URL
           protectionUrl: RouterUrl.ProtectionVirtualizationSmartX,
           // 副本URL
-          copyUrl: RouterUrl.ExploreCopyDataCNware,
+          copyUrl: RouterUrl.ExploreCopyDataSmartx,
           // 即时挂载URL
           // livemountUrl: RouterUrl.ExploreLiveMountApplicationCnware,
           // 已废弃
           antiUrl: RouterUrl.ExploreAntiApplicationCnware,
           // 已废弃
-          resType: ResourceType.CNWARE,
+          resType: ResourceType.SmartX,
           // 资源集的大类
-          resourceSetType: ResourceSetType.HCI,
+          resourceSetType: ResourceSetType.SmartX,
           // 已废弃。为了不同的部署形态。
           // jobTargetType: [
           //   DataMap.Job_Target_Type.cNware.value,
