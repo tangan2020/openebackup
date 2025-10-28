@@ -2,6 +2,7 @@ aux_source_directory(. CLOUD_VOLUME_SRCS)
 aux_source_directory(cinder_volume CINDER_VOLUME_SRCS)
 aux_source_directory(cnware_volume CNWARE_VOLUME_SRCS)
 aux_source_directory(nutanix_volume NUTANIX_VOLUME_SRCS)
+aux_source_directory(smartx_volume SMARTX_VOLUME_SRCS)
 
 add_subdirectory(apsara_volume)
 
@@ -11,6 +12,7 @@ add_library(cloud_volume_obj
         ${CINDER_VOLUME_SRCS}
         ${CNWARE_VOLUME_SRCS}
         ${NUTANIX_VOLUME_SRCS}
+        ${SMARTX_VOLUME_SRCS}
         )
 
 target_link_libraries(cloud_volume_obj
@@ -19,9 +21,11 @@ target_link_libraries(cloud_volume_obj
 
     PUBLIC
     apsara_volume_handler
+    zbs
 )
 
 target_link_directories(cloud_volume_obj
     PUBLIC
     ${PROTECT_ROOT_DIR}/libs
+    ${CMAKE_CURRENT_SOURCE_DIR}/smartx_volume/zadp/lib64
 )

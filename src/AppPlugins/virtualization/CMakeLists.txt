@@ -91,6 +91,7 @@ target_link_libraries(virtualization_plugin
     volume_common_obj
     oceanstor_obj
     cloud_volume_obj
+    stmartx_volume_obj
     volume_fusionstorage_obj
     aio_datamoverobj
     thrift_client
@@ -104,6 +105,7 @@ target_link_libraries(virtualization_plugin
     cnware_engine
     apsara_stack_engine
     nutanix_engine
+    smartx_engine
 
     PUBLIC
     pluginsdk
@@ -135,6 +137,7 @@ target_link_libraries(virtualization_plugin
     volume_common_obj
     oceanstor_obj
     cloud_volume_obj
+    stmartx_volume_obj
     volume_fusionstorage_obj
     aio_datamoverobj
     thrift_client
@@ -148,6 +151,7 @@ target_link_libraries(virtualization_plugin
     cnware_engine
     apsara_stack_engine
     nutanix_engine
+    smartx_engine
 
     PUBLIC
     pluginsdk

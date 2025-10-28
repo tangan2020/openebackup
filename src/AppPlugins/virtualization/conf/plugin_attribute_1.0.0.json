@@ -1,5 +1,5 @@
 {
-    "application": "Kubernetes,KubernetesNamespace,KubernetesStatefulSet,KubernetesPVC,HCScontainer,HCSCloudHost,HCSProject,HCSTenant,OpenStackContainer,OpenStackProject,OpenStackCloudServer,CNware,CNwareHostPool,CNwareCluster,CNwareHost,CNwareVm,CNwareDisk,ApsaraStack,APS-organization,APS-region,APS-zone,APS-resourceSet,APS-instance,APS-disk,HyperV,Hyper-V,HyperV.SCVMM,HyperV.Cluster,HyperV.Host,HyperV.VM,HyperV.Disk",
+    "application": "Kubernetes,KubernetesNamespace,KubernetesStatefulSet,KubernetesPVC,HCScontainer,HCSCloudHost,HCSProject,HCSTenant,OpenStackContainer,OpenStackProject,OpenStackCloudServer,CNware,CNwareHostPool,CNwareCluster,CNwareHost,CNwareVm,CNwareDisk,SmartX,SmartXHostPool,SmartXCluster,SmartXHost,SmartXVm,SmartXDisk,ApsaraStack,APS-organization,APS-region,APS-zone,APS-resourceSet,APS-instance,APS-disk,HyperV,Hyper-V,HyperV.SCVMM,HyperV.Cluster,HyperV.Host,HyperV.VM,HyperV.Disk",
     "name": "VirtualizationPlugin",
     "application_version": [{
         "application": "Virtualization",
@@ -37,6 +37,12 @@
         "CNwareHost": 20,
         "CNwareVm": 20,
         "CNwareDisk": 20,
+        "SmartX": 20,
+        "SmartXHostPool": 20,
+        "SmartXCluster": 20,
+        "SmartXHost": 20,
+        "SmartXVm": 20,
+        "SmartXDisk": 20,
         "ApsaraStack": 15,
         "APS-organization": 15,
         "APS-region": 15,

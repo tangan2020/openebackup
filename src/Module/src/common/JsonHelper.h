@@ -34,6 +34,13 @@ namespace Module {
         Module::JsonHelper::TypeToJsonValue(name, jsonValue[#name]);                                                           \
     }
 
+#define SERIAL_MEMEBER_ARRAY(name)                                                                                           \
+    if (serial) {                                                                                                      \
+        Module::JsonHelper::JsonValueToType(name, jsonValue);                                                       \
+    } else {                                                                                                           \
+        Module::JsonHelper::TypeToJsonValue(name, jsonValue);                                                           \
+    }
+
 #define SERIAL_MEMBER_TO_SPECIFIED_NAME(value, name)                                                                   \
     if (serial) {                                                                                                      \
         if (jsonValue.isMember(#name)) {                                                                               \
@@ -60,7 +67,7 @@ inline bool JsonValueToStruct(Json::Value& jsonValue, T& t)
     try {
         tmpValue.Serial(jsonValue, true);
     } catch (std::exception& e) {
-        COMMLOG(OS_LOG_ERROR, "Json value to struct throw a exception. %s", e.what());
+        COMMLOG(OS_LOG_ERROR, "Json value to struct throw a exception. %s, [%s]", e.what(), jsonValue.toStyledString().c_str());
         return false;
     }
     t = tmpValue;

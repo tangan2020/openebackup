@@ -293,6 +293,7 @@ target_link_libraries(virt_common_test
     apsara_stack_engine
     hcs_engine
     cnware_engine
+    smartx_engine
     fs_handler_obj
     oceanstor_obj
     volume_fusionstorage_obj
@@ -362,6 +363,7 @@ target_link_libraries(virt_job_controller_test
     apsara_stack_engine
     hcs_engine
     cnware_engine
+    smartx_engine
     fs_handler_obj
     securec
     basic_job
@@ -425,6 +427,7 @@ target_link_libraries(virt_handlers_test
     hcs_engine
     openstack_engine
     cnware_engine
+    smartx_engine
     fs_handler_obj
     oceanstor_obj
     volume_fusionstorage_obj
@@ -598,6 +601,7 @@ target_link_libraries(virtualization_plugin_test
     apsara_stack_engine
     hcs_engine
     cnware_engine
+    smartx_engine
     securec
     basic_job
     thrift_interface
