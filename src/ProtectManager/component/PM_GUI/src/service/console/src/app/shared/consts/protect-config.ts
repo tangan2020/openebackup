@@ -370,6 +370,39 @@ export const PROTECTION_CONFIG: any = {
       }
     ]
   },
+  [DataMap.Resource_Type.SmartXVm.value]: {
+    steps: [
+      {
+        component: ProtectionObjectComponent
+      },
+      ...BASIC_CONFIG,
+      {
+        component: ProtectionAdvancedComponent
+      }
+    ]
+  },
+  [DataMap.Resource_Type.SmartXHost.value]: {
+    steps: [
+      {
+        component: ProtectionObjectComponent
+      },
+      ...BASIC_CONFIG,
+      {
+        component: ProtectionAdvancedComponent
+      }
+    ]
+  },
+  [DataMap.Resource_Type.SmartXCluster.value]: {
+    steps: [
+      {
+        component: ProtectionObjectComponent
+      },
+      ...BASIC_CONFIG,
+      {
+        component: ProtectionAdvancedComponent
+      }
+    ]
+  },
   [DataMap.Resource_Type.nutanixVm.value]: {
     steps: [
       {

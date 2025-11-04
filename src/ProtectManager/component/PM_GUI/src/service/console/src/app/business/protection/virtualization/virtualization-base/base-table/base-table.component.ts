@@ -1,15 +1,15 @@
 /*
-* This file is a part of the open-eBackup project.
-* This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
-* If a copy of the MPL was not distributed with this file, You can obtain one at
-* http://mozilla.org/MPL/2.0/.
-*
-* Copyright (c) [2024] Huawei Technologies Co.,Ltd.
-*
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
-* EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
-* MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
-*/
+ * This file is a part of the open-eBackup project.
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * http://mozilla.org/MPL/2.0/.
+ *
+ * Copyright (c) [2024] Huawei Technologies Co.,Ltd.
+ *
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+ * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ */
 import {
   AfterViewInit,
   Component,
@@ -244,6 +244,7 @@ export class BaseTableComponent implements OnInit, OnChanges, AfterViewInit {
         );
         break;
       case DataMap.Resource_Type.cNwareVm.value:
+      case DataMap.Resource_Type.SmartXVm.value:
       case DataMap.Resource_Type.nutanixVm.value:
       case DataMap.Resource_Type.APSCloudServer.value:
       case DataMap.Resource_Type.hyperVVm.value:
@@ -268,6 +269,8 @@ export class BaseTableComponent implements OnInit, OnChanges, AfterViewInit {
         break;
       case DataMap.Resource_Type.cNwareHost.value:
       case DataMap.Resource_Type.cNwareCluster.value:
+      case DataMap.Resource_Type.SmartXHost.value:
+      case DataMap.Resource_Type.SmartXCluster.value:
       case DataMap.Resource_Type.nutanixHost.value:
       case DataMap.Resource_Type.nutanixCluster.value:
       case DataMap.Resource_Type.hyperVHost.value:
@@ -351,6 +354,7 @@ export class BaseTableComponent implements OnInit, OnChanges, AfterViewInit {
     ];
     switch (this.subType) {
       case DataMap.Resource_Type.cNwareCluster.value:
+      case DataMap.Resource_Type.SmartXCluster.value:
       case DataMap.Resource_Type.nutanixCluster.value:
         return [
           cols.uuid,
@@ -362,6 +366,7 @@ export class BaseTableComponent implements OnInit, OnChanges, AfterViewInit {
           cols.operation
         ];
       case DataMap.Resource_Type.cNwareHost.value:
+      case DataMap.Resource_Type.SmartXHost.value:
       case DataMap.Resource_Type.nutanixHost.value:
         return [
           cols.uuid,
@@ -374,6 +379,7 @@ export class BaseTableComponent implements OnInit, OnChanges, AfterViewInit {
           cols.operation
         ];
       case DataMap.Resource_Type.cNwareVm.value:
+      case DataMap.Resource_Type.SmartXVm.value:
         return [
           cols.uuid,
           cols.name,
@@ -505,6 +511,8 @@ export class BaseTableComponent implements OnInit, OnChanges, AfterViewInit {
     switch (this.subType) {
       case DataMap.Resource_Type.cNwareVm.value:
       case DataMap.Resource_Type.cNwareHost.value:
+      case DataMap.Resource_Type.SmartXVm.value:
+      case DataMap.Resource_Type.SmartXHost.value:
         return {
           cellRender: {
             type: 'status',
@@ -598,6 +606,7 @@ export class BaseTableComponent implements OnInit, OnChanges, AfterViewInit {
     const tdAlign = includes(
       [
         DataMap.Resource_Type.cNwareVm.value,
+        DataMap.Resource_Type.SmartXVm.value,
         DataMap.Resource_Type.nutanixVm.value,
         DataMap.Resource_Type.hyperVVm.value,
         DataMap.Resource_Type.APSCloudServer.value
@@ -1262,6 +1271,9 @@ export class BaseTableComponent implements OnInit, OnChanges, AfterViewInit {
           DataMap.Resource_Type.cNwareCluster.value,
           DataMap.Resource_Type.cNwareHost.value,
           DataMap.Resource_Type.cNwareHostPool.value,
+          DataMap.Resource_Type.SmartXCluster.value,
+          DataMap.Resource_Type.SmartXHost.value,
+          DataMap.Resource_Type.SmartXHostPool.value,
           DataMap.Resource_Type.nutanixCluster.value,
           DataMap.Resource_Type.nutanixHost.value
         ],
@@ -1333,12 +1345,16 @@ export class BaseTableComponent implements OnInit, OnChanges, AfterViewInit {
     switch (this.subType) {
       case DataMap.Resource_Type.cNwareCluster.value:
       case DataMap.Resource_Type.cNwareHost.value:
+      case DataMap.Resource_Type.SmartXCluster.value:
+      case DataMap.Resource_Type.SmartXHost.value:
       case DataMap.Resource_Type.nutanixCluster.value:
       case DataMap.Resource_Type.nutanixHost.value: {
         assign(item, JSON.parse(item.extendInfo?.details));
         break;
       }
-      case DataMap.Resource_Type.cNwareVm.value: {
+      case DataMap.Resource_Type.cNwareVm.value:
+      case DataMap.Resource_Type.SmartXVm.value:
+      {
         assign(item, JSON.parse(item.extendInfo?.details));
         const tags = isJson(item.extendInfo?.tags)
           ? JSON.parse(item.extendInfo?.tags)

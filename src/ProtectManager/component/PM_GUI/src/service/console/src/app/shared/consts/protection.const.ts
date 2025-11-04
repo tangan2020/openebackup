@@ -494,6 +494,10 @@ export const VM_ICONS = [
     label: 'common_cnware_label'
   },
   {
+    id: ApplicationType.SmartX,
+    label: 'common_smartx_label'
+  },
+  {
     id: ApplicationType.Nutanix,
     label: 'common_nutanix_label'
   },
