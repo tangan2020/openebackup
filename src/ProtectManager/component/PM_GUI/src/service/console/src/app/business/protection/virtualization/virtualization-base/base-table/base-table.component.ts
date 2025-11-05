@@ -85,6 +85,7 @@ import {
 } from 'lodash';
 import { combineLatest, Observable } from 'rxjs';
 import { SummaryComponent } from '../../cnware/summary/summary.component';
+import { SummaryComponent as smartxSummaryComponent } from '../../smartx/summary/summary.component';
 import { SummaryComponent as nutanixSummaryComponent } from '../../nutanix/summary/summary.component';
 import { CreateGroupComponent } from '../../virtualization-group/create-group/create-group.component';
 import { GetLabelOptionsService } from '../../../../../shared/services/get-labels.service';
@@ -1353,8 +1354,7 @@ export class BaseTableComponent implements OnInit, OnChanges, AfterViewInit {
         break;
       }
       case DataMap.Resource_Type.cNwareVm.value:
-      case DataMap.Resource_Type.SmartXVm.value:
-      {
+      case DataMap.Resource_Type.SmartXVm.value: {
         assign(item, JSON.parse(item.extendInfo?.details));
         const tags = isJson(item.extendInfo?.tags)
           ? JSON.parse(item.extendInfo?.tags)
@@ -1556,6 +1556,13 @@ export class BaseTableComponent implements OnInit, OnChanges, AfterViewInit {
 
   getResourceDetail(data) {
     this.currentDetailUuid = data.uuid;
+    const isSmartX = includes(
+      [
+        DataMap.Resource_Type.SmartXCluster.value,
+        DataMap.Resource_Type.SmartXHost.value
+      ],
+      this.subType
+    );
     if (
       includes(
         [
@@ -1582,6 +1589,8 @@ export class BaseTableComponent implements OnInit, OnChanges, AfterViewInit {
           this.subType
         )
           ? nutanixSummaryComponent
+          : isSmartX
+          ? smartxSummaryComponent
           : SummaryComponent,
         lvComponentParams: {
           item: {
