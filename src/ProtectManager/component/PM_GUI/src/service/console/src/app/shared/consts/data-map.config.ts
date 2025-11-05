@@ -2650,6 +2650,26 @@ export const DataMap = {
       value: 'CNwareVm',
       label: 'common_cnware_vm_label'
     },
+    SmartX: {
+      value: 'SmartX',
+      label: 'common_smartx_env_label'
+    },
+    SmartXHostPool: {
+      value: 'SmartXHostPool',
+      label: 'common_smartx_host_pool_label'
+    },
+    SmartXCluster: {
+      value: 'SmartXCluster',
+      label: 'common_smartx_cluster_label'
+    },
+    SmartXHost: {
+      value: 'SmartXHost',
+      label: 'common_smartx_host_label'
+    },
+    SmartXVm: {
+      value: 'SmartXVm',
+      label: 'common_smartx_vm_label'
+    },
     FusionComputePlatform: {
       value: 'Platform__and__FusionCompute',
       label: 'common_fc_platform_label'

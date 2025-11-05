@@ -144,7 +144,9 @@ export class RegisterVmComponent implements OnInit {
     [ResourceType.NUTANIX]: this.i18n.get(
       'protection_register_nutanix_cert_tips_label'
     ),
-    [ResourceType.HCI]: this.i18n.get('protection_register_hci_cert_tips_label')
+    [ResourceType.HCI]: this.i18n.get('protection_register_hci_cert_tips_label'),
+    [ResourceType.SmartX]: this.i18n.get('protection_register_smartx_cert_tips_label'),
+
   };
 
   @ViewChild('storageTypeTpl', { static: true }) storageTypeTpl: TemplateRef<
@@ -188,7 +190,7 @@ export class RegisterVmComponent implements OnInit {
   getProxyOptions() {
     if (
       !includes(
-        [ResourceType.CNWARE, ResourceType.NUTANIX, ResourceType.HCI],
+        [ResourceType.CNWARE, ResourceType.NUTANIX, ResourceType.HCI, ResourceType.SmartX],
         this.resourceType
       )
     ) {
@@ -358,7 +360,7 @@ export class RegisterVmComponent implements OnInit {
 
     if (
       includes(
-        [ResourceType.CNWARE, ResourceType.NUTANIX, ResourceType.HCI],
+        [ResourceType.CNWARE, ResourceType.NUTANIX, ResourceType.HCI, ResourceType.SmartX],
         this.resourceType
       )
     ) {
@@ -805,7 +807,7 @@ export class RegisterVmComponent implements OnInit {
   getOriginInfo(startPage) {
     if (
       includes(
-        [ResourceType.CNWARE, ResourceType.NUTANIX, ResourceType.HCI],
+        [ResourceType.CNWARE, ResourceType.NUTANIX, ResourceType.HCI, ResourceType.SmartX],
         this.resourceType
       )
     ) {
