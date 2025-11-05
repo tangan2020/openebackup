@@ -3,81 +3,134 @@
   This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
   If a copy of the MPL was not distributed with this file, You can obtain one at
   http://mozilla.org/MPL/2.0/.
-  
+
   Copyright (c) [2024] Huawei Technologies Co.,Ltd.
-  
+
   THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
   EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
   MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
   -->
 
 <lv-form [lvLabelColon]="false" class="resource-summary">
-  <lv-form-column style="height:160px" *ngFor="let column of formItems; index as i" [ngClass]="{
-      'sunmary-container-time': i === 2 && ![resourceType.tidbDatabase.value,resourceType.vmGroup.value].includes(sourceType),
+  <lv-form-column
+    style="height:160px"
+    *ngFor="let column of formItems; index as i"
+    [ngClass]="{
+      'sunmary-container-time':
+        i === 2 &&
+        ![resourceType.tidbDatabase.value, resourceType.vmGroup.value].includes(
+          sourceType
+        ),
       'sunmary-container-time-tidb': i === 2 && isTidbDatabase,
       'sunmary-container': (i === 0 || i === 1) && !isTidbDatabase,
-      'sunmary-container-tidb': [0,1,2].includes(i) && isTidbDatabase,
-      'sunmary-container-time-vmgroup': i === 2 && [resourceType.vmGroup.value].includes(sourceType),
+      'sunmary-container-tidb': [0, 1, 2].includes(i) && isTidbDatabase,
+      'sunmary-container-time-vmgroup':
+        i === 2 && [resourceType.vmGroup.value].includes(sourceType),
       'sunmary-container-copy': i === 3,
-      'base-padding': i === 0, 'other-padding':i !== 0
-    }">
-    <lv-group class="sunmary-icon" lvGutter='32px' [ngClass]="{'sunmary-group-content': i !== 0}">
+      'base-padding': i === 0,
+      'other-padding': i !== 0
+    }"
+  >
+    <lv-group
+      class="sunmary-icon"
+      lvGutter="32px"
+      [ngClass]="{ 'sunmary-group-content': i !== 0 }"
+    >
       <div style="width: 48px;height: 48px;">
-        <ng-container *ngIf="i===0 && resourceType.ExchangeGroup.value === sourceType">
-          <i lv-icon="aui-sla-cluster-online"
-            *ngIf="source.linkStatus === dataMap.resource_LinkStatus_Special.normal.value"></i>
-          <i lv-icon="aui-sla-cluster-offline"
-            *ngIf="source.linkStatus === dataMap.resource_LinkStatus_Special.offline.value"></i>
+        <ng-container
+          *ngIf="i === 0 && resourceType.ExchangeGroup.value === sourceType"
+        >
+          <i
+            lv-icon="aui-sla-cluster-online"
+            *ngIf="
+              source.linkStatus ===
+              dataMap.resource_LinkStatus_Special.normal.value
+            "
+          ></i>
+          <i
+            lv-icon="aui-sla-cluster-offline"
+            *ngIf="
+              source.linkStatus ===
+              dataMap.resource_LinkStatus_Special.offline.value
+            "
+          ></i>
         </ng-container>
-        <i lv-icon="aui-icon-email" *ngIf="
-            i === 0 && resourceType.ExchangeEmail.value === sourceType
-          "></i>
-        <i lv-icon="aui-icon-summary-table" *ngIf="
-            i === 0 && resourceType.DWS_Table.value === sourceType
-          "></i>
-        <i lv-icon="aui-icon-hcs-project" *ngIf="
-          i === 0 && resourceType.Project.value === sourceType
-        "></i>
-        <i lv-icon="aui-icon-summary-host" *ngIf="
-            i === 0 && [resourceType.CloudHost.value, resourceType.ApsaraStack.value,
-              resourceType.Project.value,resourceType.openStackCloudServer.value,resourceType.ExchangeSingle.value].includes(sourceType)
-          "></i>
-        <i lv-icon="aui-icon-summary-cluster-offline" *ngIf="
+        <i
+          lv-icon="aui-icon-email"
+          *ngIf="i === 0 && resourceType.ExchangeEmail.value === sourceType"
+        ></i>
+        <i
+          lv-icon="aui-icon-summary-table"
+          *ngIf="i === 0 && resourceType.DWS_Table.value === sourceType"
+        ></i>
+        <i
+          lv-icon="aui-icon-hcs-project"
+          *ngIf="i === 0 && resourceType.Project.value === sourceType"
+        ></i>
+        <i
+          lv-icon="aui-icon-summary-host"
+          *ngIf="
+            i === 0 &&
+            [
+              resourceType.CloudHost.value,
+              resourceType.ApsaraStack.value,
+              resourceType.Project.value,
+              resourceType.openStackCloudServer.value,
+              resourceType.ExchangeSingle.value
+            ].includes(sourceType)
+          "
+        ></i>
+        <i
+          lv-icon="aui-icon-summary-cluster-offline"
+          *ngIf="
             i === 0 &&
             [
               resourceType.DWS_Cluster.value,
               resourceType.OceanBaseCluster.value
             ].includes(sourceType)
-          "></i>
-        <i lv-icon="aui-user-OceanBase-tenant" *ngIf="
-            i === 0 &&
-            [
-              resourceType.OceanBaseTenant.value
-            ].includes(sourceType)
-          "></i>
-        <i lv-icon="aui-icon-directory" *ngIf="
+          "
+        ></i>
+        <i
+          lv-icon="aui-user-OceanBase-tenant"
+          *ngIf="
+            i === 0 && [resourceType.OceanBaseTenant.value].includes(sourceType)
+          "
+        ></i>
+        <i
+          lv-icon="aui-icon-directory"
+          *ngIf="
             i === 0 &&
             [
               resourceType.fileset.value,
               resourceType.KubernetesCommon.value,
               resourceType.ObjectSet.value
             ].includes(sourceType)
-          "></i>
-        <i lv-icon="aui-icon-volume-detail" *ngIf="
+          "
+        ></i>
+        <i
+          lv-icon="aui-icon-volume-detail"
+          *ngIf="i === 0 && [resourceType.volume.value].includes(sourceType)"
+        ></i>
+        <i
+          lv-icon="aui-icon-summary-fileset"
+          *ngIf="
+            i === 0 && [resourceType.HDFSFileset.value].includes(sourceType)
+          "
+        ></i>
+        <i
+          lv-icon="aui-icon-summary-backupset"
+          *ngIf="
             i === 0 &&
             [
-              resourceType.volume.value
+              resourceType.HiveBackupSet.value,
+              resourceType.HBaseBackupSet.value,
+              resourceType.ElasticsearchBackupSet.value
             ].includes(sourceType)
-        "></i>
-        <i lv-icon="aui-icon-summary-fileset" *ngIf="
-          i === 0 &&
-          [resourceType.HDFSFileset.value].includes(sourceType)
-        "></i>
-        <i lv-icon="aui-icon-summary-backupset" *ngIf="
-          i === 0 &&
-          [resourceType.HiveBackupSet.value,resourceType.HBaseBackupSet.value,resourceType.ElasticsearchBackupSet.value].includes(sourceType)
-        "></i>
-        <i lv-icon="aui-icon-database" *ngIf="
+          "
+        ></i>
+        <i
+          lv-icon="aui-icon-database"
+          *ngIf="
             i === 0 &&
             [
               resourceType.oracle.value,
@@ -104,22 +157,29 @@
               resourceType.ExchangeDataBase.value,
               resourceType.saphanaDatabase.value
             ].includes(sourceType)
-          "></i>
-        <i lv-icon="aui-icon-tableset" *ngIf="
+          "
+        ></i>
+        <i
+          lv-icon="aui-icon-tableset"
+          *ngIf="
             i === 0 &&
-            [
-              resourceType.ClickHouseTableset.value
-            ].includes(sourceType)
-        "></i>
-        <i lv-icon="aui-icon-tablespace" *ngIf="
+            [resourceType.ClickHouseTableset.value].includes(sourceType)
+          "
+        ></i>
+        <i
+          lv-icon="aui-icon-tablespace"
+          *ngIf="
             i === 0 &&
             [
               resourceType.dbTwoTableSet.value,
               resourceType.tidbTable.value
             ].includes(sourceType)
-        "></i>
-        <i lv-icon="aui-icon-instance" *ngIf="
-            i ===0 &&
+          "
+        ></i>
+        <i
+          lv-icon="aui-icon-instance"
+          *ngIf="
+            i === 0 &&
             [
               resourceType.tdsqlDistributedInstance.value,
               resourceType.ActiveDirectory.value,
@@ -144,54 +204,80 @@
               resourceType.gbaseInstance.value,
               resourceType.gbaseClusterInstance.value
             ].includes(sourceType)
-        "></i>
-        <i lv-icon="aui-icon-always-on" *ngIf="
+          "
+        ></i>
+        <i
+          lv-icon="aui-icon-always-on"
+          *ngIf="
+            i === 0 && [resourceType.SQLServerGroup.value].includes(sourceType)
+          "
+        ></i>
+        <i
+          lv-icon="aui-sla-vm"
+          *ngIf="
             i === 0 &&
             [
-              resourceType.SQLServerGroup.value
+              resourceType.virtualMachine.value,
+              resourceType.fusionComputeVirtualMachine.value,
+              resourceType.cNwareVm.value,
+              resourceType.SmartXVm.value,
+              resourceType.nutanixVm.value,
+              resourceType.hyperVVm.value
             ].includes(sourceType)
-          "></i>
-        <i lv-icon="aui-sla-vm" *ngIf="
-            i === 0 && [resourceType.virtualMachine.value,
-             resourceType.fusionComputeVirtualMachine.value,
-             resourceType.cNwareVm.value,
-             resourceType.nutanixVm.value,
-             resourceType.hyperVVm.value
-             ].includes(sourceType)
-          "></i>
-        <i lv-icon="aui-hyperv" *ngIf="
-            i === 0 && resourceType.msVirtualMachine.value === sourceType
-          "></i>
-        <i lv-icon="aui-sla-nas" *ngIf="
+          "
+        ></i>
+        <i
+          lv-icon="aui-hyperv"
+          *ngIf="i === 0 && resourceType.msVirtualMachine.value === sourceType"
+        ></i>
+        <i
+          lv-icon="aui-sla-nas"
+          *ngIf="
             i === 0 &&
             [
               resourceType.NASFileSystem.value,
               resourceType.ndmp.value
             ].includes(sourceType)
-          "></i>
-        <i lv-icon="aui-icon-summary-nasshare" *ngIf="
+          "
+        ></i>
+        <i
+          lv-icon="aui-icon-summary-nasshare"
+          *ngIf="i === 0 && [resourceType.NASShare.value].includes(sourceType)"
+        ></i>
+        <i
+          lv-icon="aui-icon-summary-commonshare"
+          *ngIf="
+            i === 0 && [resourceType.commonShare.value].includes(sourceType)
+          "
+        ></i>
+        <i
+          lv-icon="aui-icon-vm-group"
+          *ngIf="i === 0 && [resourceType.vmGroup.value].includes(sourceType)"
+        ></i>
+        <i
+          lv-icon="aui-icon-summary-namespace"
+          *ngIf="
             i === 0 &&
             [
-              resourceType.NASShare.value
+              resourceType.KubernetesNamespace.value,
+              resourceType.kubernetesNamespaceCommon.value
             ].includes(sourceType)
-          "></i>
-        <i lv-icon="aui-icon-summary-commonshare" *ngIf="
+          "
+        ></i>
+        <i
+          lv-icon="aui-icon-summary-statefulset"
+          *ngIf="
             i === 0 &&
             [
-              resourceType.commonShare.value
+              resourceType.KubernetesStatefulset.value,
+              resourceType.kubernetesDatasetCommon.value
             ].includes(sourceType)
-          "></i>
-        <i lv-icon="aui-icon-vm-group" *ngIf="
-          i === 0 &&
-          [
-            resourceType.vmGroup.value
-          ].includes(sourceType)
-        "></i>
-        <i lv-icon="aui-icon-summary-namespace"
-          *ngIf="i === 0 && [resourceType.KubernetesNamespace.value, resourceType.kubernetesNamespaceCommon.value].includes(sourceType)"></i>
-        <i lv-icon="aui-icon-summary-statefulset"
-          *ngIf="i === 0 && [resourceType.KubernetesStatefulset.value, resourceType.kubernetesDatasetCommon.value].includes(sourceType)"></i>
-        <i lv-icon="aui-icon-summary-schema" *ngIf="i === 0 && resourceType.DWS_Schema.value === sourceType"></i>
+          "
+        ></i>
+        <i
+          lv-icon="aui-icon-summary-schema"
+          *ngIf="i === 0 && resourceType.DWS_Schema.value === sourceType"
+        ></i>
         <i lv-icon="aui-icon-summary-sla" *ngIf="i === 1"></i>
         <i lv-icon="aui-icon-summary-protection" *ngIf="i === 2"></i>
         <i lv-icon="aui-icon-summary-copydata" *ngIf="i === 3"></i>
@@ -199,10 +285,13 @@
       <div class="sunmary-info">
         <lv-form-item *ngFor="let item of column">
           <lv-form-label>
-            <span lv-overflow class="name-overflow">{{item.label}}</span>
+            <span lv-overflow class="name-overflow">{{ item.label }}</span>
           </lv-form-label>
           <lv-form-control>
-            <span lv-overflow  class="name-overflow" *ngIf="
+            <span
+              lv-overflow
+              class="name-overflow"
+              *ngIf="
                 'link_status' !== item.key &&
                 'sla_policy' !== item.key &&
                 'sla_compliance' !== item.key &&
@@ -211,40 +300,57 @@
                 'last_time' !== item.key &&
                 'earliest_time' !== item.key &&
                 'next_time' !== item.key
-              ">
+              "
+            >
               {{ item.content | nil }}
             </span>
-            <span lv-overflow  class="time-overflow" *ngIf="
+            <span
+              lv-overflow
+              class="time-overflow"
+              *ngIf="
                 'last_time' === item.key ||
                 'earliest_time' === item.key ||
                 'next_time' === item.key
-              ">
+              "
+            >
               {{ item.content | nil }}
             </span>
-            <span lv-overflow  class="name-overflow" *ngIf="
-              item.key === 'type' &&
-              ![
-              resourceType.lightCloudGaussdbInstance.value,
-                resourceType.gaussdbForOpengauss.value,
-                resourceType.goldendbInstance.value,
-                resourceType.DWS_Cluster.value,
-                resourceType.commonShare.value
-              ].includes(sourceType)" class="name-overflow">
+            <span
+              lv-overflow
+              class="name-overflow"
+              *ngIf="
+                item.key === 'type' &&
+                ![
+                  resourceType.lightCloudGaussdbInstance.value,
+                  resourceType.gaussdbForOpengauss.value,
+                  resourceType.goldendbInstance.value,
+                  resourceType.DWS_Cluster.value,
+                  resourceType.commonShare.value
+                ].includes(sourceType)
+              "
+              class="name-overflow"
+            >
               {{ item.content | nil }}
             </span>
-            <span *ngIf="
-              'link_status' === item.key &&
-              ![
-                resourceType.SQLServerDatabase.value,
-                resourceType.DWS_Schema.value,
-                resourceType.DWS_Table.value,
-                resourceType.dbTwoDatabase.value,
-                resourceType.dbTwoTableSet.value,
-                resourceType.SQLServerGroup.value,
-                resourceType.SQLServerInstance.value,
-                resourceType.MySQLDatabase.value
-              ].includes(sourceType)" lv-overflow class="name-overflow">
-              <ng-container *ngIf="
+            <span
+              *ngIf="
+                'link_status' === item.key &&
+                ![
+                  resourceType.SQLServerDatabase.value,
+                  resourceType.DWS_Schema.value,
+                  resourceType.DWS_Table.value,
+                  resourceType.dbTwoDatabase.value,
+                  resourceType.dbTwoTableSet.value,
+                  resourceType.SQLServerGroup.value,
+                  resourceType.SQLServerInstance.value,
+                  resourceType.MySQLDatabase.value
+                ].includes(sourceType)
+              "
+              lv-overflow
+              class="name-overflow"
+            >
+              <ng-container
+                *ngIf="
                   [
                     resourceType.oracle.value,
                     resourceType.DB2.value,
@@ -260,69 +366,141 @@
                     resourceType.tidbDatabase.value,
                     resourceType.tidbTable.value
                   ].includes(sourceType)
-                ">
-                <aui-status [value]="item.content" type="Database_Resource_LinkStatus"></aui-status>
+                "
+              >
+                <aui-status
+                  [value]="item.content"
+                  type="Database_Resource_LinkStatus"
+                ></aui-status>
               </ng-container>
               <ng-container
-                *ngIf="[resourceType.GaussDB_T.value, resourceType.gaussdbTSingle.value].includes(sourceType)">
-                <aui-status [value]="item.content" type="gaussDBT_Resource_LinkStatus"></aui-status>
+                *ngIf="
+                  [
+                    resourceType.GaussDB_T.value,
+                    resourceType.gaussdbTSingle.value
+                  ].includes(sourceType)
+                "
+              >
+                <aui-status
+                  [value]="item.content"
+                  type="gaussDBT_Resource_LinkStatus"
+                ></aui-status>
               </ng-container>
-              <ng-container *ngIf="[resourceType.virtualMachine.value].includes(sourceType)">
-                <aui-status [value]="item.content" type="vm_LinkStatus"></aui-status>
+              <ng-container
+                *ngIf="[resourceType.virtualMachine.value].includes(sourceType)"
+              >
+                <aui-status
+                  [value]="item.content"
+                  type="vm_LinkStatus"
+                ></aui-status>
               </ng-container>
-              <ng-container *ngIf="[resourceType.hyperVVm.value].includes(sourceType)">
-                <aui-status [value]="item.content" type="hypervStatus"></aui-status>
+              <ng-container
+                *ngIf="[resourceType.hyperVVm.value].includes(sourceType)"
+              >
+                <aui-status
+                  [value]="item.content"
+                  type="hypervStatus"
+                ></aui-status>
               </ng-container>
 
-              <ng-container *ngIf="
-                [
-                  resourceType.tdsqlDistributedInstance.value,
-                  resourceType.tdsqlInstance.value,
-                  resourceType.generalDatabase.value,
-                  resourceType.MySQLInstance.value,
-                  resourceType.MySQLClusterInstance.value,
-                  resourceType.MongoDB.value,
-                  resourceType.informixInstance.value,
-                  resourceType.informixClusterInstance.value,
-                  resourceType.gbaseInstance.value,
-                  resourceType.gbaseClusterInstance.value,
-                  resourceType.OceanBaseCluster.value,
-                  resourceType.ActiveDirectory.value,
-                  resourceType.ExchangeSingle.value,
-                  resourceType.ExchangeGroup.value,
-                  resourceType.saphanaDatabase.value,
-                  resourceType.saponoracleDatabase.value,
-                  resourceType.oraclePDB.value
-                ].includes(sourceType)">
-                <aui-status [value]="item.content" type="resource_LinkStatus_Special"></aui-status>
-              </ng-container>
-              <ng-container *ngIf="resourceType.cNwareVm.value === sourceType">
-                <aui-status [value]="item.content" type="cnwareLinkStatus"></aui-status>
+              <ng-container
+                *ngIf="
+                  [
+                    resourceType.tdsqlDistributedInstance.value,
+                    resourceType.tdsqlInstance.value,
+                    resourceType.generalDatabase.value,
+                    resourceType.MySQLInstance.value,
+                    resourceType.MySQLClusterInstance.value,
+                    resourceType.MongoDB.value,
+                    resourceType.informixInstance.value,
+                    resourceType.informixClusterInstance.value,
+                    resourceType.gbaseInstance.value,
+                    resourceType.gbaseClusterInstance.value,
+                    resourceType.OceanBaseCluster.value,
+                    resourceType.ActiveDirectory.value,
+                    resourceType.ExchangeSingle.value,
+                    resourceType.ExchangeGroup.value,
+                    resourceType.saphanaDatabase.value,
+                    resourceType.saponoracleDatabase.value,
+                    resourceType.oraclePDB.value
+                  ].includes(sourceType)
+                "
+              >
+                <aui-status
+                  [value]="item.content"
+                  type="resource_LinkStatus_Special"
+                ></aui-status>
               </ng-container>
               <ng-container
-                *ngIf="[resourceType.gaussdbForOpengauss.value, resourceType.lightCloudGaussdbInstance.value].includes(sourceType)">
-                <aui-status [value]="item.content" type="gaussDBInstance"></aui-status>
+                *ngIf="
+                  [
+                    resourceType.cNwareVm.value,
+                    resourceType.SmartXVm.value
+                  ].includes(sourceType)
+                "
+              >
+                <aui-status
+                  [value]="item.content"
+                  type="cnwareLinkStatus"
+                ></aui-status>
               </ng-container>
-              <ng-container *ngIf="resourceType.goldendbInstance.value === sourceType">
-                <aui-status [value]="item.content" type="clickHouse_cluster_status"></aui-status>
+              <ng-container
+                *ngIf="
+                  [
+                    resourceType.gaussdbForOpengauss.value,
+                    resourceType.lightCloudGaussdbInstance.value
+                  ].includes(sourceType)
+                "
+              >
+                <aui-status
+                  [value]="item.content"
+                  type="gaussDBInstance"
+                ></aui-status>
               </ng-container>
-              <ng-container *ngIf="resourceType.fusionComputeVirtualMachine.value === sourceType">
-                <aui-status [value]="item.content" type="fcVMLinkStatus"></aui-status>
+              <ng-container
+                *ngIf="resourceType.goldendbInstance.value === sourceType"
+              >
+                <aui-status
+                  [value]="item.content"
+                  type="clickHouse_cluster_status"
+                ></aui-status>
+              </ng-container>
+              <ng-container
+                *ngIf="
+                  resourceType.fusionComputeVirtualMachine.value === sourceType
+                "
+              >
+                <aui-status
+                  [value]="item.content"
+                  type="fcVMLinkStatus"
+                ></aui-status>
               </ng-container>
               <ng-container *ngIf="resourceType.Redis.value === sourceType">
-                <aui-status [value]="item.content" type="RedisNodeStatus"></aui-status>
+                <aui-status
+                  [value]="item.content"
+                  type="RedisNodeStatus"
+                ></aui-status>
               </ng-container>
               <ng-container *ngIf="resourceType.CloudHost.value === sourceType">
-                <aui-status [value]="item.content" type="HCS_Host_LinkStatus"></aui-status>
+                <aui-status
+                  [value]="item.content"
+                  type="HCS_Host_LinkStatus"
+                ></aui-status>
               </ng-container>
-              <ng-container *ngIf="resourceType.openStackCloudServer.value === sourceType">
-                <aui-status [value]="item.content" type="HCS_Host_LinkStatus"></aui-status>
+              <ng-container
+                *ngIf="resourceType.openStackCloudServer.value === sourceType"
+              >
+                <aui-status
+                  [value]="item.content"
+                  type="HCS_Host_LinkStatus"
+                ></aui-status>
               </ng-container>
               <ng-container *ngIf="resourceType.nutanixVm.value === sourceType">
                 <aui-status [value]="item.content" type="nutanixVmStatus">
                 </aui-status>
               </ng-container>
-              <ng-container *ngIf="
+              <ng-container
+                *ngIf="
                   ![
                     resourceType.lightCloudGaussdbInstance.value,
                     resourceType.tdsqlDistributedInstance.value,
@@ -364,6 +542,7 @@
                     resourceType.tidbTable.value,
                     resourceType.commonShare.value,
                     resourceType.cNwareVm.value,
+                    resourceType.SmartXVm.value,
                     resourceType.nutanixVm.value,
                     resourceType.ApsaraStack.value,
                     resourceType.ExchangeGroup.value,
@@ -372,24 +551,49 @@
                     resourceType.saphanaDatabase.value,
                     resourceType.saponoracleDatabase.value
                   ].includes(sourceType)
-                ">
+                "
+              >
                 <ng-container [ngSwitch]="sourceType">
-                  <ng-container *ngSwitchCase="resourceType.NASFileSystem.value || resourceType.ndmp.value">
-                    <aui-status [value]="item.content" type="File_System_LinkStatus">
+                  <ng-container
+                    *ngSwitchCase="
+                      resourceType.NASFileSystem.value ||
+                      resourceType.ndmp.value
+                    "
+                  >
+                    <aui-status
+                      [value]="item.content"
+                      type="File_System_LinkStatus"
+                    >
                     </aui-status>
                   </ng-container>
-                  <ng-container *ngSwitchCase="resourceType.LocalFileSystem.value">
-                    <aui-status [value]="item.content" type="File_System_LinkStatus">
+                  <ng-container
+                    *ngSwitchCase="resourceType.LocalFileSystem.value"
+                  >
+                    <aui-status
+                      [value]="item.content"
+                      type="File_System_LinkStatus"
+                    >
                     </aui-status>
                   </ng-container>
                   <ng-container *ngSwitchCase="resourceType.NASShare.value">
-                    <aui-status [value]="item.content" type="Nas_Share_LinkStatus"></aui-status>
+                    <aui-status
+                      [value]="item.content"
+                      type="Nas_Share_LinkStatus"
+                    ></aui-status>
                   </ng-container>
                   <ng-container *ngSwitchCase="resourceType.DWS_Cluster.value">
-                    <aui-status [value]="item.content" type="gaussDBDWS_Resource_LinkStatus"></aui-status>
+                    <aui-status
+                      [value]="item.content"
+                      type="gaussDBDWS_Resource_LinkStatus"
+                    ></aui-status>
                   </ng-container>
-                  <ng-container *ngSwitchCase="resourceType.OceanBaseTenant.value">
-                    <aui-status [value]="item.content" type="resourceLinkStatusTenantSet"></aui-status>
+                  <ng-container
+                    *ngSwitchCase="resourceType.OceanBaseTenant.value"
+                  >
+                    <aui-status
+                      [value]="item.content"
+                      type="resourceLinkStatusTenantSet"
+                    ></aui-status>
                   </ng-container>
                   <ng-container *ngSwitchCase="resourceType.fileset.value">
                     {{ item.content }}
@@ -399,26 +603,51 @@
                   </ng-container>
                   <ng-container *ngSwitchDefault>
                     <ng-container *ngIf="source?.type === 'Host'">
-                      <aui-status [value]="item.content" type="resource_Host_LinkStatus">
+                      <aui-status
+                        [value]="item.content"
+                        type="resource_Host_LinkStatus"
+                      >
                       </aui-status>
                     </ng-container>
                     <ng-container *ngIf="source?.type !== 'Host'">
-                      <aui-status [value]="item.content" type="resource_LinkStatus"></aui-status>
+                      <aui-status
+                        [value]="item.content"
+                        type="resource_LinkStatus"
+                      ></aui-status>
                     </ng-container>
-                    <ng-container *ngSwitchCase="resourceType.LocalFileSystem.value || resourceType.LocalLun.value">
-                      <aui-status [value]="item.content" type="File_System_LinkStatus">
+                    <ng-container
+                      *ngSwitchCase="
+                        resourceType.LocalFileSystem.value ||
+                        resourceType.LocalLun.value
+                      "
+                    >
+                      <aui-status
+                        [value]="item.content"
+                        type="File_System_LinkStatus"
+                      >
                       </aui-status>
                     </ng-container>
                   </ng-container>
                 </ng-container>
               </ng-container>
             </span>
-            <span *ngIf="'protect_activation' === item.key" lv-overflow class="name-overflow">
-              <aui-status [value]="item.content" type="Protection_Status"></aui-status>
+            <span
+              *ngIf="'protect_activation' === item.key"
+              lv-overflow
+              class="name-overflow"
+            >
+              <aui-status
+                [value]="item.content"
+                type="Protection_Status"
+              ></aui-status>
             </span>
-            <span *ngIf="'sla_policy' === item.key" lv-overflow class="name-overflow">
+            <span
+              *ngIf="'sla_policy' === item.key"
+              lv-overflow
+              class="name-overflow"
+            >
               <ng-container *ngIf="item.content; else slaTemplate">
-                <span lv-overflow  class="sla-overflow">
+                <span lv-overflow class="sla-overflow">
                   <sla-type [name]="item.content"></sla-type>
                 </span>
               </ng-container>
@@ -426,9 +655,18 @@
                 --
               </ng-template>
             </span>
-            <span *ngIf="'sla_compliance' === item.key" lv-overflow class="name-overflow">
-              <ng-container *ngIf="item.content || item.content === false; else emptyTpl">
-                <aui-status [value]="item.content" type="Sla_Compliance"></aui-status>
+            <span
+              *ngIf="'sla_compliance' === item.key"
+              lv-overflow
+              class="name-overflow"
+            >
+              <ng-container
+                *ngIf="item.content || item.content === false; else emptyTpl"
+              >
+                <aui-status
+                  [value]="item.content"
+                  type="Sla_Compliance"
+                ></aui-status>
               </ng-container>
             </span>
           </lv-form-control>
