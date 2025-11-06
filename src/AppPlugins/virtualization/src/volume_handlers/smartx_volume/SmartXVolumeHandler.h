@@ -70,6 +70,7 @@ public:
         std::string subJobId) : VolumeHandler(jobHandle, volInfo, jobId, subJobId)
     {
         m_volumeAvailableStatus = SMARTX_DISK_STATUS_NORMAL;
+        m_volId = volInfo.m_uuid;
     }
     virtual ~SmartXVolumeHandler() {};
     bool CheckAndAttachVolume();

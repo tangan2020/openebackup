@@ -55,6 +55,8 @@
 #include "model/LoginSuccessResponse.h"
 #include "model/InquiriesSnapshotResponse.h"
 #include "model/GetIscsiLunSnapshotsResponse.h"
+#include "model/GetHostsConnectionResponse.h"
+#include "model/GetVMVolumeInfoResponse.h"
 
 using VirtPlugin::RestClient;
 using VirtPlugin::RequestInfo;
@@ -140,18 +142,19 @@ public:
     //std::shared_ptr<CheckShareFileSysConfUniqueResponse> CheckShareFileSysConfUnique(        CheckShareFileSysConfUniqueRequest &req);
     std::shared_ptr<CreateSnapshotResponse> CreateSnapshot(CreateSnapshotRequest &req);
     std::shared_ptr<InquiriesSnapshotResponse> InquiriesSnapshot(SmartXRequest &req);
-    //std::shared_ptr<CheckNameUniqueResponse> CheckNameUnique(CheckNameUniqueRequest &req);
+    std::shared_ptr<GetHostsConnectionResponse> CheckNameUnique(SmartXRequest &req);
     std::shared_ptr<GetVMInfoResponse> GetVMInfo(SmartXRequest &req);
     std::shared_ptr<GetVMInfoResponse> GetVMList(SmartXRequest &req);
     std::shared_ptr<DeleteDiskResponse> UninstallOrDeleteDiskVolId(UninstallOrDeleteDiskRequest &req);
     std::shared_ptr<ResponseModel> DeleteSnapshotVolume(SmartXRequestWithId &req);
-    std::shared_ptr<BuildNewVMResponse> BuildNewClient(BuildNewVMRequest &req);
+    std::shared_ptr<BuildNewVMResponse> BuildNewVm(BuildNewVMRequest &req);
     //std::shared_ptr<MigrateHostsResponse> MigrateHosts(MigrateHostsRequest &req);
     std::shared_ptr<AttachvolumeSnapshotResponse> AttachVolumeSnapshot(AttachVolumeSnapshotRequest &req);
     std::shared_ptr<AttachvolumeSnapshotResponse> AddEmptyDisk(AddEmptyDiskRequest &req);
     //std::shared_ptr<AssociateHostResponse> AssociateHost(AssociateHostRequest &req);
     //std::shared_ptr<RemoveAssociateHostResponse> RemoveAssociateHost(RemoveAssociateHostRequest &req);
     std::shared_ptr<GetVMDiskInfoResponse> GetVMDiskInfo(GetVMDiskInfoRequest &req);
+    std::shared_ptr<GetVMVolumeInfoResponse> GetVMVolumeInfo(SmartXRequest &req);
     std::shared_ptr<GetDiskInfoOnStorageResponse> GetDiskInfoOnStorage(GetDiskInfoOnStorageRequest &req);
     std::shared_ptr<SmartXResponse> DetachDiskOnVM(DetachDiskOnVMRequest &req);
     std::shared_ptr<QueryTaskResponse> QueryTask(SmartXRequestWithId &req);

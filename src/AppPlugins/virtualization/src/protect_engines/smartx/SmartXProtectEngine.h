@@ -308,6 +308,7 @@ protected:
     bool CheckStorageUsage(const StoragePool &pool, const int32_t &storageLimit);
     int32_t GetStorageLimit();
     bool CheckStorage();
+    int32_t FillCreateNewVMRequests(const VMInfo& vmInfo, CreateNewVMRequestItem& requests);
 
     // cancel live mount
     void SaveLiveMountStorageInfo(VMInfo &liveVm, std::string &storeId, std::string &storageId);

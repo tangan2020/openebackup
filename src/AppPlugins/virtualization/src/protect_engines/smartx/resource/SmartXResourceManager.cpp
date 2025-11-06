@@ -87,6 +87,9 @@ int32_t SmartXResourceManager::GetTargetResource(ResourceResultByPage& page, Sma
     } else if (subType == "SmartXVm") {
         return GetVm(page, req);
     }
+    else if (subType == "SmartXDisk") {
+        return GetDisks(page, req);
+    }
     ERRLOG("No such resource type %s", subType.c_str());
     return FAILED;
     if (SetResourceUrl(req, subType) != SUCCESS) {
@@ -225,60 +228,79 @@ int32_t SmartXResourceManager::GetDatacenter(ResourceResultByPage &page, SmartXR
 
 int32_t SmartXResourceManager::GetCluster(ResourceResultByPage &page, SmartXRequest &req)
 {
-    if (m_smartxClient == nullptr) {
+    if (m_smartxClient == nullptr)
+    {
         ERRLOG("GetCluster m_smartxClient nullptr!");
         return FAILED;
     }
-    ClusterDetailInfoList storageInfo;
-    int32_t start = 0;
-    std::vector<ApplicationResource> resourceResults;
-    int32_t pageNum = Module::ConfigReader::getInt("SmartXConfig", "RequestPageNums");
-    if (pageNum <= 0) {
-        ERRLOG("GetCluster pageNum error!");
-        return FAILED;
-    }
-    do {
-        start++;
-        std::shared_ptr<ClusterResponse> response = m_smartxClient->GetClusterInfo(req);
-        if (response == nullptr) {
-            ERRLOG("GetCluster failed.");
+    try
+    {
+        ClusterDetailInfoList storageInfo;
+        int32_t start = 0;
+        std::vector<ApplicationResource> resourceResults;
+        int32_t pageNum = Module::ConfigReader::getInt("SmartXConfig", "RequestPageNums");
+        if (pageNum <= 0)
+        {
+            ERRLOG("GetCluster pageNum error!");
             return FAILED;
         }
-        storageInfo = response->GetClusterInfo();
-        page.__set_pageNo(0);
-        page.__set_total(storageInfo.m_responses.size());
-        page.__set_pageSize(storageInfo.m_responses.size());
-        for (ClusterDetailInfo &storage : storageInfo.m_responses) {
-            ApplicationResource result;
-            result.__set_type("SmartX");
-            result.__set_subType("SmartXCluster");
-            result.__set_id(storage.m_id);
-            result.__set_name(storage.m_name);
-            if(storage.m_datacenters.empty()) {
-                WARNLOG("GetCluster id: %s, name: %s, datacenter is empty!", storage.m_id.c_str(), storage.m_name.c_str());
-                continue;
+        do
+        {
+            start++;
+            std::shared_ptr<ClusterResponse> response = m_smartxClient->GetClusterInfo(req);
+            if (response == nullptr)
+            {
+                ERRLOG("GetCluster failed.");
+                return FAILED;
             }
-            result.__set_parentId(storage.m_datacenters.front().m_id);
-            result.__set_parentName(storage.m_datacenters.front().m_name);
-            DBGLOG("GetCluster id: %s, name: %s, parentId:%s, parentName:%s", 
-                    storage.m_id.c_str(), 
-                    storage.m_name.c_str(), 
-                    storage.m_datacenters.front().m_id.c_str(), 
-                    storage.m_datacenters.front().m_name.c_str());
-            Json::Value hostExtendInfo;
-            Json::Value hostDetails;
-            hostDetails["remark"] = "";
-            Json::FastWriter jsonWriter;
-            std::string detail = jsonWriter.write(hostDetails);
-            Utils::RemoveSpecialSymbols(detail);
-            hostExtendInfo["details"] = detail;
-            hostExtendInfo["remark"] = "";
-            result.__set_extendInfo(jsonWriter.write(hostExtendInfo));
-            resourceResults.emplace_back(result);
-        }
-    } while (storageInfo.m_responses.size() > (start * pageNum));
-    page.__set_items(resourceResults);
-    return SUCCESS;
+            storageInfo = response->GetClusterInfo();
+            page.__set_pageNo(0);
+            page.__set_total(storageInfo.m_responses.size());
+            page.__set_pageSize(storageInfo.m_responses.size());
+            for (ClusterDetailInfo &storage : storageInfo.m_responses)
+            {
+                ApplicationResource result;
+                result.__set_type("SmartX");
+                result.__set_subType("SmartXCluster");
+                result.__set_id(storage.m_id);
+                result.__set_name(storage.m_name);
+                if (storage.m_datacenters.empty())
+                {
+                    WARNLOG("GetCluster id: %s, name: %s, datacenter is empty!", storage.m_id.c_str(), storage.m_name.c_str());
+                    continue;
+                }
+                result.__set_parentId(storage.m_datacenters.front().m_id);
+                result.__set_parentName(storage.m_datacenters.front().m_name);
+                DBGLOG("GetCluster id: %s, name: %s, parentId:%s, parentName:%s",
+                       storage.m_id.c_str(),
+                       storage.m_name.c_str(),
+                       storage.m_datacenters.front().m_id.c_str(),
+                       storage.m_datacenters.front().m_name.c_str());
+                Json::Value hostExtendInfo;
+                Json::Value hostDetails;
+                hostDetails["remark"] = "";
+                Json::FastWriter jsonWriter;
+                std::string detail = jsonWriter.write(hostDetails);
+                Utils::RemoveSpecialSymbols(detail);
+                hostExtendInfo["details"] = detail;
+                hostExtendInfo["remark"] = "";
+                result.__set_extendInfo(jsonWriter.write(hostExtendInfo));
+                resourceResults.emplace_back(result);
+            }
+        } while (storageInfo.m_responses.size() > (start * pageNum));
+        page.__set_items(resourceResults);
+        return SUCCESS;
+    }
+    catch (const std::exception &e)
+    {
+        ERRLOG("Exception in GetCluster: %s", e.what());
+        return FAILED;
+    }
+    catch (...)
+    {
+        ERRLOG("Unknown exception in GetCluster");
+        return FAILED;
+    }
 }
 
 int32_t SmartXResourceManager::GetHost(ResourceResultByPage &page, SmartXRequest &req)
@@ -318,18 +340,23 @@ int32_t SmartXResourceManager::GetHost(ResourceResultByPage &page, SmartXRequest
             // extendInfo
             Json::Value hostDetails;
             hostDetails["isMaintain"] = (host.m_host_state.m_state == "MAINTENANCE_MODE") ? "1" : "0";
-            hostDetails["status"] = (host.m_host_state.m_state == "IN_USE") ? "1" : "0";
+            hostDetails["status"] = (host.m_host_state.m_state == "IN_USE") ? "RUNNING" : "UNKNOWN";
             hostDetails["cpuArchitecture"] = host.m_compatible_cpu_models.empty() ? "" : host.m_compatible_cpu_models.front();
             hostDetails["remark"] = host.m_data_ip;
-            hostDetails["ip"] = host.m_access_ip;
+            hostDetails["ip"] = host.m_management_ip;
             Json::FastWriter jsonWriter;
             std::string detail = jsonWriter.write(hostDetails);
             Utils::RemoveSpecialSymbols(detail);
             hostExtendInfo["details"] = detail;
             hostExtendInfo["remark"] = "";
-            hostExtendInfo["status"] = (host.m_host_state.m_state == "IN_USE") ? "1" : "0";
+            hostExtendInfo["status"] = (host.m_host_state.m_state == "IN_USE") ? "RUNNING" : "UNKNOWN";
             result.__set_extendInfo(jsonWriter.write(hostExtendInfo));
-
+            DBGLOG("GetHost id: %s, name: %s, parentId:%s, parentName:%s, IP:%s", 
+                    host.m_id.c_str(), 
+                    host.m_name.c_str(), 
+                    host.m_cluster.m_id.c_str(), 
+                    host.m_cluster.m_name.c_str(),
+                    host.m_management_ip.c_str());
             resourceResults.emplace_back(result);
         }
     } while (hostInfo.m_responses.size() > (start * pageNum));
@@ -357,7 +384,7 @@ int32_t SmartXResourceManager::GetVm(ResourceResultByPage &page, SmartXRequest &
         //inforeq.SetVmId(req.GetResourceId());
         std::shared_ptr<GetVMInfoResponse> response = m_smartxClient->GetVMInfo(req);
         if (response == nullptr) {
-            ERRLOG("GetHost failed.");
+            ERRLOG("GetVM failed.");
             return FAILED;
         }
         vmInfo = response->GetVmInfo();
@@ -376,7 +403,7 @@ int32_t SmartXResourceManager::GetVm(ResourceResultByPage &page, SmartXRequest &
             Json::Value hostExtendInfo;
             Json::Value hostDetails;
             
-            hostDetails["status"] = vm.m_status;
+            hostDetails["status"] = vm.m_status;//(vm.m_status == "RUNNING") ? "1" : "0";   
             hostDetails["remark"] = vm.m_localId;
             hostDetails["osVersion"] = vm.m_os;
             hostDetails["osType"] = 0;
@@ -391,7 +418,7 @@ int32_t SmartXResourceManager::GetVm(ResourceResultByPage &page, SmartXRequest &
             Utils::RemoveSpecialSymbols(detail);
             hostExtendInfo["os_type"] = vm.m_guestOsType;
             hostExtendInfo["remark"] = vm.m_nodeIp;
-            hostExtendInfo["status"] = vm.m_status;            
+            hostExtendInfo["status"] = vm.m_status;//(vm.m_status == "RUNNING") ? "1" : "0";            
             hostExtendInfo["details"] = detail;
             result.__set_extendInfo(jsonWriter.write(hostExtendInfo));
             resourceResults.emplace_back(result);
@@ -403,11 +430,26 @@ int32_t SmartXResourceManager::GetVm(ResourceResultByPage &page, SmartXRequest &
 
 int32_t SmartXResourceManager::GetDisks(ResourceResultByPage &page, SmartXRequest &req)
 {
+    DBGLOG("*-*-*GetDisks*-*-*");
     if (m_smartxClient == nullptr) {
-        ERRLOG("GetVm m_smartxClient nullptr!");
+        ERRLOG("GetDisks m_smartxClient nullptr!");
         return FAILED;
     }
-    DiskInfoList storageInfo;
+    req.SetResourceId(m_vmId);
+    DBGLOG("GetVM req: %s", req.GetBody().c_str());
+    std::shared_ptr<GetVMInfoResponse> response = m_smartxClient->GetVMInfo(req);
+    if (response == nullptr)
+    {
+        ERRLOG("GetVM failed.");
+        return FAILED;
+    }
+    auto vmInfo = response->GetVmInfo();
+    std::vector<std::string> diskIds;
+    for(auto& disk : vmInfo.m_responses[0].m_vmDisks) {
+        DBGLOG("*-*-*Disk id: %s", disk.m_id.c_str());
+        diskIds.push_back(disk.m_id);
+    }
+
     int32_t start = 0;
     std::vector<ApplicationResource> resourceResults;
     int32_t pageNum = Module::ConfigReader::getInt("SmartXConfig", "RequestPageNums");
@@ -415,33 +457,92 @@ int32_t SmartXResourceManager::GetDisks(ResourceResultByPage &page, SmartXReques
         ERRLOG("GetVm pageNum error!");
         return FAILED;
     }
+    int32_t szpage = 0;
     do {
         start++;
-        GetVMDiskInfoRequest inforeq;
-        //inforeq.SetVmId(m_appEnv.id);
-        std::shared_ptr<GetVMDiskInfoResponse> response = m_smartxClient->GetVMDiskInfo(inforeq);
-        if (response == nullptr) {
-            ERRLOG("GetDisks failed.");
+        try
+        {
+            for (int i = 0; i < diskIds.size(); i++)
+            {
+                GetVMDiskInfoRequest inforeq(req);
+                inforeq.SetVmDiskId(diskIds[i]);
+                inforeq.BuildBody();
+                DBGLOG("*-*-*GetDisk req: %s", inforeq.GetBody().c_str());
+                std::shared_ptr<GetVMDiskInfoResponse> response = m_smartxClient->GetVMDiskInfo(inforeq);
+                if (response == nullptr)
+                {
+                    ERRLOG("GetDisk[%d] failed.", i);
+                    continue;
+                }
+                auto diskInfo = response->GetInfo().m_responses.front();
+                if (diskInfo.m_type != "DISK")
+                {
+                    DBGLOG("*-*-*GetDisk[%d] type [%s], skip.", i, diskInfo.m_type.c_str());
+                    continue;
+                }
+                // GetVolumeInfo
+                szpage++;
+                SmartXRequest volReq(req);
+                volReq.SetResourceId(diskInfo.m_vmVolume.m_id);
+                std::shared_ptr<GetVMVolumeInfoResponse> responsev = m_smartxClient->GetVMVolumeInfo(volReq);
+                if (responsev == nullptr)
+                {
+                    ERRLOG("GetVolume[%d] failed.", i);
+                    return FAILED;
+                }
+                DBGLOG("*-*-*GetVolume succeeed.");
+                const auto &volInfoList = responsev->GetInfo();
+                if (volInfoList.m_responses.empty())
+                {
+                    ERRLOG("Volume info list is empty");
+                    return FAILED;
+                }
+                const auto &volInfo = volInfoList.m_responses.front();
+                ApplicationResource result;
+                result.__set_type("SmartX");
+                result.__set_subType("SmartXDisk");
+                result.__set_id(volInfo.m_id);
+                result.__set_name(volInfo.m_name);
+                result.__set_parentId(diskInfo.m_vm.m_id); // 父级设为vm，跳过disk
+                result.__set_parentName(diskInfo.m_vm.m_name);
+                DBGLOG("*-*-*Disk id: %s, name: %s, parentId:%s, parentName:%s",
+                       volInfo.m_id.c_str(),
+                       volInfo.m_name.c_str(),
+                       diskInfo.m_vm.m_id.c_str(),
+                       diskInfo.m_vm.m_name.c_str());
+                //--------TODO: 填写磁盘信息----------------
+                Json::Value hostExtendInfo;
+                Json::Value hostDetails;
+                hostDetails["name"] = volInfo.m_name;
+                hostDetails["bootOrder"] = std::to_string(diskInfo.m_boot);
+                hostDetails["status"] = volInfo.m_mounting ? "1" : "0";
+                hostDetails["size"] = volInfo.m_used_size;
+                hostDetails["bus"] = diskInfo.m_bus;
+                hostDetails["storage"] = volInfo.m_local_id;
+                hostExtendInfo["storageId"] = volInfo.m_lun.m_id;
+                hostDetails["preallocation"] = std::to_string(volInfo.m_size);
+                hostDetails["sourceFile"] = volInfo.m_path;
+                Json::FastWriter jsonWriter;
+                std::string detail = jsonWriter.write(hostDetails);
+                Utils::RemoveSpecialSymbols(detail);
+                hostExtendInfo["details"] = detail;
+                hostExtendInfo["bus"] = diskInfo.m_bus;
+                hostExtendInfo["status"] = volInfo.m_mounting ? "1" : "0";
+                result.__set_extendInfo(jsonWriter.write(hostExtendInfo));
+                //DBGLOG("*-*-*result:[%s]", jsonWriter.write(hostExtendInfo));
+                resourceResults.emplace_back(std::move(result));
+            }
+        }
+        catch (const std::exception &e)
+        {
+            ERRLOG("Exception occurred during GetDisks: %s", e.what());
             return FAILED;
         }
-        storageInfo = response->GetInfo();
-        page.__set_pageNo(1);
-        page.__set_total(storageInfo.m_responses.size());
-        page.__set_pageSize(storageInfo.m_responses.size());
-        for (DiskInfo &storage : storageInfo.m_responses) {
-            ApplicationResource result;
-            result.__set_type("SmartX");
-            result.__set_subType("SmartXDisk");
-            result.__set_id(storage.m_id);
-            //result.__set_name(storage.m_name);
-            result.__set_parentId(m_appEnv.id);
-            result.__set_parentName(m_appEnv.name);
-            resourceResults.emplace_back(result);
-            //--------TODO: 填写磁盘信息----------------
-
-        }
-    } while (storageInfo.m_responses.size() > (start * pageNum));
-    page.__set_items(resourceResults);
+    } while (szpage > (start * pageNum));
+    page.__set_pageNo(1);
+    page.__set_total(szpage);
+    page.__set_pageSize(szpage);
+    page.__set_items(std::move(resourceResults));
     return SUCCESS;
 }
 

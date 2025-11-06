@@ -58,7 +58,7 @@ const std::map<std::string, SmartXType> typeMap = {
 };
 const std::string SMARTX_VERSION_V1 = "4.6.1";
 //const std::string PREALLOCATION_OFF = "off";  // 精简置备类型
-//const std::string SMARTX_LIVEMOUNT_PREFIX = "LiveMounting-";
+const std::string SMARTX_LIVEMOUNT_PREFIX = "LiveMounting-";
 
 }
 #endif // SMARTX_CONSTANTS_H

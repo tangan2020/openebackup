@@ -20,6 +20,8 @@ namespace SmartXPlugin {
 class GetVMDiskInfoRequest : public SmartXRequest {
 public:
     GetVMDiskInfoRequest() {}
+
+    GetVMDiskInfoRequest(const SmartXRequest& req) : SmartXRequest(req) {}
     ~GetVMDiskInfoRequest() {}
 
     void SetVmDiskId(const std::string &vmDiskId)

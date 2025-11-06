@@ -80,11 +80,9 @@ std::vector<int64_t> AUTH_FALED_CODE = {
     1873  // UNAUTH_931USER_CODE
 };
 std::map<std::string, int32_t> DISK_BUS_MAP = {
-    {"virtio", 1},
-    {"ide", 2},
-    {"scsi", 3},
-    {"sata", 4},
-    {"usb", 5}
+    {"IDE", 1},
+    {"SCSI", 2},
+    {"VIRTIO", 3}
 };
 std::vector<std::string> g_supportedVersionList {};
 std::map<int64_t, std::string> SMARTX_LABEL_DICT = {
@@ -298,36 +296,52 @@ void SmartXProtectEngine::ListApplicationResource(std::vector<ApplicationResourc
 
 void SmartXProtectEngine::ListApplicationResourceV2(ResourceResultByPage& page, const ListResourceRequest& request)
 {
-    SetAppEnv(request.appEnv);
-    int64_t errorCode(0);
-    if (!Init(false)) {
-        ERRLOG("Init SmartX engine failed! Subtype: %s", request.appEnv.subType.c_str());
-        return;
+    try
+    {
+        SetAppEnv(request.appEnv);
+        int64_t errorCode(0);
+        if (!Init(false))
+        {
+            ERRLOG("Init SmartX engine failed! Subtype: %s", request.appEnv.subType.c_str());
+            return;
+        }
+        std::string errorDes;
+        if (!InitClient(errorCode, errorDes))
+        {
+            ERRLOG("InitClient failed! Subtype: %s", request.appEnv.subType.c_str());
+            return;
+        }
+        std::shared_ptr<SmartXResourceManager> ResourceMgrPtr = std::make_shared<SmartXResourceManager>(
+            request.appEnv, request.condition, m_smartxClient);
+        if (ResourceMgrPtr == nullptr)
+        {
+            ERRLOG("Init ResourceMgrPtr failed! Subtype: %s", request.appEnv.subType.c_str());
+            return;
+        }
+        SmartXRequest req;
+        SetCommonInfo(req);
+        DBGLOG("ListApplicationResourceV2 start! conditions:[%s], user:%s, ip:%s", request.condition.conditions.c_str(), req.GetUserInfo().name.c_str(),
+               req.GetEndpoint().c_str());
+        if (ResourceMgrPtr->GetTargetResource(page, req) != SUCCESS)
+        {
+            ERRLOG("Get target resource failed! Subtype: %s", request.appEnv.subType.c_str());
+            return;
+        }
+        DBGLOG("ListApplicationResourceV2 success! conditions:[%s], page items :%d", request.condition.conditions.c_str(), page.items.size());
+        for (const auto &item : page.items)
+        {
+            DBGLOG("Item ID: %s, Item Name: %s, Parent ID: %s, Parent Name: %s",
+                   item.id.c_str(), item.name.c_str(), item.parentId.c_str(), item.parentName.c_str());
+        }
     }
-    std::string errorDes;
-    if (!InitClient(errorCode, errorDes)) {
-        ERRLOG("InitClient failed! Subtype: %s", request.appEnv.subType.c_str());
-        return;
+    catch (const std::exception &e)
+    {
+        ERRLOG("Exception in ListApplicationResourceV2: %s", e.what());
     }
-    std::shared_ptr<SmartXResourceManager> ResourceMgrPtr = std::make_shared<SmartXResourceManager>(
-        request.appEnv, request.condition, m_smartxClient);
-    if (ResourceMgrPtr == nullptr) {
-        ERRLOG("Init ResourceMgrPtr failed! Subtype: %s", request.appEnv.subType.c_str());
-        return;
+    catch (...)
+    {
+        ERRLOG("Unknown exception in ListApplicationResourceV2");
     }
-    SmartXRequest req;
-    SetCommonInfo(req);
-    DBGLOG("ListApplicationResourceV2 start! conditions:[%s], user:%s, ip:%s", request.condition.conditions.c_str(), req.GetUserInfo().name.c_str(),
-        req.GetEndpoint().c_str());
-    if (ResourceMgrPtr->GetTargetResource(page, req) != SUCCESS) {
-        ERRLOG("Get target resource failed! Subtype: %s", request.appEnv.subType.c_str());
-        return;
-    }
-    DBGLOG("ListApplicationResourceV2 success! conditions:[%s], page items :%d", request.condition.conditions.c_str(), page.items.size());
-    for (const auto& item : page.items) {
-    DBGLOG("Item ID: %s, Item Name: %s, Parent ID: %s, Parent Name: %s", 
-           item.id.c_str(), item.name.c_str(), item.parentId.c_str(), item.parentName.c_str());
-}
     return;
 }
 
@@ -2609,7 +2623,7 @@ int32_t SmartXProtectEngine::GetTargetVolumeDatastoreParam(
 
 int32_t SmartXProtectEngine::CheckVMNameUnique(const std::string &vmName)
 {
-    /*DBGLOG("Enter");
+    DBGLOG("Enter CheckVMNameUnique");
     if (m_restoreLevel == RestoreLevel::RESTORE_TYPE_VM ||
         m_jobHandle->GetJobType() == JobType::LIVEMOUNT ||
         m_jobHandle->GetJobType() == JobType::INSTANT_RESTORE) {
@@ -2618,16 +2632,16 @@ int32_t SmartXProtectEngine::CheckVMNameUnique(const std::string &vmName)
         labelParam.params = std::vector<std::string>{vmName};
         ReportJobDetail(labelParam);
 
-        CheckNameUniqueRequest checkVmNameReq;
+        SmartXRequest checkVmNameReq;
         SetCommonInfo(checkVmNameReq);
-        checkVmNameReq.SetName(vmName);
-        std::shared_ptr<CheckNameUniqueResponse> response = m_smartxClient->CheckNameUnique(checkVmNameReq);
+        checkVmNameReq.SetResourceId(vmName);
+        std::shared_ptr<GetHostsConnectionResponse> response = m_smartxClient->CheckNameUnique(checkVmNameReq);
         if (response == nullptr) {
             ERRLOG("Check vm unique name failed.");
             return FAILED;
         }
-        ResOfNameCheck result = response->GetDevices();
-        if (!result.mName) {
+        auto result = response->GetCount();
+        if (result > 0) {
             ERRLOG("New vm name %s exists.", vmName.c_str());
             ApplicationLabelType labelParam;
             labelParam.level = JobLogLevel::TASK_LOG_ERROR;
@@ -2638,7 +2652,7 @@ int32_t SmartXProtectEngine::CheckVMNameUnique(const std::string &vmName)
             return FAILED;
         }
     }
-    DBGLOG("Check vm name(%s) unique success. %s", vmName.c_str(), m_jobId.c_str());*/
+    DBGLOG("Check vm name(%s) unique success. %s", vmName.c_str(), m_jobId.c_str());
     return SUCCESS;
 }
 
@@ -2924,7 +2938,7 @@ int32_t SmartXProtectEngine::CheckBeforeMount()
 {
     // 实现逻辑：执行挂载操作前的各种必要检查
     // 如资源可用性、权限验证等
-    
+    //livemountJob
     return SUCCESS; // 成功时返回0
 }
 
@@ -2938,16 +2952,44 @@ int32_t SmartXProtectEngine::CheckBeforeUnmount()
 
 int32_t SmartXProtectEngine::CancelLiveMount(const VMInfo &liveVm) 
 {
-    // 实现逻辑：取消对虚拟机(liveVm)的实时挂载操作
-    // 清理相关资源并恢复原始状态
+    std::string storeId = "";
+    std::string storageId = "";
+    if (!GetLiveMountStorageInfo(liveVm, storeId, storageId)) {
+        ERRLOG("Get live mount storage info failed.");
+        return FAILED;
+    }
+
+    // 移除临时存储
+    if (!RemoveStorage(storageId)) {
+        ERRLOG("Remove tmp storage failed.");
+        return FAILED;
+    }
     
     return SUCCESS; // 成功时返回0
 }
 
 int32_t SmartXProtectEngine::CreateLiveMount(const VMInfo &copyVm, VMInfo &newVm) 
 {
-    // 实现逻辑：为复制的虚拟机(copyVm)创建一个新的实时挂载实例(newVm)
-    // 包含克隆、配置和启动新实例的过程
+    m_reportParam.label = "";
+    m_reportArgs = std::vector<std::string>{};
+    if (m_smartxClient == nullptr || m_application.id.empty()) {
+        ERRLOG("CreateLiveMount ptr nullptr. %s", m_jobId.c_str());
+        return FAILED;
+    }
+
+    if (GetNewVMMachineInfo() != SUCCESS) {
+        ERRLOG("Get new vm machine name failed.");
+        return FAILED;
+    }
+    m_tempLiveName = SMARTX_LIVEMOUNT_PREFIX + m_jobId;
+    std::string storeId;
+    std::string storageId;
+    if (PrepareStorage(storeId, storageId) != SUCCESS) {
+        ERRLOG("Get new vm machine name failed.");
+        return FAILED;
+    }
+    int32_t iRet = DoCreateLiveMount(copyVm, newVm, storeId, storageId);
+    SaveLiveMountStorageInfo(newVm, storeId, storageId);
     
     return SUCCESS; // 成功时返回0
 }
@@ -3001,7 +3043,24 @@ int32_t SmartXProtectEngine::PrepareStoragePool(const std::string &storeId, std:
 int32_t SmartXProtectEngine::DoCreateLiveMount(const VMInfo &copyVm, VMInfo &newVm,
     std::string &storeId, std::string &storageId)
 {
-    // TODO: 实现实时挂载创建逻辑
+    std::string hostId = GetAppHostId();
+    std::string hostName = GetAppHostName();
+    newVm.m_location = hostId;
+    newVm.m_locationName = hostName;
+    // 根据磁盘创建即时挂载临时虚拟机
+    ApplicationLabelType labelParam;
+    labelParam.label = SmartXErrorCode::SMARTX_CREATE_MACHINE_LABEL;
+    labelParam.params = std::vector<std::string>{hostName, m_config.m_name};
+    ReportJobDetail(labelParam);
+    if (BuildLiveVm(copyVm, newVm, storageId, m_livemountStoreName) != SUCCESS) {
+        ERRLOG("BuildLiveVm(%s) from storage(%s). %s", m_tempLiveName.c_str(),
+            storageId.c_str(), m_jobId.c_str());
+        labelParam.label = SmartXErrorCode::SMARTX_CREATE_MACHINE_FAILED_LABEL;
+        labelParam.level = JobLogLevel::TASK_LOG_ERROR;
+        ReportJobDetail(labelParam);
+        RemoveStorage(storageId);
+        return FAILED;
+    }
     return SUCCESS;
 }
 
@@ -3148,14 +3207,24 @@ bool SmartXProtectEngine::DoShutDownBridgeInterface(const std::string &vmId, con
 
 std::string SmartXProtectEngine::GetAppHostId()
 {
-    // TODO: 实现获取应用主机ID逻辑
-    return "";
+    std::string hostId;
+    if (m_application.subType == "SmartXHost") {
+        hostId = m_application.name;
+    } else if (m_application.subType == "SmartXVm") {
+        hostId = m_application.parentName;
+    }
+    return hostId;
 }
 
 std::string SmartXProtectEngine::GetAppHostName()
 {
-    // TODO: 实现获取应用主机名逻辑
-    return "";
+    std::string hostName;
+    if (m_application.subType == "SmartXHost") {
+        hostName = m_application.name;
+    } else if (m_application.subType == "SmartXVm") {
+        hostName = m_application.parentName;
+    }
+    return hostName;
 }
 
 std::string SmartXProtectEngine::GetHostName()
@@ -3179,7 +3248,48 @@ void SmartXProtectEngine::DeleteVolumes()
 bool SmartXProtectEngine::FormLiveVolumeMap(const VMInfo &liveVm, const std::string &storageId,
     const std::string &storageName)
 {
-    // TODO: 实现实时卷映射逻辑
+    DBGLOG("Enter FormLiveVolumeMap");
+    /*SmartXRequest req;
+    SetCommonInfo(req);
+    if (m_smartxClient == nullptr) {
+        ERRLOG("FormLiveVolumeMap m_smartxClient nullptr. %s", m_jobId.c_str());
+        return false;
+    }
+    std::shared_ptr<StorageVolumeResponse> response = m_smartxClient->GetStorageVolume(req, storageId);
+    if (response == nullptr) {
+        ERRLOG("GetStorageId failed.");
+        return FAILED;
+    }
+    StorageVolumeRes liveVols = response->GetStorageVolume();
+    std::string temp;
+    for (const VolInfo &vol : liveVm.m_volList) {
+        int check = 0;
+        temp = vol.m_uuid + ".raw";
+        for (const auto &live : liveVols.m_data) {
+            if (temp == live.m_name) {
+                DBGLOG("Vol(%s), liveVol(%s), %s", vol.m_uuid.c_str(), live.m_name.c_str(),
+                    m_jobId.c_str());
+                DomainDiskDevicesReq diskReq;
+                diskReq.mBus = DISK_BUS_MAP[vol.m_type];
+                diskReq.mCache = Module::SafeStoi(vol.m_volumeType);
+                diskReq.mPreallocation = PREALLOCATION_OFF;
+                diskReq.mOldPool = storageName;
+                diskReq.mOldVol = live.m_name;
+                diskReq.mShareable = false;
+                diskReq.mCapacity = live.m_capacity;
+                diskReq.mType = live.m_type;
+                diskReq.mSource = static_cast<int>(VolSource::OLD_DISK);
+                m_volIdToReq.insert(std::make_pair(vol.m_uuid, diskReq));
+                check = 1;
+                break;
+            }
+        }
+        if (check == 0) {
+            ERRLOG("Not find Vol(%s), name(%s), %s", vol.m_uuid.c_str(), vol.m_name.c_str(),
+                m_jobId.c_str());
+            return false;
+        }
+    }*/
     return true;
 }
 
@@ -3286,15 +3396,110 @@ bool SmartXProtectEngine::CheckVMStatus()
 
 int32_t SmartXProtectEngine::BuildLiveVm(const VMInfo &liveVm, VMInfo &newVm,
     const std::string &storageId, const std::string &storageName)
-{
-    // TODO: 实现构建实时虚拟机逻辑
+{/*
+    int32_t iRet = CheckVMNameUnique(m_tempLiveName);
+    if (iRet == SUCCESS && DoBuildLiveVm(liveVm, newVm, storageId, storageName)) {
+        ERRLOG("DoBuildLiveVm vm failed.");
+        return FAILED;
+    }
+    DomainListResponse dInfo;
+    if (QueryVmInfoByName(m_tempLiveName, dInfo) != SUCCESS) {
+        ERRLOG("QueryVmIdByName vm failed.");
+        return FAILED;
+    }
+    newVm.m_uuid = dInfo.id;
+    if (iRet == SUCCESS && PostOperationLiveMount(liveVm, newVm, dInfo)) {
+        ERRLOG("PostOperationLiveMount vm failed.");
+        return FAILED;
+    }
+    Json::Value extend;
+    extend["storageName"] = storageName;
+    extend["storageId"] = storageId;
+    Json::FastWriter writer;
+    newVm.m_extendInfo = writer.write(extend);
+    INFOLOG("Create vm(%s) id(%s) success. %s", m_tempLiveName.c_str(),
+        newVm.m_uuid.c_str(), m_jobId.c_str());
+    m_machineNeedRename = true;
+    */
+    return SUCCESS;
+}
+
+int32_t SmartXProtectEngine::FillCreateNewVMRequests(const VMInfo& vmInfo, CreateNewVMRequestItem& requestItem) {
+    
+    // 设置基本虚拟机信息
+    requestItem.m_name = vmInfo.m_name;
+    
+    //----TODO: 解析元数据中的SmartXVMInfo信息-----------------
+    /*
+    SmartXVMInfo smartxVMInfo;
+    if (!Module::JsonHelper::JsonStringToStruct(vmInfo.m_metadata, smartxVMInfo)) {
+        ERRLOG("Failed to parse SmartXVMInfo from VM metadata");
+        return FAILED;
+    }
+    
+    // 设置固件类型
+    requestItem.m_firmware = smartxVMInfo.m_bootType;
+    
+    // 设置CPU信息
+    requestItem.m_cpuCores = std::stoi(smartxVMInfo.m_cpu.m_numCoresPerVirtual);
+    requestItem.m_cpuSockets = std::stoi(smartxVMInfo.m_cpu.m_numVirtualSockets);
+    
+    // 设置内存信息（转换为字节）
+    requestItem.m_memory = std::stoll(smartxVMInfo.m_memory.m_memorySize) * 1024 * 1024; // 假设原始单位是MB
+    
+    // 设置高可用性
+    requestItem.m_ha = (smartxVMInfo.m_ha == "true"); // 根据实际字符串值调整比较
+    
+    // 处理网卡信息
+    requestItem.m_vmNics.clear();
+    */
+
+    /*网卡信息不是必选项，先忽略 
+    for (const auto& interface : vmInfo.m_interfaceList) {
+        CreateNewVMRequestItem::VMNic nic;
+        // 根据BridgeInterfaceInfo填充网卡信息
+        // 注意：需要根据实际需求填充具体字段
+        requestItem.m_vmNics.push_back(nic);
+    }*/
+
+    //-----调用客户端执行新建虚拟机操作，及时挂载需要原虚拟机磁盘信息-----------
+    /*
+    int32_t border = 0;
+    for (const VolInfo &vol : vmInfo.m_volList)
+    {
+        DBGLOG("Find volume %s. %s.", vol.m_uuid.c_str(), m_jobId.c_str());
+        CreateNewVMRequestItem::MountDiskItem mvol;
+        mvol.m_vm_volume_id = vol.m_uuid;
+        mvol.m_bus = DISK_BUS_MAP[vol.m_type];
+        mvol.m_boot = border++;
+        requestItem.m_vmDisks.m_mountDiskspush_back(mvol);
+    }*/
+
     return SUCCESS;
 }
 
 int32_t SmartXProtectEngine::DoBuildLiveVm(const VMInfo &liveVm, VMInfo &newVm,
     const std::string &storageId, const std::string &storageName)
 {
-    // TODO: 实现执行构建实时虚拟机逻辑
+    // 入参为副本虚拟机信息，将id置零，防止创建失败后，误删原虚拟机
+    if (!FormLiveVolumeMap(liveVm, storageId, storageName)) {
+        return FAILED;
+    }
+    BuildNewVMRequest createVmReq;
+    SetCommonInfo(createVmReq);
+    CreateNewVMRequestItem req;
+    //-----根据原虚拟机填写新建虚拟机信息------
+    if (FillCreateNewVMRequests(liveVm, req) != SUCCESS) {
+        ERRLOG("Fill create machine param failed.");
+        return FAILED;
+    }
+    createVmReq.AddRequest(req);
+    
+    std::shared_ptr<BuildNewVMResponse> response = m_smartxClient->BuildNewVm(createVmReq);
+    if (response == nullptr || !CheckTaskStatus(response->GetTaskId(), true)) {
+        ERRLOG("Create vm failed.");
+        return FAILED;
+    }
     return SUCCESS;
 }
 
@@ -3377,13 +3582,25 @@ void SmartXProtectEngine::SaveLiveMountStorageInfo(VMInfo &liveVm, std::string &
 
 bool SmartXProtectEngine::GetLiveMountStorageInfo(const VMInfo &liveVm, std::string &storeId, std::string &storageId)
 {
-    // TODO: 实现获取实时挂载存储信息逻辑
+    Json::Value extendInfo;
+    if (!Module::JsonHelper::JsonStringToJsonValue(liveVm.m_extendInfo, extendInfo)) {
+        ERRLOG("Convert extendInfo failed, %s", m_taskId.c_str());
+        return false;
+    }
+    if (!extendInfo.isMember("storeId") || !extendInfo.isMember("storageId")) {
+        ERRLOG("Invalid extend info.");
+        return false;
+    }
+    storeId = extendInfo["storeId"].asString();
+    storageId = extendInfo["storageId"].asString();
+    INFOLOG("Get live mount temp storage info success");
+
     return true;
 }
 
 bool SmartXProtectEngine::RemoveStorage(const std::string &storageId)
 {
-    // TODO: 实现移除存储逻辑
+    //删除临时存储
     return true;
 }
 

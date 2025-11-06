@@ -26,17 +26,32 @@ namespace SmartXPlugin
     {
         struct VMNic
         {
-            // 网络接口信息，可根据需要添加具体字段
+            
+            // 网络接口信息,不必须，先不填
             BEGIN_SERIAL_MEMEBER
-            // 根据实际需要添加网络接口字段
             END_SERIAL_MEMEBER
         };
 
+        struct MountDiskItem
+        {
+            std::string m_vm_volume_id;
+            std::string m_bus;//IDE, SCSI, VIRTIO
+            int32_t m_boot;//bootorder
+
+            BEGIN_SERIAL_MEMEBER
+            SERIAL_MEMBER_TO_SPECIFIED_NAME(m_vm_volume_id, vm_volume_id)
+            SERIAL_MEMBER_TO_SPECIFIED_NAME(m_bus, bus)
+            SERIAL_MEMBER_TO_SPECIFIED_NAME(m_boot, boot)
+            END_SERIAL_MEMEBER
+            
+        };
+        
+
         struct VMDisk
         {
-            // 磁盘信息，可根据需要添加具体字段
+            std::vector<MountDiskItem> m_mountDisks;
             BEGIN_SERIAL_MEMEBER
-            // 根据实际需要添加磁盘字段
+            SERIAL_MEMBER_TO_SPECIFIED_NAME(m_mountDisks, mount_disks)
             END_SERIAL_MEMEBER
         };
 
@@ -72,6 +87,11 @@ namespace SmartXPlugin
     public:
         BuildNewVMRequest() = default;
         virtual ~BuildNewVMRequest() = default;
+
+        void AddRequest(const CreateNewVMRequestItem &request)
+        {
+            m_requests.push_back(request);
+        }
 
         void SetClusterId(const std::string &clusterId)
         {

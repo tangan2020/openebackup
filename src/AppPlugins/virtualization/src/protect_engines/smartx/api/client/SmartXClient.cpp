@@ -877,6 +877,40 @@ std::shared_ptr<ClusterResponse> SmartXClient::GetClusterInfo(SmartXRequest &req
     return response;
 }
 
+std::shared_ptr<GetHostsConnectionResponse> SmartXClient::CheckNameUnique(SmartXRequest &req)
+{
+    if (!CheckParams(req)) {
+        ERRLOG("Failed to check param. Ip: %s", req.GetEndpoint().c_str());
+        return nullptr;
+    }
+    INFOLOG("Login to CNware client ip: %s", req.GetEndpoint().c_str());
+    req.url = "/v2/api/get-hosts-connection";
+    RequestInfo requestInfo;
+    requestInfo.m_method = "POST";
+    requestInfo.m_body = BUILD_ID_BODY(req.GetResourceId());
+
+    std::shared_ptr<GetHostsConnectionResponse> response = std::make_shared<GetHostsConnectionResponse>();
+    if (response == nullptr) {
+        ERRLOG("Create CheckNameUniqueResponse pointer failed.");
+        return nullptr;
+    }
+    std::string errorDes;
+    int64_t errorCode;
+    if (SendRequest(response, req, requestInfo, errorDes, errorCode) != SUCCESS) {
+        ERRLOG("Failed to send request. errorCode is %lld, errorDes is %s.",
+            errorCode, errorDes.c_str());
+        response = nullptr;
+        return nullptr;
+    }
+    if (!response->Serial()) {
+        ERRLOG("Serialize response body failed!");
+        response = nullptr;
+        return nullptr;
+    }
+    INFOLOG("Check name(%s) unique success!", UrlEncode(req.GetResourceId().c_str()));
+    return response;
+}
+
 std::shared_ptr<HostResponse> SmartXClient::GetHostInfo(SmartXRequest &req)
 {
     if (!CheckParams(req)) {
@@ -1182,41 +1216,6 @@ std::string SmartXClient::UrlEncode(const std::string& str)
     return escaped.str();
 }
 
-/*std::shared_ptr<CheckNameUniqueResponse> SmartXClient::CheckNameUnique(CheckNameUniqueRequest &req)
-{
-    if (!CheckParams(req)) {
-        ERRLOG("Failed to check param. Ip: %s", req.GetEndpoint().c_str());
-        return nullptr;
-    }
-    INFOLOG("Login to SmartX client ip: %s", req.GetEndpoint().c_str());
-    req.url = "/v2/api/compute/domains/chk/unique";
-    RequestInfo requestInfo;
-    requestInfo.m_method = "GET";
-    requestInfo.m_queryParams["name"] = UrlEncode(req.GetName());
-    requestInfo.m_queryParams["domainname"] = req.GetDomainName();
-
-    std::shared_ptr<CheckNameUniqueResponse> response = std::make_shared<CheckNameUniqueResponse>();
-    if (response == nullptr) {
-        ERRLOG("Create CheckNameUniqueResponse pointer failed.");
-        return nullptr;
-    }
-    std::string errorDes;
-    int64_t errorCode;
-    if (SendRequest(response, req, requestInfo, errorDes, errorCode) != SUCCESS) {
-        ERRLOG("Failed to send request. errorCode is %lld, errorDes is %s.",
-            errorCode, errorDes.c_str());
-        response = nullptr;
-        return nullptr;
-    }
-    if (!response->Serial()) {
-        ERRLOG("Serialize response body failed!");
-        response = nullptr;
-        return nullptr;
-    }
-    INFOLOG("Check name(%s) unique success!", UrlEncode(req.GetName()).c_str());
-    return response;
-    return nullptr;
-}*/
 
 /*std::shared_ptr<VolExistResponse> SmartXClient::StorageVolumesExist(SmartXRequest &request,
     const std::string &volname)
@@ -1260,13 +1259,12 @@ std::shared_ptr<GetVMInfoResponse> SmartXClient::GetVMInfo(SmartXRequest &req)
     if (!CheckParams(req)) {
         ERRLOG("Failed to check param. Ip: %s", req.GetEndpoint().c_str());
         return nullptr;
-    }
-    INFOLOG("Login to SmartX client ip: %s", req.GetEndpoint().c_str());
+    }    
     req.url = "/v2/api/get-vms";
     RequestInfo requestInfo;
     requestInfo.m_method = "POST";
-    requestInfo.m_body = BUILD_ID_BODY(req.GetResourceId());
-
+    req.BuildBody( BUILD_ID_BODY(req.GetResourceId()));
+    INFOLOG("Login to SmartX client ip: %s", req.GetEndpoint().c_str());
     std::shared_ptr<GetVMInfoResponse> response = std::make_shared<GetVMInfoResponse>();
     if (response == nullptr) {
         ERRLOG("Create GetVMInfoResponse pointer failed.");
@@ -1311,6 +1309,42 @@ std::shared_ptr<GetVMDiskInfoResponse> SmartXClient::GetVMDiskInfo(GetVMDiskInfo
     std::string errorDes;
     int64_t errorCode;
     if (SendRequest(response, req, requestInfo, errorDes, errorCode) != SUCCESS) {
+        ERRLOG("Failed to send request, GetResourceId() is: %s. errorCode is %lld, errorDes is %s.",
+            req.GetResourceId().c_str(), errorCode, errorDes.c_str());
+        response = nullptr;
+        return nullptr;
+    }
+    if (!response->Serial()) {
+        ERRLOG("Serialize response body failed!");
+        response = nullptr;
+        return nullptr;
+    }
+    DBGLOG("Get SmartX disk info on vm success, resourceId is: %s!", req.GetResourceId().c_str());
+    return response;
+}
+
+
+std::shared_ptr<GetVMVolumeInfoResponse> SmartXClient::GetVMVolumeInfo(SmartXRequest &req)
+{
+    if (!CheckParams(req)) {
+        ERRLOG("Failed to check param. Ip: %s", req.GetEndpoint().c_str());
+        return nullptr;
+    }
+    INFOLOG("Login to SmartX client ip: %s", req.GetEndpoint().c_str());
+    req.url = "/v2/api/get-vm-volumes";
+    RequestInfo requestInfo;
+    requestInfo.m_method = "POST";
+    req.BuildBody(BUILD_ID_BODY(req.GetResourceId()));
+    DBGLOG("GetVMVolumeInfo Req  body:%s", req.GetBody().c_str());
+
+    std::shared_ptr<GetVMVolumeInfoResponse> response = std::make_shared<GetVMVolumeInfoResponse>();
+    if (response == nullptr) {
+        ERRLOG("Create GetVMVolumeInfoResponse pointer failed.");
+        return nullptr;
+    }
+    std::string errorDes;
+    int64_t errorCode;
+    if (SendRequest(response, req, requestInfo, errorDes, errorCode) != SUCCESS) {
         ERRLOG("Failed to send request, domainId is: %s. errorCode is %lld, errorDes is %s.",
             req.GetDomainId().c_str(), errorCode, errorDes.c_str());
         response = nullptr;
@@ -1321,10 +1355,9 @@ std::shared_ptr<GetVMDiskInfoResponse> SmartXClient::GetVMDiskInfo(GetVMDiskInfo
         response = nullptr;
         return nullptr;
     }
-    DBGLOG("Get SmartX disk info on vm success, domainId is: %s!", req.GetDomainId().c_str());
+    DBGLOG("Get SmartX volume info on vm success, volume id is: %s!", req.GetResourceId().c_str());
     return response;
 }
-
 std::shared_ptr<GetDiskInfoOnStorageResponse> SmartXClient::GetDiskInfoOnStorage(GetDiskInfoOnStorageRequest &req)
 {
     /*if (!CheckParams(req)) {
@@ -1498,7 +1531,7 @@ std::shared_ptr<ResponseModel> SmartXClient::DeleteSnapshotVolume(SmartXRequestW
     return response;
 }
 
-std::shared_ptr<BuildNewVMResponse> SmartXClient::BuildNewClient(BuildNewVMRequest &req)
+std::shared_ptr<BuildNewVMResponse> SmartXClient::BuildNewVm(BuildNewVMRequest &req)
 {
     if (!CheckParams(req)) {
         ERRLOG("Failed to check param. Ip: %s", req.GetEndpoint().c_str());
