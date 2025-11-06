@@ -435,13 +435,20 @@
                 *ngIf="
                   [
                     resourceType.cNwareVm.value,
-                    resourceType.SmartXVm.value
                   ].includes(sourceType)
                 "
               >
                 <aui-status
                   [value]="item.content"
                   type="cnwareLinkStatus"
+                ></aui-status>
+              </ng-container>
+              <ng-container
+                *ngIf="[resourceType.SmartXVm.value].includes(sourceType)"
+              >
+                <aui-status
+                  [value]="item.content"
+                  type="smartXLinkStatus"
                 ></aui-status>
               </ng-container>
               <ng-container

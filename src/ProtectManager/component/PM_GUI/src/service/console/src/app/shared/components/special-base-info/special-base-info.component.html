@@ -95,11 +95,19 @@
                   ></aui-status>
                 </ng-container>
                 <ng-container
-                  *ngIf="[resourceType.cNwareHost.value, resourceType.SmartXHost.value].includes(sourceType)"
+                  *ngIf="[resourceType.cNwareHost.value].includes(sourceType)"
                 >
                   <aui-status
                     [value]="item.content"
                     type="cnwareLinkStatus"
+                  ></aui-status>
+                </ng-container>
+                <ng-container
+                  *ngIf="[resourceType.SmartXHost.value].includes(sourceType)"
+                >
+                  <aui-status
+                    [value]="item.content"
+                    type="smartXLinkStatus"
                   ></aui-status>
                 </ng-container>
                 <ng-container

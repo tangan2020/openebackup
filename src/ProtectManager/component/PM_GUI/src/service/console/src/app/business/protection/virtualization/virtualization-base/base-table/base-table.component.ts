@@ -512,8 +512,6 @@ export class BaseTableComponent implements OnInit, OnChanges, AfterViewInit {
     switch (this.subType) {
       case DataMap.Resource_Type.cNwareVm.value:
       case DataMap.Resource_Type.cNwareHost.value:
-      case DataMap.Resource_Type.SmartXVm.value:
-      case DataMap.Resource_Type.SmartXHost.value:
         return {
           cellRender: {
             type: 'status',
@@ -524,6 +522,20 @@ export class BaseTableComponent implements OnInit, OnChanges, AfterViewInit {
             isMultiple: true,
             showCheckAll: true,
             options: this.dataMapService.toArray('cnwareLinkStatus')
+          }
+        };
+      case DataMap.Resource_Type.SmartXVm.value:
+      case DataMap.Resource_Type.SmartXHost.value:
+        return {
+          cellRender: {
+            type: 'status',
+            config: this.dataMapService.toArray('smartXLinkStatus')
+          },
+          filter: {
+            type: 'select',
+            isMultiple: true,
+            showCheckAll: true,
+            options: this.dataMapService.toArray('smartXLinkStatus')
           }
         };
       case DataMap.Resource_Type.APSCloudServer.value:

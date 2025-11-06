@@ -1763,6 +1763,7 @@
   "common_status_pause_label": "已暂停",
   "common_status_saved_label": "已保存",
   "common_shut_down_label": "已关机",
+  "common_status_deleted_label": "已删除",
   "common_gbase_cluster_label": "GBase 8s集群",
   "common_gbase_cluster_instance_label": "GBase 8s集群实例",
   "common_gbase_single_instance_label": "GBase 8s单实例",

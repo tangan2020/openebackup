@@ -134,11 +134,11 @@ export class SummaryComponent implements OnInit {
           type: 'select',
           isMultiple: true,
           showCheckAll: true,
-          options: this.dataMapService.toArray('cnwareDiskType')
+          options: this.dataMapService.toArray('smartXDiskType')
         },
         cellRender: {
           type: 'status',
-          config: this.dataMapService.toArray('cnwareDiskType')
+          config: this.dataMapService.toArray('smartXDiskType')
         }
       },
       {

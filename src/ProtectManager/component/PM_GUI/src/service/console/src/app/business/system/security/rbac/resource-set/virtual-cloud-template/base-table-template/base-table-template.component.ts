@@ -502,6 +502,8 @@ export class BaseTableTemplateComponent
     const statusMap = {
       [this.resType.cNwareVm.value]: 'cnwareLinkStatus',
       [this.resType.cNwareHost.value]: 'cnwareLinkStatus',
+      [this.resType.SmartXVm.value]: 'smartXLinkStatus',
+      [this.resType.SmartXHost.value]: 'smartXLinkStatus',
       [this.resType.APSCloudServer.value]: 'ApsaraStackStatus',
       [this.resType.hyperVVm.value]: 'hypervStatus',
       [this.resType.hyperVHost.value]: 'hypervHostStatus',

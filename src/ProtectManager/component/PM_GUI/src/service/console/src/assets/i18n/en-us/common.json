@@ -1764,6 +1764,7 @@
   "common_status_pause_label": "Paused",
   "common_status_saved_label": "Saved",
   "common_shut_down_label": "Off",
+  "common_status_deleted_label": "Deleted",
   "common_gbase_cluster_label": "GBase 8s Cluster",
   "common_gbase_cluster_instance_label": "GBase 8s Cluster Instance",
   "common_gbase_single_instance_label": "GBase 8s Single Instance",

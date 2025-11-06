@@ -358,6 +358,38 @@ export const DataMap = {
       color: ColorConsts.OFFLINE
     }
   },
+  smartXLinkStatus: {
+    // 运行中
+    running: {
+      value: 'RUNNING',
+      label: 'common_running_label',
+      color: ColorConsts.NORMAL
+    },
+    // 未知
+    unknown: {
+      value: 'UNKNOWN',
+      label: 'common_unknown_label',
+      color: ColorConsts.OFFLINE
+    },
+    // 关机
+    stopped: {
+      value: 'STOPPED',
+      label: 'common_shut_down_label',
+      color: ColorConsts.OFFLINE
+    },
+    // 暂停
+    suspended: {
+      value: 'SUSPENDED',
+      label: 'common_status_pause_label',
+      color: ColorConsts.OFFLINE
+    },
+    // 已删除
+    deleted: {
+      value: 'DELETED',
+      label: 'common_status_deleted_label',
+      color: ColorConsts.OFFLINE
+    },
+  },
   nutanixHostStatus: {
     normal: {
       value: 'NORMAL',
@@ -9267,6 +9299,20 @@ export const DataMap = {
       value: 'usb',
       label: 'USB'
     }
+  },
+  smartXDiskType: {
+    virtio: {
+      value: 'virtio',
+      label: 'VIRTIO'
+    },
+    ide: {
+      value: 'ide',
+      label: 'IDE'
+    },
+    scsi: {
+      value: 'scsi',
+      label: 'SCSI'
+    },
   },
   nutanixDiskType: {
     scsi: {
