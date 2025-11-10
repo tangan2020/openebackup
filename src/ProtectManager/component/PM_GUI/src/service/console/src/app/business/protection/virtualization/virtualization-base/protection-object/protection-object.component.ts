@@ -212,7 +212,9 @@ export class ProtectionObjectComponent implements OnInit, AfterViewInit {
         DataMap.Resource_Type.hyperVHost.value,
         DataMap.Resource_Type.nutanixHost.value,
         DataMap.Resource_Type.nutanixCluster.value,
-        DataMap.Resource_Type.nutanixVm.value
+        DataMap.Resource_Type.nutanixVm.value,
+        DataMap.Resource_Type.SmartXCluster.value,
+        DataMap.Resource_Type.SmartXHost.value
       ],
       this.resourceSubType
     );
@@ -233,8 +235,10 @@ export class ProtectionObjectComponent implements OnInit, AfterViewInit {
       case DataMap.Resource_Type.cNwareCluster.value:
         return this.vmCountTpl;
       case DataMap.Resource_Type.hyperVHost.value:
-        return this.hyperVmCountTpl;``
-      default:``
+        return this.hyperVmCountTpl;
+        ``;
+      default:
+        ``;
         return this.vmCountTpl;
     }
   }
@@ -397,7 +401,7 @@ export class ProtectionObjectComponent implements OnInit, AfterViewInit {
         lvWidth: this.getAddDiskComponentWidth(),
         lvHeader: this.i18n.get('common_fc_select_disk_label'),
         lvContent: this.getAddDiskComponent(),
-        lvComponentParams: { data },
+        lvComponentParams: { data, resourceSubType: this.resourceSubType },
         lvOkDisabled: false,
         lvOk: modal => {
           const content = modal.getContentComponent();
