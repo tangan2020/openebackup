@@ -880,8 +880,10 @@ def check_action_and_small_file(policy_list, ext_parameters):
 
 def has_children_need_backup(resource_type, resource_sub_type) -> bool:
     # 子资源是否需要备份，这个列表列举虚拟机第一层父资源和第二层父资源
+    log.info("Checking children backup need - type: %s, sub_type: %s", resource_type, resource_sub_type)
     if resource_sub_type in [ResourceSubTypeEnum.ClusterComputeResource, ResourceSubTypeEnum.HostSystem,
-                             ResourceSubTypeEnum.CNWARE_CLUSTER, ResourceSubTypeEnum.CNWARE_HOST,
+                             ResourceSubTypeEnum.CNWARE_CLUSTER, ResourceSubTypeEnum.CNWARE_HOST,ResourceSubTypeEnum.HCI_HOST_POOL,ResourceSubTypeEnum.HCI_HOST,
+                             ResourceSubTypeEnum.SMARTX_CLUSTER, ResourceSubTypeEnum.SMARTX_HOST,
                              ResourceSubTypeEnum.NUTANIX_CLUSTER, ResourceSubTypeEnum.NUTANIX_HOST,
                              ResourceSubTypeEnum.APSARA_STACK_ZONE, ResourceSubTypeEnum.APSARA_STACK_RESOURCE_SET,
                              ResourceSubTypeEnum.KubernetesNamespace, ResourceSubTypeEnum.HCSProject,
@@ -896,7 +898,7 @@ def has_children_need_backup(resource_type, resource_sub_type) -> bool:
 def check_is_need_build_task(resource_type, resource_sub_type):
     # 自身是否需要创建任务调度，这个列表只列举虚拟机第一层父资源。
     if resource_sub_type in [ResourceSubTypeEnum.KubernetesNamespace, ResourceSubTypeEnum.HCSProject,
-                             ResourceSubTypeEnum.OPENSTACK_PROJECT, ResourceSubTypeEnum.CNWARE_HOST,
+                             ResourceSubTypeEnum.OPENSTACK_PROJECT, ResourceSubTypeEnum.CNWARE_HOST,ResourceSubTypeEnum.HCI_HOST,ResourceSubTypeEnum.SMARTX_HOST,
                              ResourceSubTypeEnum.APSARA_STACK_ZONE, ResourceSubTypeEnum.APSARA_STACK_RESOURCE_SET,
                              ResourceSubTypeEnum.NUTANIX_HOST, ResourceSubTypeEnum.HYPER_V_HOST]:
         return False
@@ -1113,6 +1115,10 @@ def check_sla_can_be_bounded(sla_obj, resource):
 
 
 def fill_protection_ext_parameters(sla_obj, ext_parameters):
+    # 打印 ext_parameters 的所有属性和值
+    log.info("djf ext_parameters 内容:")
+    for attr, value in ext_parameters.__dict__.items():
+        log.info(f"djf->  {attr}: {value}")
     worm_switch = False
     for policy in sla_obj.get("policy_list"):
         worm_validity_type = policy.get("worm_validity_type", WormValidityTypeEnum.worm_not_open.value)
@@ -1214,6 +1220,7 @@ class ProtectedObjectService(object):
         :param backup_req: 备份请求
         :return:
         """
+        log.info(f"djf  manual_backup")
         protected_object = db.projected_object.query_one_by_resource_id(db=session, resource_id=resource_id)
         if protected_object is None:
             raise EmeiStorBizException(error=CommonErrorCodes.OBJ_NOT_EXIST,
