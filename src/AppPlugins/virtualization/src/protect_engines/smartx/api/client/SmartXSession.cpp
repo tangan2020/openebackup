@@ -44,9 +44,15 @@ void SmartXSessionCache::AddSmartXSession(std::shared_ptr<SmartXSession> session
 
 bool SmartXSessionCache::IsSessionRemain()
 {
-    std::lock_guard<std::mutex> lock(m_cacheMutex);
-    WARNLOG("IsSessionRemain IsSessionRemain IsSessionRemain!");
-    return (!m_sessionCache.empty());
+    try {
+        std::lock_guard<std::mutex> lock(m_cacheMutex);
+        // 添加空指针检查
+        WARNLOG("Checking session remain status, cache size: %zu", m_sessionCache.size());
+        return !m_sessionCache.empty();
+    } catch (...) {
+        ERRLOG("Exception occurred when checking session remain status");
+        return false;
+    }
 }
 
 std::shared_ptr<SmartXSession> SmartXSessionCache::GetLastSmartXSession()

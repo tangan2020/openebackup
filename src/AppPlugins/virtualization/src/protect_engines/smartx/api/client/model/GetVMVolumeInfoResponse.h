@@ -138,6 +138,17 @@ namespace SmartXPlugin
             return true;
         }
 
+        bool Serial(Json::Value& jsonValue, bool isSerialize)
+        {
+            if (isSerialize) {
+                // 序列化到 Json::Value
+                return Module::JsonHelper::StructToJsonValue(m_volInfos, jsonValue);
+            } else {
+                // 从 Json::Value 反序列化
+                return Module::JsonHelper::JsonValueToStruct(jsonValue, m_volInfos);
+            }
+        }
+
         const VolumeInfoList& GetInfo()
         {
             return m_volInfos;

@@ -18,7 +18,7 @@
 #include "common/model/ResponseModel.h"
 
 namespace SmartXPlugin {
-    struct DeleteDiskResponseItem {
+    struct DeleteTaskResponseItem {
         std::string m_taskId;
         struct Data {
             std::string m_id;
@@ -34,25 +34,25 @@ namespace SmartXPlugin {
         END_SERIAL_MEMEBER
     };
 
-    struct DeleteDiskResponseResponses
+    struct DeleteTaskResponseResponses
     {
-        std::vector<DeleteDiskResponseItem> m_responses;
+        std::vector<DeleteTaskResponseItem> m_responses;
 
         BEGIN_SERIAL_MEMEBER
         SERIAL_MEMEBER_ARRAY(m_responses)
         END_SERIAL_MEMEBER
     };
-class DeleteDiskResponse : public VirtPlugin::ResponseModel {
+class DeleteTaskResponse : public VirtPlugin::ResponseModel {
 public:
-    DeleteDiskResponse() {}
-    ~DeleteDiskResponse() {}
+    DeleteTaskResponse() {}
+    ~DeleteTaskResponse() {}
 
     bool Serial()
     {
         if (m_body.empty()) {
             return false;
         }
-        if (!Module::JsonHelper::JsonStringToStruct(m_body, m_taskDelDisk)) {
+        if (!Module::JsonHelper::JsonStringToStruct(m_body, m_taskRsp)) {
             ERRLOG("Convert %s failed.", WIPE_SENSITIVE(m_body).c_str());
             return false;
         }
@@ -61,11 +61,14 @@ public:
 
     std::string GetTaskId()
     {
-        return m_taskDelDisk.m_responses[0].m_taskId;
+        if (m_taskRsp.m_responses.empty()) {
+            return "";
+        }
+        return m_taskRsp.m_responses[0].m_taskId;
     }
 
 private:
-DeleteDiskResponseResponses m_taskDelDisk;
+DeleteTaskResponseResponses m_taskRsp;
 };
 };
 

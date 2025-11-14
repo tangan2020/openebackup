@@ -32,7 +32,7 @@
 #include "model/AddEmptyDiskRequest.h"
 #include "model/GetVMInfoRequest.h"
 #include "model/GetVMInfoResponse.h"
-#include "model/DeleteDiskResponse.h"
+#include "model/DeleteTaskResponse.h"
 #include "model/UninstallOrDeleteDiskRequest.h"
 #include "model/BuildNewVMRequest.h"
 #include "model/BuildNewVMResponse.h"
@@ -57,6 +57,8 @@
 #include "model/GetIscsiLunSnapshotsResponse.h"
 #include "model/GetHostsConnectionResponse.h"
 #include "model/GetVMVolumeInfoResponse.h"
+#include "model/GetVMNicInfoResponse.h"
+#include "model/GetCountResponse.h"
 
 using VirtPlugin::RestClient;
 using VirtPlugin::RequestInfo;
@@ -145,8 +147,8 @@ public:
     std::shared_ptr<GetHostsConnectionResponse> CheckNameUnique(SmartXRequest &req);
     std::shared_ptr<GetVMInfoResponse> GetVMInfo(SmartXRequest &req);
     std::shared_ptr<GetVMInfoResponse> GetVMList(SmartXRequest &req);
-    std::shared_ptr<DeleteDiskResponse> UninstallOrDeleteDiskVolId(UninstallOrDeleteDiskRequest &req);
-    std::shared_ptr<ResponseModel> DeleteSnapshotVolume(SmartXRequestWithId &req);
+    std::shared_ptr<DeleteTaskResponse> UninstallOrDeleteDiskVolId(UninstallOrDeleteDiskRequest &req);
+    std::shared_ptr<ResponseModel> DeleteSnapshotVolume(SmartXRequest &req);
     std::shared_ptr<BuildNewVMResponse> BuildNewVm(BuildNewVMRequest &req);
     //std::shared_ptr<MigrateHostsResponse> MigrateHosts(MigrateHostsRequest &req);
     std::shared_ptr<AttachvolumeSnapshotResponse> AttachVolumeSnapshot(AttachVolumeSnapshotRequest &req);
@@ -157,7 +159,7 @@ public:
     std::shared_ptr<GetVMVolumeInfoResponse> GetVMVolumeInfo(SmartXRequest &req);
     std::shared_ptr<GetDiskInfoOnStorageResponse> GetDiskInfoOnStorage(GetDiskInfoOnStorageRequest &req);
     std::shared_ptr<SmartXResponse> DetachDiskOnVM(DetachDiskOnVMRequest &req);
-    std::shared_ptr<QueryTaskResponse> QueryTask(SmartXRequestWithId &req);
+    std::shared_ptr<QueryTaskResponse> QueryTask(SmartXRequest &req);
     //std::shared_ptr<QueryVMTaskResponse> QueryVMTasks(SmartXRequest &req, const std::string &domainId,        const std::string &status, const int32_t &start = 1, const int32_t &size = 500);
     //std::shared_ptr<DeleteDiskOnStorageResponse> DeleteDiskOnStorage(DelDiskOnStorageRequest &req);
     std::shared_ptr<OrganizationResponse> GetOrganizationInfo(SmartXRequest &req);
@@ -168,10 +170,12 @@ public:
     //std::shared_ptr<GetVMInfoResponse> GetVmInfo(SmartXRequest &req);
     //std::shared_ptr<StoragePoolResponse> SearchStoragePool(SmartXRequest &req,        const std::string &hostId, const std::string &nameLike, const NameType &nameType);
     //std::shared_ptr<PortGroupResponse> GetPortGroupInfo(SmartXRequest &req,        const std::string &hostId);
-    std::shared_ptr<SmartXResponse> DeleteVM(SmartXRequestWithId &req);
-    std::shared_ptr<SmartXResponse> PowerOnVM(SmartXRequestWithId &req);
-    std::shared_ptr<SmartXResponse> PowerOffVM(SmartXRequestWithId &req);
-    //std::shared_ptr<GetVMInterfaceInfoResponse> GetVMInterfaceInfo(GetVMInterfaceInfoRequest &req);
+    std::shared_ptr<SmartXResponse> DeleteVM(SmartXRequest &req);
+    std::shared_ptr<DeleteTaskResponse> DeleteVMSnapshot(SmartXRequest &req);
+    std::shared_ptr<SmartXResponse> PowerOnVM(SmartXRequest &req);
+    std::shared_ptr<SmartXResponse> PowerOffVM(SmartXRequest &req);
+    std::shared_ptr<GetVMNicInfoResponse> GetVMInterfaceInfo(SmartXRequest &req);
+    int32_t IsVmSnapshotExist(SmartXRequest &req);
     //std::shared_ptr<VolExistResponse> StorageVolumesExist(SmartXRequest &request,     const std::string &volname);
     //std::shared_ptr<SmartXResponse> ModifyVMBoots(ModifyBootsRequest &req);
     //std::shared_ptr<StoreScanResponse> AddNfsStorage(AddNfsStorageRequest &req);

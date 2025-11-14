@@ -45,6 +45,9 @@ SmartXResourceManager::SmartXResourceManager(const ApplicationEnvironment appEnv
     std::shared_ptr<SmartXClient> m_Client)
     : m_appEnv(appEnv), m_condition(pageInfo), m_smartxClient(std::move(m_Client))
 {
+    if (m_smartxClient == nullptr) {
+        ERRLOG("SmartXClient is null in SmartXResourceManager constructor");
+    }
     m_resourceFuncMap["SmartXOrganization"] = std::bind(&SmartXResourceManager::SetOrganization, this,
         std::placeholders::_1, std::placeholders::_2);
     m_resourceFuncMap["SmartXHostPool"] = std::bind(&SmartXResourceManager::SetDatacenter, this,
@@ -68,6 +71,15 @@ int32_t SmartXResourceManager::GetTargetResource(ResourceResultByPage& page, Sma
         ERRLOG("m_smartxClient nullptr! Ip: %s", req.GetEnvAddress().c_str());
         return FAILED;
     }
+    if (m_appEnv.subType.empty()) {
+        ERRLOG("m_appEnv.subType is empty!");
+        return FAILED;
+    }
+    
+    if (typeMap.find(m_appEnv.subType) == typeMap.end()) {
+        ERRLOG("Unknown subtype: %s", m_appEnv.subType.c_str());
+        return FAILED;
+    }
     std::shared_ptr<ResponseModel> response = std::make_shared<ResponseModel>();
     SmartXType parentType = typeMap.at(m_appEnv.subType);
     std::string subType;
@@ -75,7 +87,10 @@ int32_t SmartXResourceManager::GetTargetResource(ResourceResultByPage& page, Sma
         ERRLOG("Get Resource type error! Type: %s", subType.c_str());
         return FAILED;
     }
-    INFOLOG("GetTargetResource start! Resource type: %s", subType.c_str());
+    if (subType.empty()) {
+        ERRLOG("Empty resource type");
+        return FAILED;
+    }
     if (subType == "SmartXOrganization") {
         return GetOrganization(page, req);
     } else if (subType == "SmartXHostPool") {
@@ -86,27 +101,12 @@ int32_t SmartXResourceManager::GetTargetResource(ResourceResultByPage& page, Sma
         return GetHost(page, req);
     } else if (subType == "SmartXVm") {
         return GetVm(page, req);
-    }
-    else if (subType == "SmartXDisk") {
+    } else if (subType == "SmartXDisk") {
         return GetDisks(page, req);
     }
     ERRLOG("No such resource type %s", subType.c_str());
     return FAILED;
-    if (SetResourceUrl(req, subType) != SUCCESS) {
-        ERRLOG("SetResourceUrl failed! Ip: %s", req.GetEnvAddress().c_str());
-        return FAILED;
-    }
-    if (m_smartxClient->GetResource(req, response, m_condition, parentType) != SUCCESS) {
-        ERRLOG("GetResource failed! Ip: %s", req.GetEnvAddress().c_str());
-        return FAILED;
-    }
-    int32_t iRet = ParseResponse(page, response, subType);
-    if (iRet != SUCCESS) {
-        ERRLOG("Set Response into ResourceResultByPage failed! Ip: %s", req.GetEnvAddress().c_str());
-        return FAILED;
-    }
-    INFOLOG("Set Response into ResourceResultByPage succeed! Resource type: %s", m_appEnv.type.c_str());
-    return SUCCESS;
+    
 }
 
 /*void SmartXResourceManager::SetStorageDetails(const StoragePool &storage, ApplicationResource &result)
@@ -430,13 +430,13 @@ int32_t SmartXResourceManager::GetVm(ResourceResultByPage &page, SmartXRequest &
 
 int32_t SmartXResourceManager::GetDisks(ResourceResultByPage &page, SmartXRequest &req)
 {
-    DBGLOG("*-*-*GetDisks*-*-*");
+    //DBGLOG("*-*-*GetDisks*-*-*");
     if (m_smartxClient == nullptr) {
         ERRLOG("GetDisks m_smartxClient nullptr!");
         return FAILED;
     }
     req.SetResourceId(m_vmId);
-    DBGLOG("GetVM req: %s", req.GetBody().c_str());
+    //DBGLOG("GetVM req: %s", req.GetBody().c_str());
     std::shared_ptr<GetVMInfoResponse> response = m_smartxClient->GetVMInfo(req);
     if (response == nullptr)
     {
@@ -467,7 +467,7 @@ int32_t SmartXResourceManager::GetDisks(ResourceResultByPage &page, SmartXReques
                 GetVMDiskInfoRequest inforeq(req);
                 inforeq.SetVmDiskId(diskIds[i]);
                 inforeq.BuildBody();
-                DBGLOG("*-*-*GetDisk req: %s", inforeq.GetBody().c_str());
+                //DBGLOG("*-*-*GetDisk req: %s", inforeq.GetBody().c_str());
                 std::shared_ptr<GetVMDiskInfoResponse> response = m_smartxClient->GetVMDiskInfo(inforeq);
                 if (response == nullptr)
                 {
@@ -477,7 +477,7 @@ int32_t SmartXResourceManager::GetDisks(ResourceResultByPage &page, SmartXReques
                 auto diskInfo = response->GetInfo().m_responses.front();
                 if (diskInfo.m_type != "DISK")
                 {
-                    DBGLOG("*-*-*GetDisk[%d] type [%s], skip.", i, diskInfo.m_type.c_str());
+                    //DBGLOG("*-*-*GetDisk[%d] type [%s], skip.", i, diskInfo.m_type.c_str());
                     continue;
                 }
                 // GetVolumeInfo
@@ -490,7 +490,7 @@ int32_t SmartXResourceManager::GetDisks(ResourceResultByPage &page, SmartXReques
                     ERRLOG("GetVolume[%d] failed.", i);
                     return FAILED;
                 }
-                DBGLOG("*-*-*GetVolume succeeed.");
+                //DBGLOG("*-*-*GetVolume succeeed.");
                 const auto &volInfoList = responsev->GetInfo();
                 if (volInfoList.m_responses.empty())
                 {
@@ -505,7 +505,7 @@ int32_t SmartXResourceManager::GetDisks(ResourceResultByPage &page, SmartXReques
                 result.__set_name(volInfo.m_name);
                 result.__set_parentId(diskInfo.m_vm.m_id); // 父级设为vm，跳过disk
                 result.__set_parentName(diskInfo.m_vm.m_name);
-                DBGLOG("*-*-*Disk id: %s, name: %s, parentId:%s, parentName:%s",
+                DBGLOG("*-*-*Volume id: %s, name: %s, parentId:%s, parentName:%s",
                        volInfo.m_id.c_str(),
                        volInfo.m_name.c_str(),
                        diskInfo.m_vm.m_id.c_str(),
@@ -626,6 +626,11 @@ int32_t SmartXResourceManager::GetDisks(ResourceResultByPage &page, SmartXReques
 
 bool SmartXResourceManager::GetResourceType(std::string &subType)
 {
+    if (m_condition.conditions.empty()) {
+        ERRLOG("Empty conditions string");
+        return false;
+    }
+
     Json::Value conditionJson;
     if (!Module::JsonHelper::JsonStringToJsonValue(m_condition.conditions, conditionJson)) {
         ERRLOG("JsonStringToJsonValue error, str: %s", m_condition.conditions.c_str());
@@ -637,11 +642,11 @@ bool SmartXResourceManager::GetResourceType(std::string &subType)
         if (conditionJson.isMember("uuid")) {
             m_vmId = conditionJson["uuid"].asString();
         }
+        return true;
     } else {
         ERRLOG("Resource type not found! Type: %s", subType.c_str());
         return false;
-    }
-    return true;
+    }    
 }
 
 

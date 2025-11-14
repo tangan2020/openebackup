@@ -92,6 +92,12 @@ namespace SmartXPlugin
 
     bool SmartXVolumeHandler::InitClient(const std::string &zbshosts)
     {
+        try{
+        if (zbshosts.empty())
+        {
+            ERRLOG("ZBS hosts is empty.");
+            return false;
+        }
         char *err = nullptr;
         m_zbs_hosts = zbshosts;
         zbs_enable_zadp_mode(80);
@@ -103,6 +109,12 @@ namespace SmartXPlugin
         }
         m_zbs_databuffer = std::shared_ptr<char>(new char[zbskBlockSize],
             [](char* p) { delete[] p; });
+        m_clientInitialized = true;
+        }catch (std::exception &e)
+        {
+            ERRLOG("Init client failed, %s", e.what());
+            return false;
+        }
         return true;
     }
 
@@ -501,7 +513,7 @@ namespace SmartXPlugin
             ERRLOG("Load snapshot info failed.");
             return FAILED;
         }*/
-       m_volId = jobInfo.m_volInfo.m_uuid;
+        m_volId = jobInfo.m_curSnapshotInfo.m_storageSnapId;
 
         // 获取volume对象
         if (zbs_volume_get_by_id(m_zbs_context, m_volId.c_str(), &m_volume) != 0)
@@ -519,7 +531,7 @@ namespace SmartXPlugin
             return FAILED;
         }
         m_zbs_diff_iter = zbs_diff_iter_begin(diff, DIRTY_RANGE_BLOCK_SIZE);
-        INFOLOG("Start to open disk for backup success.");
+        INFOLOG("Start to open disk for backup success. vol size: %ld", m_volume.size);
         return SUCCESS;
     }
 
@@ -916,9 +928,38 @@ namespace SmartXPlugin
     int32_t SmartXVolumeHandler::GetDirtyRanges(const VolSnapInfo &preVolSnapshot, const VolSnapInfo &curVolSnapshot,
                                                 DirtyRanges &dirtyRanges, const uint64_t startOffset, uint64_t &endOffset)
     {
-        dirtyRanges.UseFull();
-        DirtyRange everything(startOffset, endOffset - startOffset);
-        (void)dirtyRanges.AddRange(everything);
+        if (m_zbs_context == nullptr || curVolSnapshot.m_snapshotId.empty())
+        {
+            dirtyRanges.UseFull();
+            DirtyRange everything(startOffset, endOffset - startOffset);
+            (void)dirtyRanges.AddRange(everything);
+            return SUCCESS;            
+        }
+        zbs_snapshot_t snapshot;
+        int res = zbs_snapshot_get_by_id(m_zbs_context, curVolSnapshot.m_storageSnapId.c_str(), &snapshot);
+        if (res != 0)
+        {
+            ERRLOG("Failed to get snapshot info, rc: %s", zbs_strerror(res));
+            return FAILED;
+        }
+        zbs_diff_t diff;
+        if(zbs_get_written_area(m_zbs_context, curVolSnapshot.m_storageSnapId.c_str(), startOffset>>30, endOffset>>30, &diff) != 0)
+        {
+            ERRLOG("Get volume diff failed.SnapshotId: %s", curVolSnapshot.m_snapshotId.c_str());
+            return FAILED;
+        }
+
+        zbs_diff_iter_t iter = zbs_diff_iter_begin(diff, snapshot.block_size);
+
+        while (iter != zbs_diff_iter_end(diff))
+        {
+            diff_range_t range = zbs_diff_iter_deref(iter);
+            DBGLOG("Range start [%d], size [%d]", range.start, range.length);
+            DirtyRange dr(range.start, range.length);
+            dirtyRanges.AddRange(dr);
+            iter = zbs_diff_iter_next(iter);
+        }
+
         return SUCCESS;
     }
 

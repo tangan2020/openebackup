@@ -50,31 +50,7 @@ protected:
     std::string m_url;
     std::string m_method;
 };
-class SmartXRequestWithId : public SmartXRequest {
-public:
-    SmartXRequestWithId() {};
-    ~SmartXRequestWithId() {};
-    void SetResourceId(const std::string &id) { m_id = id; }
 
-    bool BuildBody(const std::string &id) override
-    {
-        if (id.empty()) {
-            m_body = "{}";
-        } else {
-            m_id = id;
-            m_body =BUILD_ID_BODY(id);   
-        }
-        return true;
-    }
-
-    bool BuildBody() 
-    {
-        return BuildBody(m_id);
-    }
-
-protected:
-    std::string m_id;
-};
 };
 
 #endif // VIRTUALIZATION_PLUGIN_SMARTXREQUEST_H

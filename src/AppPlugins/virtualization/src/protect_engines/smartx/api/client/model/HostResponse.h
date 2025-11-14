@@ -83,7 +83,7 @@ namespace SmartXPlugin
     };
 
     // NIC信息结构体
-    struct NicInfo
+    struct HostNicInfo
     {
         std::string m_id;
         std::string m_name;
@@ -187,7 +187,7 @@ namespace SmartXPlugin
         std::string m_name;
         bool m_nested_virtualization;
         int32_t m_nic_count;
-        std::vector<NicInfo> m_nics;
+        std::vector<HostNicInfo> m_nics;
         std::string m_node_topo_local_id;
         int64_t m_os_memory_bytes;
         std::string m_os_version;

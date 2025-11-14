@@ -66,15 +66,21 @@ public:
 
 class SmartXVolumeHandler : public VolumeHandler {
 public:
+    SmartXVolumeHandler() = delete;
     SmartXVolumeHandler(std::shared_ptr<JobHandle> jobHandle, const VolInfo &volInfo, std::string jobId,
         std::string subJobId) : VolumeHandler(jobHandle, volInfo, jobId, subJobId)
     {
         m_volumeAvailableStatus = SMARTX_DISK_STATUS_NORMAL;
         m_volId = volInfo.m_uuid;
     }
-    virtual ~SmartXVolumeHandler() {};
+    virtual ~SmartXVolumeHandler() {
+        Close();
+    }
     bool CheckAndAttachVolume();
     bool InitClient(const std::string &zbshosts);
+    bool IsClientInitialized(){
+        return m_clientInitialized;
+    }
 
     int32_t ReadBlocks(const uint64_t& offsetInBytes, uint64_t& bufferSizeInBytes, std::shared_ptr<uint8_t[]> &buffer,
         std::shared_ptr<uint8_t[]> &calBuffer, std::shared_ptr<uint8_t[]> &readBuffer);
@@ -162,6 +168,7 @@ private:
     AppProtect::BackupJobType m_backupType;
     std::string m_newCreateVolId;
     static std::shared_ptr<uint8_t[]> m_allZeroDirtyRangeShaPtr;
+    bool m_clientInitialized = false;
 };
 
 }

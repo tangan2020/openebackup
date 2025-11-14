@@ -32,7 +32,7 @@ struct CustomSnapshotReq {
     std::vector<VmSnapshotCreationParamsData> m_data;
 
     BEGIN_SERIAL_MEMEBER
-    SERIAL_MEMEBER_ARRAY(m_data)
+    SERIAL_MEMBER_TO_SPECIFIED_NAME(m_data, data)
     END_SERIAL_MEMEBER
 };
 
@@ -41,12 +41,18 @@ struct CustomSnapshotReq {
 class CreateSnapshotRequest : public SmartXRequest {
 public:
     CreateSnapshotRequest() {
-        VmSnapshotCreationParamsData data0;
-        m_customSnapshotReq.m_data.push_back(data0);
     }
     ~CreateSnapshotRequest() {}
+
+    void AddVm(const std::string &vmId, const std::string &name)
+    {
+        VmSnapshotCreationParamsData data;
+        data.m_vm_id = vmId;
+        data.m_name = name;
+        m_customSnapshotReq.m_data.push_back(data);
+    }
  
-    void SetSnapshotName(const std::string &name)
+    /*void SetSnapshotName(const std::string &name)
     {
         m_customSnapshotReq.m_data[0].m_name = name;
     }
@@ -54,7 +60,7 @@ public:
     void SetVmId(const std::string &vmId)
     {
         m_customSnapshotReq.m_data[0].m_vm_id = vmId;
-    }
+    }*/
 
     int32_t CustomSnapshotReqToJson()
     {

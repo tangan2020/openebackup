@@ -259,7 +259,7 @@ public:
         return m_responses.m_responses[0].m_taskId;
     }
 
-    std::string GetSnapshortId()
+    std::string GetSnapshotId()
     {
         return m_responses.m_responses[0].m_data.m_id;
     }
