@@ -119,6 +119,8 @@ import { LocalFileSystemRestoreModule } from 'app/business/protection/storage/lo
 import { ObjectRestoreComponent } from 'app/business/protection/storage/object/object-service/object-restore/object-restore.component';
 import { CnwareRestoreComponent } from 'app/business/protection/virtualization/cnware/cnware-restore/cnware-restore.component';
 import { CnwareRestoreModule } from 'app/business/protection/virtualization/cnware/cnware-restore/cnware-restore.module';
+import { SmartxRestoreComponent } from 'app/business/protection/virtualization/smartx/smartx-restore/smartx-restore.component';
+import { SmartxRestoreModule } from 'app/business/protection/virtualization/smartx/smartx-restore/smartx-restore.module';
 import { FusionComputeDiskRestoreComponent } from 'app/business/protection/virtualization/fusion-compute/fusion-list/copy-data/fusion-compute-disk-restore/fusion-compute-disk-restore.component';
 import { FusionComputeDiskRestoreModule } from 'app/business/protection/virtualization/fusion-compute/fusion-list/copy-data/fusion-compute-disk-restore/fusion-compute-disk-restore.module';
 import { FusionComputeFileRestoreComponent } from 'app/business/protection/virtualization/fusion-compute/fusion-list/copy-data/fusion-compute-file-restore/fusion-compute-file-restore.component';
@@ -507,6 +509,27 @@ export class RestoreService {
       case DataMap.Resource_Type.cNwareVm.value:
         assign(modalExtParams, {
           lvContent: CnwareRestoreComponent,
+          lvWidth:
+            option.copyData.diskRestore ||
+            option.restoreType === RestoreType.InstanceRestore
+              ? MODAL_COMMON.largeWidth + 300
+              : MODAL_COMMON.largeWidth + 100,
+          lvHeader: option.copyData.diskRestore
+            ? this.i18n.get('common_disk_restore_label')
+            : option.restoreType === RestoreType.InstanceRestore
+            ? this.i18n.get('common_live_restore_job_label')
+            : this.i18n.get('common_restore_label')
+        });
+        assign(option, {
+          restoreType:
+            option.restoreType === RestoreType.InstanceRestore
+              ? RestoreV2Type.InstanceRestore
+              : RestoreV2Type.CommonRestore
+        });
+        break;
+      case DataMap.Resource_Type.SmartXVm.value:
+        assign(modalExtParams, {
+          lvContent: SmartxRestoreComponent,
           lvWidth:
             option.copyData.diskRestore ||
             option.restoreType === RestoreType.InstanceRestore
@@ -1149,6 +1172,7 @@ export class RestoreService {
                 content.formGroup.updateValueAndValidity();
                 break;
               case DataMap.Resource_Type.cNwareVm.value:
+              case DataMap.Resource_Type.SmartXVm.value:
               case DataMap.Resource_Type.nutanixVm.value:
               case DataMap.Resource_Type.lightCloudGaussdbInstance.value:
                 content.valid$?.subscribe(res => {
@@ -1658,6 +1682,7 @@ export class RestoreService {
         DataMap.Resource_Type.openStackCloudServer.value,
         DataMap.Resource_Type.APSCloudServer.value,
         DataMap.Resource_Type.cNwareVm.value,
+        DataMap.Resource_Type.SmartXVm.value,
         DataMap.Resource_Type.hyperVVm.value,
         DataMap.Resource_Type.nutanixVm.value
       ],
@@ -1900,6 +1925,7 @@ export class RestoreService {
     CommonModule,
     VmRestoreModule,
     CnwareRestoreModule,
+    SmartxRestoreModule,
     FileRestoreModule,
     DiskRestoreModule,
     OracleRestoreModule,

@@ -70,11 +70,11 @@ import {
 import { Observable, Observer, Subject, switchMap, takeUntil } from 'rxjs';
 
 @Component({
-  selector: 'aui-cnware-restore',
-  templateUrl: './cnware-restore.component.html',
-  styleUrls: ['./cnware-restore.component.less']
+  selector: 'aui-smartx-restore',
+  templateUrl: './smartx-restore.component.html',
+  styleUrls: ['./smartx-restore.component.less']
 })
-export class CnwareRestoreComponent implements OnInit, OnDestroy {
+export class SmartxRestoreComponent implements OnInit, OnDestroy {
   rowCopy;
   restoreType;
   _isEmpty = isEmpty;
@@ -238,15 +238,15 @@ export class CnwareRestoreComponent implements OnInit, OnDestroy {
             conditions: JSON.stringify({
               subType: this.isDiskRestore
                 ? [
-                    DataMap.Resource_Type.cNwareHostPool.value,
-                    DataMap.Resource_Type.cNwareCluster.value,
-                    DataMap.Resource_Type.cNwareHost.value,
-                    DataMap.Resource_Type.cNwareVm.value
+                    DataMap.Resource_Type.SmartXHostPool.value,
+                    DataMap.Resource_Type.SmartXCluster.value,
+                    DataMap.Resource_Type.SmartXHost.value,
+                    DataMap.Resource_Type.SmartXVm.value
                   ]
                 : [
-                    DataMap.Resource_Type.cNwareHostPool.value,
-                    DataMap.Resource_Type.cNwareCluster.value,
-                    DataMap.Resource_Type.cNwareHost.value
+                    DataMap.Resource_Type.SmartXHostPool.value,
+                    DataMap.Resource_Type.SmartXCluster.value,
+                    DataMap.Resource_Type.SmartXHost.value
                   ],
               name: [['~~'], searchKey]
             })
@@ -265,16 +265,16 @@ export class CnwareRestoreComponent implements OnInit, OnDestroy {
             contentToggleIcon: this.getResourceIcon(item),
             children:
               (this.isDiskRestore &&
-                item.subType === DataMap.Resource_Type.cNwareVm.value) ||
-              item.subType === DataMap.Resource_Type.cNwareHost.value
+                item.subType === DataMap.Resource_Type.SmartXVm.value) ||
+              item.subType === DataMap.Resource_Type.SmartXHost.value
                 ? null
                 : [],
             disabled: this.isDiskRestore
-              ? item.subType !== DataMap.Resource_Type.cNwareVm.value
-              : item.subType !== DataMap.Resource_Type.cNwareHost.value,
+              ? item.subType !== DataMap.Resource_Type.SmartXVm.value
+              : item.subType !== DataMap.Resource_Type.SmartXHost.value,
             isLeaf: this.isDiskRestore
-              ? item.subType === DataMap.Resource_Type.cNwareVm.value
-              : item.subType === DataMap.Resource_Type.cNwareHost.value,
+              ? item.subType === DataMap.Resource_Type.SmartXVm.value
+              : item.subType === DataMap.Resource_Type.SmartXHost.value,
             expanded: false
           });
         });
@@ -795,7 +795,7 @@ export class CnwareRestoreComponent implements OnInit, OnDestroy {
   getDefaultPortGroup(item): string {
     // cnware原位置恢复，默认选中原端口
     if (
-      this.rowCopy?.resource_type === DataMap.Resource_Type.cNware.value &&
+      this.rowCopy?.resource_type === DataMap.Resource_Type.SmartX.value &&
       this.formGroup.value.restoreTo === RestoreV2LocationType.ORIGIN &&
       isJson(item.metaData)
     ) {
@@ -1027,9 +1027,7 @@ export class CnwareRestoreComponent implements OnInit, OnDestroy {
     this.appUtilsService
       .getResourcesDetails(
         targetServer,
-        this.isNutanix
-          ? DataMap.Resource_Type.nutanixDisk.value
-          : DataMap.Resource_Type.cNwareDisk.value
+        DataMap.Resource_Type.SmartXDisk.value
       )
       .subscribe(recordsTemp => {
         this.batchRecoveryDiskTable(recordsTemp);
@@ -1080,16 +1078,16 @@ export class CnwareRestoreComponent implements OnInit, OnDestroy {
 
   getResourceIcon(node) {
     switch (node.subType) {
-      case ResourceType.CNWARE:
+      case ResourceType.SmartX:
         return node.linkStatus ===
           DataMap.resource_LinkStatus_Special.normal.value
           ? 'aui-icon-vCenter'
           : 'aui-icon-vCenter-offine';
-      case DataMap.Resource_Type.cNwareHostPool.value:
+      case DataMap.Resource_Type.SmartXHostPool.value:
         return 'aui-icon-host-pool';
-      case DataMap.Resource_Type.cNwareCluster.value:
+      case DataMap.Resource_Type.SmartXCluster.value:
         return 'aui-icon-cluster';
-      case DataMap.Resource_Type.cNwareHost.value:
+      case DataMap.Resource_Type.SmartXHost.value:
         return 'aui-icon-host';
       default:
         return 'aui-sla-vm';
@@ -1118,18 +1116,18 @@ export class CnwareRestoreComponent implements OnInit, OnDestroy {
           assign(item, {
             label: item.name,
             disabled: this.isDiskRestore
-              ? item.subType !== DataMap.Resource_Type.cNwareVm.value
-              : item.subType !== DataMap.Resource_Type.cNwareHost.value,
+              ? item.subType !== DataMap.Resource_Type.SmartXVm.value
+              : item.subType !== DataMap.Resource_Type.SmartXHost.value,
             contentToggleIcon: this.getResourceIcon(item),
             children:
               (this.isDiskRestore &&
-                item.subType === DataMap.Resource_Type.cNwareVm.value) ||
-              item.subType === DataMap.Resource_Type.cNwareHost.value
+                item.subType === DataMap.Resource_Type.SmartXVm.value) ||
+              item.subType === DataMap.Resource_Type.SmartXHost.value
                 ? null
                 : [],
             isLeaf: this.isDiskRestore
-              ? item.subType === DataMap.Resource_Type.cNwareVm.value
-              : item.subType === DataMap.Resource_Type.cNwareHost.value,
+              ? item.subType === DataMap.Resource_Type.SmartXVm.value
+              : item.subType === DataMap.Resource_Type.SmartXHost.value,
             expanded: false
           });
           if (event?.agentId) {
@@ -1547,8 +1545,8 @@ export class CnwareRestoreComponent implements OnInit, OnDestroy {
   }
 
   getResourceDetail(data) {
-    // 根据CNWareId查询客户端ID
-    if (data?.subType !== DataMap.Resource_Type.cNwareVm.value) {
+    // 根据SmartXId查询客户端ID
+    if (data?.subType !== DataMap.Resource_Type.SmartXVm.value) {
       return;
     }
     // 如果顶层传递了客户端ID，无需再次查询
@@ -1582,7 +1580,7 @@ export class CnwareRestoreComponent implements OnInit, OnDestroy {
       pageNo: CommonConsts.PAGE_START_EXTRA,
       pageSize: CommonConsts.PAGE_SIZE_MAX,
       conditions: JSON.stringify({
-        resourceType: DataMap.Resource_Type.cNwareVm.value,
+        resourceType: DataMap.Resource_Type.SmartXVm.value,
         uuid: vm.uuid // 虚拟机ID
       })
     };
@@ -1594,7 +1592,7 @@ export class CnwareRestoreComponent implements OnInit, OnDestroy {
 
   getBootOptionsTip(rowData?) {
     const event = isArray(rowData) ? first(rowData) : rowData;
-    if (event?.subType === DataMap.Resource_Type.cNwareVm.value) {
+    if (event?.subType === DataMap.Resource_Type.SmartXVm.value) {
       const details = JSON.parse(get(event, 'extendInfo.details', '{}'));
       getBootTypeWarnTipByType(this, details?.bootType, this.rowCopyBootType);
     } else {
