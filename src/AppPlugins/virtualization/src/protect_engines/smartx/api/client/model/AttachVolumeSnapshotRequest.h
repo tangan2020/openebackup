@@ -32,7 +32,7 @@ public:
 
     void SetMountDiskReq(const std::string &volumeId, bool bootOrder = 1)
     {
-        m_mountDiskReq.m_data.m_vmDisks.m_mountDisks[0].m_vmVolumeId = volumeId;
+        m_mountDiskReq.m_data.m_vmDisks.m_mountDisks[0].m_vm_volume_id = volumeId;
         m_mountDiskReq.m_data.m_vmDisks.m_mountDisks[0].m_bus = "virtio";
         m_mountDiskReq.m_data.m_vmDisks.m_mountDisks[0].m_boot = bootOrder;
     }
@@ -48,7 +48,7 @@ public:
 
     std::string GetVolumeId()
     {
-        return m_mountDiskReq.m_data.m_vmDisks.m_mountDisks[0].m_vmVolumeId;
+        return m_mountDiskReq.m_data.m_vmDisks.m_mountDisks[0].m_vm_volume_id;
     }
     std::string GetVmId()
     {

@@ -154,6 +154,15 @@ namespace SmartXPlugin
             return m_volInfos;
         }
 
+        std::string GetLunId()
+        {
+            if (m_volInfos.m_responses.size() > 0)
+            {
+                return m_volInfos.m_responses[0].m_lun.m_id;
+            }
+            return "";
+        }
+
     private:
         VolumeInfoList m_volInfos;
     };

@@ -178,6 +178,10 @@ public:
 
     std::string GetErrString()
     {
+        if (m_taskInfo.m_responses.empty())
+        {
+            return "No Task Info";
+        }
         return m_taskInfo.m_responses[0].m_errorMessage;
     }
 

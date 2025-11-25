@@ -24,8 +24,8 @@ std::mutex SmartXSessionCache::m_cacheMutex;
 std::shared_ptr<SmartXSession> SmartXSessionCache::GetSmartXSession(
     const std::tuple<std::string, std::string>& smartxInfo)
 {
-    DBGLOG("Search SmartXSession from cache. ip: %s, userId: %s, cache size: %d",
-        std::get<0>(smartxInfo).c_str(), std::get<1>(smartxInfo).c_str(), m_sessionCache.size());
+    //DBGLOG("Search SmartXSession from cache. ip: %s, userId: %s, cache size: %d",
+    //    std::get<0>(smartxInfo).c_str(), std::get<1>(smartxInfo).c_str(), m_sessionCache.size());
     std::lock_guard<std::mutex> lock(m_cacheMutex);
     auto itr = m_sessionCache.find(smartxInfo);
     if (itr != m_sessionCache.end()) {
@@ -39,7 +39,7 @@ void SmartXSessionCache::AddSmartXSession(std::shared_ptr<SmartXSession> session
 {
     std::lock_guard<std::mutex> lock(m_cacheMutex);
     m_sessionCache[std::make_tuple(session->m_ip, session->m_userId)] = session;
-    DBGLOG("Add SmartXSession success! ip: %s, userId: %s", session->m_ip.c_str(), session->m_userId.c_str());
+    //DBGLOG("Add SmartXSession success! ip: %s, userId: %s", session->m_ip.c_str(), session->m_userId.c_str());
 }
 
 bool SmartXSessionCache::IsSessionRemain()
@@ -47,7 +47,7 @@ bool SmartXSessionCache::IsSessionRemain()
     try {
         std::lock_guard<std::mutex> lock(m_cacheMutex);
         // 添加空指针检查
-        WARNLOG("Checking session remain status, cache size: %zu", m_sessionCache.size());
+        //WARNLOG("Checking session remain status, cache size: %zu", m_sessionCache.size());
         return !m_sessionCache.empty();
     } catch (...) {
         ERRLOG("Exception occurred when checking session remain status");
@@ -57,12 +57,12 @@ bool SmartXSessionCache::IsSessionRemain()
 
 std::shared_ptr<SmartXSession> SmartXSessionCache::GetLastSmartXSession()
 {
-    INFOLOG("Get last SmartXSession");
+    //INFOLOG("Get last SmartXSession");
     std::lock_guard<std::mutex> lock(m_cacheMutex);
     if (!m_sessionCache.empty()) {
         auto iter = m_sessionCache.rbegin();
         auto targetPtr = iter->second;
-        DBGLOG("Get last SmartXSession success!");
+        //DBGLOG("Get last SmartXSession success!");
         return targetPtr;
     }
     return nullptr;

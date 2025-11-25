@@ -1,143 +1,154 @@
 /*
-* This file is a part of the open-eBackup project.
-* This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
-* If a copy of the MPL was not distributed with this file, You can obtain one at
-* http://mozilla.org/MPL/2.0/.
-*
-* Copyright (c) [2024] Huawei Technologies Co.,Ltd.
-*
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
-* EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
-* MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
-*/
-#ifndef SMARTX_BUILD_NEW_VM_RESPONSE_H
-#define SMARTX_BUILD_NEW_VM_RESPONSE_H
+ * This file is a part of the open-eBackup project.
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * http://mozilla.org/MPL/2.0/.
+ *
+ * Copyright (c) [2024] Huawei Technologies Co.,Ltd.
+ *
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+ * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ */
+#ifndef SMARTX_CREATE_VM_RESPONSE_H
+#define SMARTX_CREATE_VM_RESPONSE_H
 
 #include <string>
 #include <common/JsonHelper.h>
 #include "common/model/ResponseModel.h"
 
-namespace SmartXPlugin {
+namespace SmartXPlugin
+{
 
-
-    struct BuildNewVMResponseItem {
+    struct CreateVMTaskResponseItem
+    {
         std::string m_taskId;
-        
-        struct Data {
-            struct BackupPlan {
+
+        struct Data
+        {
+            struct BackupPlan
+            {
                 std::string m_id;
                 std::string m_name;
-                
+
                 BEGIN_SERIAL_MEMEBER
                 SERIAL_MEMBER_TO_SPECIFIED_NAME(m_id, id)
                 SERIAL_MEMBER_TO_SPECIFIED_NAME(m_name, name)
                 END_SERIAL_MEMEBER
             };
             std::vector<BackupPlan> m_backupPlans;
-            
+
             std::string m_biosUuid;
             std::string m_clockOffset;
             bool m_cloudInitSupported;
-            
-            struct Cluster {
+
+            struct Cluster
+            {
                 std::string m_id;
                 std::string m_name;
-                
+
                 BEGIN_SERIAL_MEMEBER
                 SERIAL_MEMBER_TO_SPECIFIED_NAME(m_id, id)
                 SERIAL_MEMBER_TO_SPECIFIED_NAME(m_name, name)
                 END_SERIAL_MEMEBER
             } m_cluster;
-            
-            struct Cpu {
+
+            struct Cpu
+            {
                 int32_t m_cores;
                 int32_t m_sockets;
-                
+
                 BEGIN_SERIAL_MEMEBER
                 SERIAL_MEMBER_TO_SPECIFIED_NAME(m_cores, cores)
                 SERIAL_MEMBER_TO_SPECIFIED_NAME(m_sockets, sockets)
                 END_SERIAL_MEMEBER
             } m_cpu;
-            
+
             std::string m_cpuModel;
             double m_cpuUsage;
             std::string m_deletedAt;
             std::string m_description;
             std::string m_dnsServers;
             std::string m_entityAsyncStatus;
-            
-            struct EntityFilterResult {
+
+            struct EntityFilterResult
+            {
                 std::string m_id;
-                
+
                 BEGIN_SERIAL_MEMEBER
                 SERIAL_MEMBER_TO_SPECIFIED_NAME(m_id, id)
                 END_SERIAL_MEMEBER
             };
             std::vector<EntityFilterResult> m_entityFilterResults;
-            
+
             std::string m_firmware;
-            
-            struct Folder {
+
+            struct Folder
+            {
                 std::string m_id;
                 std::string m_name;
-                
+
                 BEGIN_SERIAL_MEMEBER
                 SERIAL_MEMBER_TO_SPECIFIED_NAME(m_id, id)
                 SERIAL_MEMBER_TO_SPECIFIED_NAME(m_name, name)
                 END_SERIAL_MEMEBER
             } m_folder;
-            
-            struct GpuDevice {
+
+            struct GpuDevice
+            {
                 std::string m_id;
                 std::string m_name;
-                
+
                 BEGIN_SERIAL_MEMEBER
                 SERIAL_MEMBER_TO_SPECIFIED_NAME(m_id, id)
                 SERIAL_MEMBER_TO_SPECIFIED_NAME(m_name, name)
                 END_SERIAL_MEMEBER
             };
             std::vector<GpuDevice> m_gpuDevices;
-            
+
             std::string m_guestCpuModel;
             std::string m_guestOsType;
             double m_guestSizeUsage;
             int64_t m_guestUsedSize;
             bool m_ha;
-            
-            struct Host {
+
+            struct Host
+            {
                 std::string m_id;
                 std::string m_managementIp;
                 std::string m_name;
-                
+
                 BEGIN_SERIAL_MEMEBER
                 SERIAL_MEMBER_TO_SPECIFIED_NAME(m_id, id)
                 SERIAL_MEMBER_TO_SPECIFIED_NAME(m_managementIp, management_ip)
                 SERIAL_MEMBER_TO_SPECIFIED_NAME(m_name, name)
                 END_SERIAL_MEMEBER
             } m_host;
-            
+
             std::string m_hostname;
             std::string m_id;
             bool m_inRecycleBin;
             bool m_internal;
             std::string m_ioPolicy;
             std::string m_ips;
-            
-            struct IsolationPolicy {
+
+            struct IsolationPolicy
+            {
                 std::string m_id;
-                
+
                 BEGIN_SERIAL_MEMEBER
                 SERIAL_MEMBER_TO_SPECIFIED_NAME(m_id, id)
                 END_SERIAL_MEMEBER
             } m_isolationPolicy;
-            
+
             std::string m_kernelInfo;
-            
-            struct Label {
+
+            struct Label
+            {
                 std::string m_id;
                 std::string m_key;
                 std::string m_value;
-                
+
                 BEGIN_SERIAL_MEMEBER
                 SERIAL_MEMBER_TO_SPECIFIED_NAME(m_id, id)
                 SERIAL_MEMBER_TO_SPECIFIED_NAME(m_key, key)
@@ -145,7 +156,7 @@ namespace SmartXPlugin {
                 END_SERIAL_MEMEBER
             };
             std::vector<Label> m_labels;
-            
+
             std::string m_lastShutdownTime;
             std::string m_localCreatedAt;
             std::string m_localId;
@@ -162,97 +173,104 @@ namespace SmartXPlugin {
             std::string m_originalName;
             std::string m_os;
             std::vector<std::string> m_outUninstallUsb;
-            
-            struct PciNic {
+
+            struct PciNic
+            {
                 std::string m_id;
                 std::string m_name;
-                
+
                 BEGIN_SERIAL_MEMEBER
                 SERIAL_MEMBER_TO_SPECIFIED_NAME(m_id, id)
                 SERIAL_MEMBER_TO_SPECIFIED_NAME(m_name, name)
                 END_SERIAL_MEMEBER
             };
             std::vector<PciNic> m_pciNics;
-            
+
             bool m_protected;
             int64_t m_provisionedSize;
             int64_t m_size;
-            
-            struct SnapshotPlan {
+
+            struct SnapshotPlan
+            {
                 std::string m_id;
                 std::string m_name;
-                
+
                 BEGIN_SERIAL_MEMEBER
                 SERIAL_MEMBER_TO_SPECIFIED_NAME(m_id, id)
                 SERIAL_MEMBER_TO_SPECIFIED_NAME(m_name, name)
                 END_SERIAL_MEMEBER
             } m_snapshotPlan;
-            
-            struct Snapshot {
+
+            struct Snapshot
+            {
                 std::string m_id;
                 std::string m_name;
-                
+
                 BEGIN_SERIAL_MEMEBER
                 SERIAL_MEMBER_TO_SPECIFIED_NAME(m_id, id)
                 SERIAL_MEMBER_TO_SPECIFIED_NAME(m_name, name)
                 END_SERIAL_MEMEBER
             };
             std::vector<Snapshot> m_snapshots;
-            
+
             std::string m_status;
             int64_t m_uniqueLogicalSize;
             int64_t m_uniqueSize;
-            
-            struct UsbDevice {
+
+            struct UsbDevice
+            {
                 std::string m_id;
                 std::string m_name;
-                
+
                 BEGIN_SERIAL_MEMEBER
                 SERIAL_MEMBER_TO_SPECIFIED_NAME(m_id, id)
                 SERIAL_MEMBER_TO_SPECIFIED_NAME(m_name, name)
                 END_SERIAL_MEMEBER
             };
             std::vector<UsbDevice> m_usbDevices;
-            
+
             int64_t m_usedSize;
             double m_usedSizeUsage;
             int32_t m_vcpu;
             std::string m_videoType;
-            
-            struct VmDisk {
+
+            struct VmDisk
+            {
                 std::string m_id;
-                
+
                 BEGIN_SERIAL_MEMEBER
                 SERIAL_MEMBER_TO_SPECIFIED_NAME(m_id, id)
                 END_SERIAL_MEMEBER
             };
             std::vector<VmDisk> m_vmDisks;
-            
-            struct VmNic {
+
+            struct VmNic
+            {
                 std::string m_id;
-                
+
                 BEGIN_SERIAL_MEMEBER
                 SERIAL_MEMBER_TO_SPECIFIED_NAME(m_id, id)
                 END_SERIAL_MEMEBER
             };
             std::vector<VmNic> m_vmNics;
-            
-            struct VmPlacementGroup {
+
+            struct VmPlacementGroup
+            {
                 std::string m_id;
                 std::string m_name;
-                
+
                 BEGIN_SERIAL_MEMEBER
                 SERIAL_MEMBER_TO_SPECIFIED_NAME(m_id, id)
                 SERIAL_MEMBER_TO_SPECIFIED_NAME(m_name, name)
                 END_SERIAL_MEMEBER
             };
             std::vector<VmPlacementGroup> m_vmPlacementGroup;
-            
+
             std::string m_vmToolsStatus;
             std::string m_vmToolsVersion;
             std::string m_vmUsage;
             bool m_winOpt;
-            
+
             BEGIN_SERIAL_MEMEBER
             SERIAL_MEMBER_TO_SPECIFIED_NAME(m_backupPlans, backup_plans)
             SERIAL_MEMBER_TO_SPECIFIED_NAME(m_biosUuid, bios_uuid)
@@ -324,48 +342,63 @@ namespace SmartXPlugin {
             SERIAL_MEMBER_TO_SPECIFIED_NAME(m_winOpt, win_opt)
             END_SERIAL_MEMEBER
         } m_data;
-        
+
         BEGIN_SERIAL_MEMEBER
         SERIAL_MEMBER_TO_SPECIFIED_NAME(m_taskId, task_id)
         SERIAL_MEMBER_TO_SPECIFIED_NAME(m_data, data)
         END_SERIAL_MEMEBER
-
     };
 
-    struct BuildNewVMResponses
+    struct CreateVMTaskResponses
     {
-        std::vector<BuildNewVMResponseItem> m_responses;
+        std::vector<CreateVMTaskResponseItem> m_responses;
 
         BEGIN_SERIAL_MEMEBER
         SERIAL_MEMEBER_ARRAY(m_responses)
         END_SERIAL_MEMEBER
     };
 
-class BuildNewVMResponse : public VirtPlugin::ResponseModel {
-public:
-    BuildNewVMResponse() {};
-    ~BuildNewVMResponse() {};
-
-    bool Serial()
+    class CreateVMTaskResponse : public VirtPlugin::ResponseModel
     {
-        if (m_body.empty()) {
-            return false;
-        }
-        if (!Module::JsonHelper::JsonStringToStruct(m_body, m_taskBuildNewVM)) {
-            ERRLOG("Convert %s failed.", WIPE_SENSITIVE(m_body).c_str());
-            return false;
-        }
-        return true;
-    }
+    public:
+        CreateVMTaskResponse() {};
+        ~CreateVMTaskResponse() {};
 
-    std::string GetTaskId()
-    {
-        return m_taskBuildNewVM.m_responses[0].m_taskId;
-    }
+        bool Serial()
+        {
+            if (m_body.empty())
+            {
+                return false;
+            }
+            if (!Module::JsonHelper::JsonStringToStruct(m_body, m_taskResponses))
+            {
+                ERRLOG("Convert %s failed.", WIPE_SENSITIVE(m_body).c_str());
+                return false;
+            }
+            return true;
+        }
 
-private:
-    BuildNewVMResponses m_taskBuildNewVM;
-};
+        std::string GetTaskId()
+        {
+            return m_taskResponses.m_responses[0].m_taskId;
+        }
+
+        CreateVMTaskResponseItem GetResponse()
+        {
+            return m_taskResponses.m_responses.front();
+        }
+
+        std::string GetVmId()
+        {
+            if (m_taskResponses.m_responses.size() > 0)
+            {
+                return m_taskResponses.m_responses.front().m_data.m_id;
+            }
+        }
+
+    private:
+        CreateVMTaskResponses m_taskResponses;
+    };
 
 }; // END of namespace SmartXPlugin
 

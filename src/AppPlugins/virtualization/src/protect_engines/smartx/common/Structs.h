@@ -404,7 +404,7 @@ enum class Bus {
 };
 
 // 挂载虚拟盘参数结构体
-struct MountDisksParams {
+/*struct MountDisksParams {
     std::string m_vmVolumeId;
     int32_t m_index;
     int32_t m_key;
@@ -428,41 +428,46 @@ struct MountDisksParams {
     SERIAL_MEMBER_TO_SPECIFIED_NAME(m_maxIopsPolicy, max_iops_policy)
     SERIAL_MEMBER_TO_SPECIFIED_NAME(m_maxIops, max_iops)
     END_SERIAL_MEMEBER
-};
-
-// 创建并挂载新虚拟盘参数结构体
-struct MountNewCreateDisksParams {
-    struct VmVolume {
-        int32_t m_index;
-        int32_t m_key;
-        std::string m_bus;
-        int32_t m_boot;
-
-        BEGIN_SERIAL_MEMEBER
-        SERIAL_MEMBER_TO_SPECIFIED_NAME(m_index, index)
-        SERIAL_MEMBER_TO_SPECIFIED_NAME(m_key, key)
-        SERIAL_MEMBER_TO_SPECIFIED_NAME(m_bus, bus)
-        SERIAL_MEMBER_TO_SPECIFIED_NAME(m_boot, boot)
-        END_SERIAL_MEMEBER
-    } m_vmVolume;
-    
-    int32_t m_maxBandwidthPolicy;
-    int32_t m_maxBandwidthUnit;
-    int64_t m_maxBandwidth;
-    int32_t m_maxIopsPolicy;
-    int64_t m_maxIops;
+};*/
+struct MountDisksParams
+{
+    std::string m_vm_volume_id;
+    std::string m_bus; // IDE, SCSI, VIRTIO
+    int32_t m_boot;    // bootorder
 
     BEGIN_SERIAL_MEMEBER
-    SERIAL_MEMBER_TO_SPECIFIED_NAME(m_vmVolume, vm_volume)
-    SERIAL_MEMBER_TO_SPECIFIED_NAME(m_maxBandwidthPolicy, max_bandwidth_policy)
-    SERIAL_MEMBER_TO_SPECIFIED_NAME(m_maxBandwidthUnit, max_bandwidth_unit)
-    SERIAL_MEMBER_TO_SPECIFIED_NAME(m_maxBandwidth, max_bandwidth)
-    SERIAL_MEMBER_TO_SPECIFIED_NAME(m_maxIopsPolicy, max_iops_policy)
-    SERIAL_MEMBER_TO_SPECIFIED_NAME(m_maxIops, max_iops)
+    SERIAL_MEMBER_TO_SPECIFIED_NAME(m_vm_volume_id, vm_volume_id)
+    SERIAL_MEMBER_TO_SPECIFIED_NAME(m_bus, bus)
+    SERIAL_MEMBER_TO_SPECIFIED_NAME(m_boot, boot)
     END_SERIAL_MEMEBER
 };
 
-struct LoginErrorPropsLogin {
+struct MountNewCreateDisksParams
+{
+    struct VmVolume
+    {
+        std::string m_name;
+        int64_t m_size;
+        std::string m_elf_storage_policy;
+        BEGIN_SERIAL_MEMEBER
+        SERIAL_MEMBER_TO_SPECIFIED_NAME(m_name, name)
+        SERIAL_MEMBER_TO_SPECIFIED_NAME(m_size, size)
+        SERIAL_MEMBER_TO_SPECIFIED_NAME(m_elf_storage_policy, elf_storage_policy)
+        END_SERIAL_MEMEBER
+    };
+
+    std::string m_bus; // IDE, SCSI, VIRTIO
+    int32_t m_boot;    // bootorder
+    VmVolume m_vm_volume;
+    BEGIN_SERIAL_MEMEBER
+    SERIAL_MEMBER_TO_SPECIFIED_NAME(m_vm_volume, vm_volume)
+    SERIAL_MEMBER_TO_SPECIFIED_NAME(m_bus, bus)
+    SERIAL_MEMBER_TO_SPECIFIED_NAME(m_boot, boot)
+    END_SERIAL_MEMEBER
+};
+
+struct LoginErrorPropsLogin
+{
     std::string m_message;
     std::string m_code;
     
@@ -903,6 +908,8 @@ enum class SmartXTaskStatus {
     SMARTX_TASK_SUCCESSED      = 3,
     SMARTX_TASK_FAILED       = 4,
 };
+
+
 
 }
 #endif

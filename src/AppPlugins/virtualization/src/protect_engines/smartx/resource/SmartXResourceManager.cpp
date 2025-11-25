@@ -522,14 +522,21 @@ int32_t SmartXResourceManager::GetDisks(ResourceResultByPage &page, SmartXReques
                 hostExtendInfo["storageId"] = volInfo.m_lun.m_id;
                 hostDetails["preallocation"] = std::to_string(volInfo.m_size);
                 hostDetails["sourceFile"] = volInfo.m_path;
+                std::string strDiskInfo;
+                if (!Module::JsonHelper::StructToJsonString(diskInfo, strDiskInfo)) {
+                    WARNLOG("Convert DiskInfo to json string failed, DiskID:[%s]", diskInfo.m_id.c_str());
+                }
+                hostDetails["metadata"] = strDiskInfo;
                 Json::FastWriter jsonWriter;
                 std::string detail = jsonWriter.write(hostDetails);
                 Utils::RemoveSpecialSymbols(detail);
                 hostExtendInfo["details"] = detail;
                 hostExtendInfo["bus"] = diskInfo.m_bus;
                 hostExtendInfo["status"] = volInfo.m_mounting ? "1" : "0";
-                result.__set_extendInfo(jsonWriter.write(hostExtendInfo));
-                //DBGLOG("*-*-*result:[%s]", jsonWriter.write(hostExtendInfo));
+                hostExtendInfo["metadata"] = strDiskInfo;
+                std::string ext = jsonWriter.write(hostExtendInfo);
+                result.__set_extendInfo(ext);
+                DBGLOG("*-*-*GetDisk result:[%s]", ext.c_str());
                 resourceResults.emplace_back(std::move(result));
             }
         }

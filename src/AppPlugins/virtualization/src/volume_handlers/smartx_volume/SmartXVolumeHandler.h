@@ -127,6 +127,7 @@ private:
     int ReadData(zbs_t zbs, const char *volume_id, uint64_t offsetInBytes, uint64_t &bufferSizeInBytes,
             std::shared_ptr<uint8_t[]> &buffer);
     int32_t WriteData(zbs_t zbs, const char *volume_id, uint64_t offsetInBytes, uint64_t &bufferSizeInBytes, std::shared_ptr<uint8_t[]> &buffer);
+    int32_t WriteDataExtended(zbs_t zbs, const char *volume_id, std::shared_ptr<uint8_t[]> data, uint64_t dataSize, uint64_t offset);
     int32_t BackupInitBaseInfo();
     uint64_t GetVolumeSize();
     int32_t TestDeviceConnection(const std::string &authExtendInfo, int32_t &retCode) override;

@@ -29,14 +29,14 @@
 #include "model/CreateSnapshotResponse.h"
 #include "model/AttachVolumeSnapshotRequest.h"
 #include "model/AttachvolumeSnapshotResponse.h"
-#include "model/AddEmptyDiskRequest.h"
+#include "model/AddDiskRequest.h"
 #include "model/GetVMInfoRequest.h"
 #include "model/GetVMInfoResponse.h"
 #include "model/DeleteTaskResponse.h"
 #include "model/UninstallOrDeleteDiskRequest.h"
 #include "model/BuildNewVMRequest.h"
-#include "model/BuildNewVMResponse.h"
-#include "model/DeleteVMRequest.h"
+#include "model/CreateVMTaskResponse.h"
+#include "model/UpdateVMRequest.h"
 //#include "model/QueryTaskRequest.h"
 #include "model/QueryTaskResponse.h"
 #include "model/GetVMDiskInfoRequest.h"
@@ -55,10 +55,13 @@
 #include "model/LoginSuccessResponse.h"
 #include "model/InquiriesSnapshotResponse.h"
 #include "model/GetIscsiLunSnapshotsResponse.h"
-#include "model/GetHostsConnectionResponse.h"
 #include "model/GetVMVolumeInfoResponse.h"
 #include "model/GetVMNicInfoResponse.h"
 #include "model/GetCountResponse.h"
+#include "model/CreateVolumeRequest.h"
+#include "model/CreateVolumeResponse.h"
+#include "model/AsyncVMTaskResponse.h"
+#include "model/GetZBSVolumeIDbyLunIDResponse.h"
 
 using VirtPlugin::RestClient;
 using VirtPlugin::RequestInfo;
@@ -120,7 +123,7 @@ public:
     ~SmartXClient()
     {
         if (m_smartxSessionCache != nullptr) {
-            DBGLOG("SmartXclient m_smartxSessionCache have ptr!");
+            //DBGLOG("SmartXclient m_smartxSessionCache have ptr!");
             m_smartxSessionCache->DecreaseRegistreCnt();
         }
         this->Loginout();
@@ -144,15 +147,15 @@ public:
     //std::shared_ptr<CheckShareFileSysConfUniqueResponse> CheckShareFileSysConfUnique(        CheckShareFileSysConfUniqueRequest &req);
     std::shared_ptr<CreateSnapshotResponse> CreateSnapshot(CreateSnapshotRequest &req);
     std::shared_ptr<InquiriesSnapshotResponse> InquiriesSnapshot(SmartXRequest &req);
-    std::shared_ptr<GetHostsConnectionResponse> CheckNameUnique(SmartXRequest &req);
+    std::shared_ptr<GetCountResponse> CheckNameUnique(SmartXRequest &req);
     std::shared_ptr<GetVMInfoResponse> GetVMInfo(SmartXRequest &req);
     std::shared_ptr<GetVMInfoResponse> GetVMList(SmartXRequest &req);
     std::shared_ptr<DeleteTaskResponse> UninstallOrDeleteDiskVolId(UninstallOrDeleteDiskRequest &req);
     std::shared_ptr<ResponseModel> DeleteSnapshotVolume(SmartXRequest &req);
-    std::shared_ptr<BuildNewVMResponse> BuildNewVm(BuildNewVMRequest &req);
+    std::shared_ptr<CreateVMTaskResponse> BuildNewVm(BuildNewVMRequest &req);
     //std::shared_ptr<MigrateHostsResponse> MigrateHosts(MigrateHostsRequest &req);
     std::shared_ptr<AttachvolumeSnapshotResponse> AttachVolumeSnapshot(AttachVolumeSnapshotRequest &req);
-    std::shared_ptr<AttachvolumeSnapshotResponse> AddEmptyDisk(AddEmptyDiskRequest &req);
+    std::shared_ptr<AsyncVMTaskResponse> AddDisk(AddDiskRequest &req);
     //std::shared_ptr<AssociateHostResponse> AssociateHost(AssociateHostRequest &req);
     //std::shared_ptr<RemoveAssociateHostResponse> RemoveAssociateHost(RemoveAssociateHostRequest &req);
     std::shared_ptr<GetVMDiskInfoResponse> GetVMDiskInfo(GetVMDiskInfoRequest &req);
@@ -167,37 +170,19 @@ public:
     std::shared_ptr<ClusterResponse> GetClusterInfo(SmartXRequest &req);
     std::shared_ptr<HostResponse> GetHostInfo(SmartXRequest &req);
     std::shared_ptr<GetIscsiLunSnapshotsResponse> GetIscsiLunSnapshots(SmartXRequest &req);
+    std::shared_ptr<GetZBSVolumeIDbyLunIDResponse> GetZBSVolumeIDbyLunID(SmartXRequest &req);
     //std::shared_ptr<GetVMInfoResponse> GetVmInfo(SmartXRequest &req);
     //std::shared_ptr<StoragePoolResponse> SearchStoragePool(SmartXRequest &req,        const std::string &hostId, const std::string &nameLike, const NameType &nameType);
     //std::shared_ptr<PortGroupResponse> GetPortGroupInfo(SmartXRequest &req,        const std::string &hostId);
-    std::shared_ptr<SmartXResponse> DeleteVM(SmartXRequest &req);
+    std::shared_ptr<DeleteTaskResponse> DeleteVM(SmartXRequest &req);
     std::shared_ptr<DeleteTaskResponse> DeleteVMSnapshot(SmartXRequest &req);
-    std::shared_ptr<SmartXResponse> PowerOnVM(SmartXRequest &req);
-    std::shared_ptr<SmartXResponse> PowerOffVM(SmartXRequest &req);
+    std::shared_ptr<AsyncVMTaskResponse> PowerOnVM(SmartXRequest &req);
+    std::shared_ptr<AsyncVMTaskResponse> PowerOffVM(SmartXRequest &req);
+    std::shared_ptr<AsyncVMTaskResponse> UpdateVM(UpdateVMRequest &req);
+    std::shared_ptr<CreateVolumeResponse> CreateVolume(CreateVolumeRequest &req);
     std::shared_ptr<GetVMNicInfoResponse> GetVMInterfaceInfo(SmartXRequest &req);
-    int32_t IsVmSnapshotExist(SmartXRequest &req);
-    //std::shared_ptr<VolExistResponse> StorageVolumesExist(SmartXRequest &request,     const std::string &volname);
-    //std::shared_ptr<SmartXResponse> ModifyVMBoots(ModifyBootsRequest &req);
-    //std::shared_ptr<StoreScanResponse> AddNfsStorage(AddNfsStorageRequest &req);
-    //std::shared_ptr<StoreResourceResponse> GetNfsStorageResource(StoreResourceRequest &req);
-    //std::shared_ptr<StoreScanResponse> ScanNfsStorage(SmartXRequest &req, const std::string &storeId);
-    //std::shared_ptr<StorageVolumeResponse> GetStorageVolume(SmartXRequest &req,      const std::string &storageId);
-    //std::shared_ptr<SmartXResponse> MigrateVols(MigrationRequest &req);
-    //std::shared_ptr<NfsStoreResponse> GetNfsInfo(NfsRequest &req);
-    //std::shared_ptr<VswitchsResponse> GetVswitchInfo(SmartXRequest &req, const std::string &hostId);
-    //std::shared_ptr<DelStoragePoolResponse> DelStoragePool(DelStoragePoolRequest &req);
-    //std::shared_ptr<AddDiskResponse> AddDisk(AddDiskRequest &req);
-    //std::shared_ptr<QueryHostListResponse> QueryHostList(QueryHostListRequest &req);
-    //std::shared_ptr<UpdateVMDiskResponse> UpdateDomainDiskMetadata(UpdateVMDiskRequest &req);
-    //std::shared_ptr<StoreScanResponse> RefreshStoragePool(SmartXRequest &req, const std::string &poolId);
-    //std::shared_ptr<SmartXResponse> HealthVm(HealthRequest &req);
-    //std::shared_ptr<SmartXResponse> ModifyInterface(InterfaceRequest &req);
-    //std::shared_ptr<StoragePoolExResponse> GetStoragePool(SmartXRequest &req, const std::string &poolId);
-    //std::shared_ptr<SmartXResponse> AddNetworkCard(AddNetworkCardRequest &req);
-    //std::shared_ptr<GetHostResourceStatResponse> GetHostResourceStat(SmartXRequest &req, const std::string &hostId);
-    //std::shared_ptr<ResponseModel> DelCephSnapshots(SmartXRequest &req, const std::string &snapId);
-    //std::shared_ptr<AssociateResponse> PostVMTagsInfo(SmartXRequest &req, const QueryByPage &pageInfo);
-    //std::shared_ptr<SmartXResponse> ModifyBaseInfo(SmartXRequest &req, const std::string &newName, const std::string &domainId);
+    int32_t IsVolumesExist(SmartXRequest &request);
+    int32_t IsVmSnapshotExist(SmartXRequest &req);    
     void SetPageSize(const int32_t &pageSize);
     SmartXError GetErrorCode();
 

@@ -40,6 +40,7 @@ public:
             ERRLOG("Convert %s failed.", WIPE_SENSITIVE(m_body).c_str());
             return false;
         }
+        DBGLOG("GetCountResponse Body: %s", WIPE_SENSITIVE(m_body).c_str());
         return true;
     }
 

@@ -30,8 +30,7 @@ namespace
     const int RETRY_TIMES = 3;
     constexpr uint32_t RETRY_INTERVAL_SECOND = 5;
     const uint32_t MAX_EXEC_COUNT = 5;
-    const uint32_t zbskBlockSizeBits = 18;
-    const uint64_t zbskBlockSize = 1ULL << zbskBlockSizeBits; // 256KiB
+    const uint64_t ZBS_MAX_RW_SIZE = 2 * 1024 * 1024;
     std::mutex m_fileMutex;
 }
 
@@ -107,8 +106,7 @@ namespace SmartXPlugin
             ERRLOG("Login ZBS failed! Err: %s, ZBS Hosts: %s", err, m_zbs_hosts.c_str());
             return false;
         }
-        m_zbs_databuffer = std::shared_ptr<char>(new char[zbskBlockSize],
-            [](char* p) { delete[] p; });
+        //m_zbs_databuffer = std::shared_ptr<char>(new char[ZBS_MAX_RW_SIZE], [](char* p) { delete[] p; });
         m_clientInitialized = true;
         }catch (std::exception &e)
         {
@@ -538,25 +536,13 @@ namespace SmartXPlugin
     int32_t SmartXVolumeHandler::Open(const VolOpenMode &mode)
     {
         LOGGUARD("Enter Open Volume for restore");
-        /*if (!CheckAndAttachVolume())
-        {
-            ERRLOG("CheckAndAttachVolume failed.");
-            return FAILED;
-        }
-
-        if (!ChangeFilePriviledge(m_diskDevicePath, mode))
-        {
-            ERRLOG("ChangeFilePriviledge failed. path: %s", m_diskDevicePath.c_str());
-            return FAILED;
-        }*/
-        //int32_t owMode = (mode == VolOpenMode::READ_WRITE) ? O_WRONLY : O_RDONLY;
         if (zbs_volume_get_by_id(m_zbs_context, m_volId.c_str(), &m_volume) != 0)
         {
             ERRLOG("Get Volume object failed.");
             return FAILED;
         }
 
-        INFOLOG("Start to open disk for restore success.");
+        INFOLOG("Start to open disk for restore success.ID:[%s]", m_volId.c_str());
         return SUCCESS;
     }
 
@@ -732,11 +718,11 @@ namespace SmartXPlugin
 
         uint64_t bytes_to_read = bufferSizeInBytes > 0 ? bufferSizeInBytes : UINT64_MAX;
         uint64_t offset = offsetInBytes;    
-    
+        uint32_t bytes_read = 0;
         while (bytes_to_read > 0)
         {
-            uint64_t read_len = std::min(bytes_to_read, (uint64_t)zbskBlockSize);
-            int res = zbs_read(zbs, volume_id, m_zbs_databuffer.get(), read_len, offset);
+            uint32_t read_len = std::min(bytes_to_read, ZBS_MAX_RW_SIZE);
+            int res = zbs_read(zbs, volume_id, reinterpret_cast<char*>(buffer.get())+bytes_read, read_len, offset);
             if (res != 0)
             {
                 if (res != zbs_error_code::LIBZBS_EOK)
@@ -748,12 +734,13 @@ namespace SmartXPlugin
             }          
     
             offset += read_len;
+            bytes_read += read_len;
             if (bytes_to_read != UINT64_MAX)
             {
                 bytes_to_read -= read_len;
             }
     
-            if (read_len < zbskBlockSize)
+            if (read_len < ZBS_MAX_RW_SIZE)
             {
                 break;
             }
@@ -856,13 +843,39 @@ namespace SmartXPlugin
 
     int32_t SmartXVolumeHandler::WriteData(zbs_t zbs, const char *volume_id, uint64_t offsetInBytes, uint64_t &bufferSizeInBytes, std::shared_ptr<uint8_t[]> &buffer)
     {
-
+        DBGLOG("***Write at offset %llu, size %d***", offsetInBytes, bufferSizeInBytes);
         // 将数据写入volume
-        int res = zbs_write(zbs, volume_id, (char*)buffer.get(), bufferSizeInBytes, offsetInBytes);
+        int res = WriteDataExtended(zbs, volume_id, buffer, bufferSizeInBytes, offsetInBytes);
         if (res != 0)
         {
             ERRLOG("Write volume failed at offset %d, rc: %s", offsetInBytes, zbs_strerror(res));
             return res;
+        }
+
+        return 0;
+    }
+
+    int32_t SmartXVolumeHandler::WriteDataExtended(zbs_t zbs, const char *volume_id, std::shared_ptr<uint8_t[]> data, uint64_t dataSize, uint64_t offset)
+    {        
+        uint64_t bytesToWrite = dataSize;
+        uint64_t writeOffset = offset;
+        uint8_t *dataPtr = data.get();
+
+        while (bytesToWrite > 0)
+        {
+            uint64_t chunkSize = std::min(bytesToWrite, ZBS_MAX_RW_SIZE);
+
+            int res = zbs_write(zbs, volume_id, reinterpret_cast<char *>(dataPtr), chunkSize, writeOffset);
+            if (res != 0)
+            {
+                ERRLOG("Write volume failed at offset %llu, chunk size: %llu, rc: %s",
+                       writeOffset, chunkSize, zbs_strerror(res));
+                return res;
+            }
+
+            bytesToWrite -= chunkSize;
+            writeOffset += chunkSize;
+            dataPtr += chunkSize;
         }
 
         return 0;
@@ -954,7 +967,7 @@ namespace SmartXPlugin
         while (iter != zbs_diff_iter_end(diff))
         {
             diff_range_t range = zbs_diff_iter_deref(iter);
-            DBGLOG("Range start [%d], size [%d]", range.start, range.length);
+            DBGLOG("Range start [%u], size [%d]", range.start, range.length);
             DirtyRange dr(range.start, range.length);
             dirtyRanges.AddRange(dr);
             iter = zbs_diff_iter_next(iter);
