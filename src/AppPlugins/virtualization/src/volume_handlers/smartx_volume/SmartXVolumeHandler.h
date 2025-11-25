@@ -165,7 +165,7 @@ private:
     zbs_volume_t m_volume;
     zbs_diff_iter_t m_zbs_diff_iter;
     std::string m_volumeAvailableStatus;
-    std::shared_ptr<char> m_zbs_databuffer;
+    //std::shared_ptr<char> m_zbs_databuffer;
     AppProtect::BackupJobType m_backupType;
     std::string m_newCreateVolId;
     static std::shared_ptr<uint8_t[]> m_allZeroDirtyRangeShaPtr;
