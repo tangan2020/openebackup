@@ -1,15 +1,15 @@
 /*
-* This file is a part of the open-eBackup project.
-* This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
-* If a copy of the MPL was not distributed with this file, You can obtain one at
-* http://mozilla.org/MPL/2.0/.
-*
-* Copyright (c) [2024] Huawei Technologies Co.,Ltd.
-*
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
-* EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
-* MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
-*/
+ * This file is a part of the open-eBackup project.
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * http://mozilla.org/MPL/2.0/.
+ *
+ * Copyright (c) [2024] Huawei Technologies Co.,Ltd.
+ *
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+ * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ */
 import {
   AfterViewInit,
   Component,
@@ -500,6 +500,63 @@ export class VirtualCloudTemplateComponent
           }
         ];
         break;
+      case ResourceType.SmartX:
+        this.tabs = [
+          {
+            id: 'cluster',
+            subType: DataMap.Resource_Type.SmartXCluster.value,
+            label: this.i18n.get('common_clusters_label'),
+            hidden: false,
+            hiddenFn: (node: any) => {
+              return includes(
+                [
+                  DataMap.Resource_Type.SmartXHost.value,
+                  DataMap.Resource_Type.SmartXCluster.value
+                ],
+                node.subType
+              );
+            },
+            resourceTotal: 0
+          },
+          {
+            id: 'host',
+            subType: DataMap.Resource_Type.SmartXHost.value,
+            label: this.i18n.get('common_host_label'),
+            hidden: false,
+            hiddenFn: (node: any) => {
+              return includes(
+                [DataMap.Resource_Type.SmartXHost.value],
+                node.subType
+              );
+            },
+            resourceTotal: 0
+          },
+          {
+            id: 'vm',
+            subType: DataMap.Resource_Type.SmartXVm.value,
+            label: this.i18n.get('common_virtual_machine_label'),
+            hidden: false,
+            hiddenFn: (node: any) => {
+              return false;
+            },
+            resourceTotal: 0
+          },
+          {
+            id: 'group',
+            subType: DataMap.Resource_Type.vmGroup.value,
+            subUnitType: DataMap.Resource_Type.SmartXVm.value,
+            label: this.i18n.get('protection_vm_groups_label'),
+            hidden: false,
+            hiddenFn: (node: any) => {
+              return !includes(
+                [DataMap.Resource_Type.SmartX.value],
+                node.subType
+              );
+            },
+            resourceTotal: 0
+          }
+        ];
+        break;
       case ResourceType.NUTANIX:
         this.tabs = [
           {
@@ -684,6 +741,7 @@ export class VirtualCloudTemplateComponent
   getConditions() {
     switch (this.resourceType) {
       case ResourceType.CNWARE:
+      case ResourceType.SmartX:
       case ResourceType.NUTANIX:
         return {
           subType: this.resourceType,
@@ -912,19 +970,24 @@ export class VirtualCloudTemplateComponent
     }
     switch (node.subType) {
       case ResourceType.CNWARE:
+      case ResourceType.SmartX:
       case ResourceType.NUTANIX:
         return node.linkStatus ===
           DataMap.resource_LinkStatus_Special.normal.value
           ? 'aui-icon-vCenter'
           : 'aui-icon-vCenter-offine';
       case DataMap.Resource_Type.cNwareHostPool.value:
+      case DataMap.Resource_Type.SmartXHostPool.value:
         return 'aui-icon-host-pool';
       case DataMap.Resource_Type.cNwareHostPool:
+      case DataMap.Resource_Type.SmartXHostPool:
         return 'aui-icon-dataCenter';
       case DataMap.Resource_Type.cNwareCluster.value:
+      case DataMap.Resource_Type.SmartXCluster.value:
       case DataMap.Resource_Type.nutanixCluster.value:
         return 'aui-icon-cluster';
       case DataMap.Resource_Type.cNwareHost.value:
+      case DataMap.Resource_Type.SmartXHost.value:
       case DataMap.Resource_Type.nutanixHost.value:
         return 'aui-icon-host';
       case DataMap.Resource_Type.APSRegion.value:
@@ -1090,6 +1153,7 @@ export class VirtualCloudTemplateComponent
       includes(
         [
           DataMap.Resource_Type.cNwareHost.value,
+          DataMap.Resource_Type.SmartXHost.value,
           DataMap.Resource_Type.nutanixHost.value,
           DataMap.Resource_Type.APSZone.value,
           DataMap.Resource_Type.HCSProject.value,

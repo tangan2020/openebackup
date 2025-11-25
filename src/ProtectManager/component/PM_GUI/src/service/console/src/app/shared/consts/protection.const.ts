@@ -367,6 +367,7 @@ export const allAppType = {
   virtualCloudApp: [
     ApplicationType.Vmware,
     ApplicationType.CNware,
+    ApplicationType.SmartX,
     ApplicationType.Nutanix,
     ApplicationType.FusionCompute,
     ApplicationType.FusionOne,
