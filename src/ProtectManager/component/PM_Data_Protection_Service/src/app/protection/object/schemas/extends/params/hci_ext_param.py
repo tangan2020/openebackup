@@ -15,7 +15,8 @@ from pydantic import Field
 from app.common.enums.resource_enum import ResourceSubTypeEnum
 from app.protection.object.common.protection_enums import ResourceFilter, SlaApplyType
 from app.protection.object.schemas.extends.base_ext_param import BaseExtParam
-
+from app.common import logger
+log = logger.get_logger(__name__)
 
 class HciHostExtParam(BaseExtParam):
     """
@@ -31,7 +32,10 @@ class HciHostExtParam(BaseExtParam):
     is_consistent: bool = Field(False, description="是否开启一致性备份")
     archive_res_auto_index: Optional[bool] = Field(description="归档是否启用自动索引")
     backup_res_auto_index: Optional[bool] = Field(description="备份是否启用自动索引")
-
+    concurrent_requests: str = Field(None, description="并发数")
+    concurrent_requests_uuid: str = Field(None, description="并发数uuid")
+    log.info(f"输入的并发参数 - concurrent_requests: {concurrent_requests}, "
+             f"concurrent_requests_uuid: {concurrent_requests_uuid}")
     @staticmethod
     def support_values() -> List[object]:
         return [ResourceSubTypeEnum.HCI_HOST, ResourceSubTypeEnum.HCI_HOST_POOL]
