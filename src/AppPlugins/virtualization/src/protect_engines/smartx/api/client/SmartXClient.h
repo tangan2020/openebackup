@@ -62,6 +62,8 @@
 #include "model/CreateVolumeResponse.h"
 #include "model/AsyncVMTaskResponse.h"
 #include "model/GetZBSVolumeIDbyLunIDResponse.h"
+#include "model/InterfaceRequest.h"
+#include "model/GetVlanResponse.h"
 
 using VirtPlugin::RestClient;
 using VirtPlugin::RequestInfo;
@@ -142,9 +144,7 @@ public:
         SmartXType parentType);
     std::string UrlEncode(const std::string& str);
 
-    //std::shared_ptr<GetHostInfoResponse> GetHostInfo(SmartXRequest &req, const std::string &hostId);
-    //std::shared_ptr<StoreScanResponse> AddNfs(AddNfsRequest &req);
-    //std::shared_ptr<CheckShareFileSysConfUniqueResponse> CheckShareFileSysConfUnique(        CheckShareFileSysConfUniqueRequest &req);
+    std::shared_ptr<AsyncVMTaskResponse> ModifyInterface(InterfaceRequest &req);
     std::shared_ptr<CreateSnapshotResponse> CreateSnapshot(CreateSnapshotRequest &req);
     std::shared_ptr<InquiriesSnapshotResponse> InquiriesSnapshot(SmartXRequest &req);
     std::shared_ptr<GetCountResponse> CheckNameUnique(SmartXRequest &req);
@@ -181,6 +181,7 @@ public:
     std::shared_ptr<AsyncVMTaskResponse> UpdateVM(UpdateVMRequest &req);
     std::shared_ptr<CreateVolumeResponse> CreateVolume(CreateVolumeRequest &req);
     std::shared_ptr<GetVMNicInfoResponse> GetVMInterfaceInfo(SmartXRequest &req);
+    std::shared_ptr<GetVlanResponse> GetVLanInfo(SmartXRequest &req);
     int32_t IsVolumesExist(SmartXRequest &request);
     int32_t IsVmSnapshotExist(SmartXRequest &req);    
     void SetPageSize(const int32_t &pageSize);

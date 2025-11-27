@@ -33,7 +33,7 @@ public:
     int32_t GetTargetResource(ResourceResultByPage& page, SmartXRequest &req);
 
 protected:
-    int32_t SetOrganization(ApplicationResource &result, const Json::Value &items);
+    /*int32_t SetOrganization(ApplicationResource &result, const Json::Value &items);
     int32_t SetDatacenter(ApplicationResource &result, const Json::Value &items);
     int32_t SetCluster(ApplicationResource &result, const Json::Value &items);
     int32_t SetHost(ApplicationResource &result, const Json::Value &items);
@@ -45,7 +45,7 @@ protected:
         const std::string &type);
     int32_t SetResourceResult(ApplicationResource &result, const Json::Value &items, const std::string &subType);
     void ParseJsonValue(const Json::Value &jsonValue, const Json::Value &conditionJson,
-        std::vector<ApplicationResource> &resourceResults, const std::string &subType);
+        std::vector<ApplicationResource> &resourceResults, const std::string &subType);*/
     bool GetResourceType(std::string &subType);
     int32_t GetOrganization(ResourceResultByPage &page, SmartXRequest &req);
     int32_t GetDatacenter(ResourceResultByPage &page, SmartXRequest &req);
@@ -53,6 +53,7 @@ protected:
     int32_t GetHost(ResourceResultByPage &page, SmartXRequest &req);
     int32_t GetVm(ResourceResultByPage &page, SmartXRequest &req);
     int32_t GetDisks(ResourceResultByPage &page, SmartXRequest &req);
+    int32_t GetVlans(ResourceResultByPage &page, SmartXRequest &req);
     //void SetStorageDetails(const StoragePool &storage, ApplicationResource &result);
 
 protected:

@@ -11,15 +11,15 @@ namespace SmartXPlugin {
 
 // NIC信息结构体
 struct NicInfo {
-    int64_t m_egress_rate_limit_burst_in_bit;
+    double m_egress_rate_limit_burst_in_bit;
     bool m_egress_rate_limit_enabled;
-    int64_t m_egress_rate_limit_max_rate_in_bitps;
+    double m_egress_rate_limit_max_rate_in_bitps;
     bool m_enabled;
     std::string m_gateway;
     std::string m_id;
-    int64_t m_ingress_rate_limit_burst_in_bit;
+    double m_ingress_rate_limit_burst_in_bit;
     bool m_ingress_rate_limit_enabled;
-    int64_t m_ingress_rate_limit_max_rate_in_bitps;
+    double m_ingress_rate_limit_max_rate_in_bitps;
     std::string m_interface_id;
     std::string m_ip_address;
     std::string m_local_id;
@@ -172,6 +172,7 @@ public:
         }
         DBGLOG("GetVMNicInfoResponse: --[%s]--", m_body.c_str());
         DBGLOG("GetVMNicInfoResponse: MAC:[%s]", m_nicsInfos.m_responses.front().m_mac_address.c_str());
+        DBGLOG("GetVMNicInfoResponse: localId:[%s]", m_nicsInfos.m_responses.front().m_local_id.c_str());
         return true;
     }
 

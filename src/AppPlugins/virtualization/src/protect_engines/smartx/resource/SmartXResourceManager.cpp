@@ -30,7 +30,8 @@ std::map<std::string, std::string> urlMap = {
     {"SmartXCluster",  "clusters"},
     {"SmartXHost",     "hosts"},    
     {"SmartXVm",       "vms"},
-    {"SmartXDisk",     "disks"}    
+    {"SmartXDisk",     "disks"},
+    {"PortGroup", "portgroup"}    
 };
 std::map<int, std::string> osTypeMap = {
     {0, "other"},
@@ -48,7 +49,7 @@ SmartXResourceManager::SmartXResourceManager(const ApplicationEnvironment appEnv
     if (m_smartxClient == nullptr) {
         ERRLOG("SmartXClient is null in SmartXResourceManager constructor");
     }
-    m_resourceFuncMap["SmartXOrganization"] = std::bind(&SmartXResourceManager::SetOrganization, this,
+    /*m_resourceFuncMap["SmartXOrganization"] = std::bind(&SmartXResourceManager::SetOrganization, this,
         std::placeholders::_1, std::placeholders::_2);
     m_resourceFuncMap["SmartXHostPool"] = std::bind(&SmartXResourceManager::SetDatacenter, this,
         std::placeholders::_1, std::placeholders::_2);
@@ -59,7 +60,7 @@ SmartXResourceManager::SmartXResourceManager(const ApplicationEnvironment appEnv
     m_resourceFuncMap["SmartXVm"] = std::bind(&SmartXResourceManager::SetVm, this,
         std::placeholders::_1, std::placeholders::_2);
     m_resourceFuncMap["SmartXDisk"] = std::bind(&SmartXResourceManager::SetDisk, this,
-        std::placeholders::_1, std::placeholders::_2);
+        std::placeholders::_1, std::placeholders::_2);*/
 }
 
 SmartXResourceManager::~SmartXResourceManager()
@@ -103,6 +104,8 @@ int32_t SmartXResourceManager::GetTargetResource(ResourceResultByPage& page, Sma
         return GetVm(page, req);
     } else if (subType == "SmartXDisk") {
         return GetDisks(page, req);
+    }else if (subType == "PortGroup") {
+        return GetVlans(page, req);
     }
     ERRLOG("No such resource type %s", subType.c_str());
     return FAILED;
@@ -392,6 +395,11 @@ int32_t SmartXResourceManager::GetVm(ResourceResultByPage &page, SmartXRequest &
         page.__set_total(vmInfo.m_responses.size());
         page.__set_pageSize(vmInfo.m_responses.size());
         for (VMInfoResponseItem &vm : vmInfo.m_responses) {
+            if (!vm.m_deletedAt.empty())
+            {//skip deleted vm
+                DBGLOG("GetVm id: %s, name: %s, deletedAt:%s", vm.m_id.c_str(), vm.m_name.c_str(), vm.m_deletedAt.c_str());
+                continue;
+            }
             ApplicationResource result;
             result.__set_type("SmartX");
             result.__set_subType("SmartXVm");
@@ -553,83 +561,45 @@ int32_t SmartXResourceManager::GetDisks(ResourceResultByPage &page, SmartXReques
     return SUCCESS;
 }
 
-/*int32_t SmartXResourceManager::GetPortGroup(ResourceResultByPage &page, SmartXRequest &req)
+
+int32_t SmartXResourceManager::GetVlans(ResourceResultByPage &page, SmartXRequest &req)
 {
     if (m_smartxClient == nullptr) {
-        ERRLOG("Get PortGroup m_smartxClient nullptr!");
+        ERRLOG("Get Vlans m_smartxClient nullptr!");
         return FAILED;
     }
-    std::shared_ptr<PortGroupResponse> response = m_smartxClient->GetPortGroupInfo(req, m_vmId);
+    std::shared_ptr<GetVlanResponse> response = m_smartxClient->GetVLanInfo(req);
     if (response == nullptr) {
-        ERRLOG("Get PortGroup Info failed.");
+        ERRLOG("Get Vlans Info failed.");
         return FAILED;
     }
-    std::vector<PortGroup> portGroupInfo = response->GetPortGroupInfo();
+    VlanInfoList vlanInfos = response->GetInfo();
     page.__set_pageNo(0);
-    page.__set_total(portGroupInfo.size());
+    page.__set_total(vlanInfos.m_responses.size());
     page.__set_pageSize(0);
     std::vector<ApplicationResource> resourceResults;
     Json::FastWriter jsonWriter;
-    for (PortGroup &portGroup : portGroupInfo) {
+    for (VlanInfo &vlan : vlanInfos.m_responses) {
         ApplicationResource result;
         result.__set_type("SmartX");
-        result.__set_id(portGroup.m_id);
-        result.__set_name(portGroup.m_name);
-        result.__set_parentId(portGroup.m_dvswitchId);
-        result.__set_parentName(portGroup.m_dvswitchName);
-        Json::Value portGroupExtendInfo;
-        Json::Value portGroupDetails;
-        portGroupDetails["vlanId"] = portGroup.m_vlanId;
-        portGroupDetails["dvswitchId"] = portGroup.m_dvswitchId;
-        portGroupDetails["dvswitchName"] = portGroup.m_dvswitchName;
-        portGroupDetails["networkStrategy"] = portGroup.m_networkStrategy;
-        portGroupDetails["portNum"] = portGroup.m_portNum;
-        portGroupDetails["distributedFlag"] = portGroup.m_distributedFlag;
-        std::string detail = jsonWriter.write(portGroupDetails);
-        Utils::RemoveSpecialSymbols(detail);
-        portGroupExtendInfo["details"] = detail;
-        result.__set_extendInfo(jsonWriter.write(portGroupExtendInfo));
+        result.__set_id(vlan.m_id);
+        result.__set_name(vlan.m_name);
+        result.__set_parentId(vlan.m_vds.m_id);
+        result.__set_parentName(vlan.m_vds.m_name);
+        Json::Value vlanExtendInfo;
+        std::string detail;
+        if (!Module::JsonHelper::StructToJsonString(vlan, detail))
+        {
+            WARNLOG("Convert VlanInfo to json string failed, vlan:[%s]", vlan.m_name.c_str());
+        }
+        vlanExtendInfo["details"] = detail;
+        result.__set_extendInfo(jsonWriter.write(vlanExtendInfo));
         resourceResults.emplace_back(result);
     }
     page.__set_items(resourceResults);
     return SUCCESS;
-}*/
+}
 
-/*int32_t SmartXResourceManager::GetVMTags(ResourceResultByPage &page, SmartXRequest &req)
-{
-    DBGLOG("Enter.");
-    if (m_smartxClient == nullptr) {
-        ERRLOG("Get VMTags m_smartxClient nullptr!");
-        return FAILED;
-    }
-    std::shared_ptr<AssociateResponse> response = m_smartxClient->PostVMTagsInfo(req, m_condition);
-    if (response == nullptr) {
-        ERRLOG("Get VMTags Info failed.");
-        return FAILED;
-    }
-    TagsInfo tagsInfo = response->GetTagsInfo();
-    page.__set_pageNo(tagsInfo.m_pages);
-    page.__set_total(tagsInfo.m_total);
-    page.__set_pageSize(tagsInfo.m_size);
-    std::vector<ApplicationResource> resourceResults;
-    for (const ResourceRecord &record : tagsInfo.m_records) {
-        ApplicationResource result;
-        result.__set_type("SmartX");
-        result.__set_id(record.m_resourceId);
-        result.__set_name(record.m_resourceName);
-        result.__set_parentId(m_appEnv.id);
-        result.__set_parentName(m_appEnv.name);
-        Json::Value tagsExtendInfo;
-        Json::Value tagsJson;
-        Module::JsonHelper::TypeToJsonValue(record.m_tags, tagsJson);
-        Json::FastWriter jsonWriter;
-        tagsExtendInfo["tags"] = jsonWriter.write(tagsJson);
-        result.__set_extendInfo(jsonWriter.write(tagsExtendInfo));
-        resourceResults.emplace_back(result);
-    }
-    page.__set_items(resourceResults);
-    return SUCCESS;
-}*/
 
 bool SmartXResourceManager::GetResourceType(std::string &subType)
 {
@@ -657,7 +627,7 @@ bool SmartXResourceManager::GetResourceType(std::string &subType)
 }
 
 
-int32_t SmartXResourceManager::SetResourceUrl(SmartXRequest &req, const std::string &subType)
+/*int32_t SmartXResourceManager::SetResourceUrl(SmartXRequest &req, const std::string &subType)
 {
     if (urlMap.find(subType) == urlMap.end()) {
         ERRLOG("Type not find! Str: %s", subType.c_str());
@@ -1007,5 +977,5 @@ int32_t SmartXResourceManager::SetDisk(ApplicationResource &result, const Json::
         return SUCCESS;
     }
     return FAILED;
-}
+}*/
 }

@@ -115,7 +115,7 @@ struct VMDiskInfo {
 };
 
 // VLAN网络信息结构体
-struct VlanInfo {
+struct SnapVlanInfo {
     std::string m_name;
     std::vector<std::string> m_network_ids;
     std::string m_vds_ovs;
@@ -141,7 +141,7 @@ struct VMNicInfo {
     bool m_mirror = false;
     std::string m_model;
     std::string m_subnet_mask;
-    VlanInfo m_vlan;
+    SnapVlanInfo m_vlan;
 
     BEGIN_SERIAL_MEMEBER;
     SERIAL_MEMBER_TO_SPECIFIED_NAME(m_enabled, enabled);

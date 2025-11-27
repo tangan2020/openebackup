@@ -514,6 +514,8 @@ bool SmartXProtectEngine::InitRestoreJobPara(std::shared_ptr<ThriftDataBase> &jo
     m_subObjects = m_restorePara->restoreSubObjects;
     m_copy = m_restorePara->copies[0];
 
+    DBGLOG("Rstore job advance parameter: -*-*-[%s]-*-*-", m_restorePara->extendInfo.c_str());
+
     Json::Value jobAdvancePara;
     if (!Module::JsonHelper::JsonStringToJsonValue(m_restorePara->extendInfo, jobAdvancePara)) {
         ERRLOG("Convert m_restorePara extendInfo failed, %s", m_jobId.c_str());
@@ -882,7 +884,7 @@ std::string SmartXProtectEngine::GetTaskId() const
     return "TaskId=" + m_requestId + ".";
 }
 
-void SmartXProtectEngine::SetSmartXVMInfo2VMInfo(const SmartXVMInfoList &sxVmInfo, VMInfo &vmInfo)
+void SmartXProtectEngine::SetSmartXVMNicInfo2VMInfo(const SmartXVMInfoList &sxVmInfo, VMInfo &vmInfo)
 {   //保存NIC信息到VMInfo
     DBGLOG("SetSmartXVMInfo2VMInfo start, vmId:%s", sxVmInfo.m_responses.front().m_id.c_str());
     vmInfo.m_moRef = sxVmInfo.m_responses.front().m_id;
@@ -904,11 +906,9 @@ void SmartXProtectEngine::SetSmartXVMInfo2VMInfo(const SmartXVMInfoList &sxVmInf
             ERRLOG("Get VM NIC info failed, NIC:%s, taskID:%s", nic.m_id.c_str(), m_taskId.c_str());
             return;
         }
-        
-
         if (!respInterface->GetInfo().m_responses.empty())
         {
-            auto &inter = respInterface->GetInfo().m_responses.front();
+            auto inter = respInterface->GetInfo().m_responses.front();
             BridgeInterfaceInfo interface;
             interface.m_uuid = inter.m_id;
             interface.m_name = inter.m_interface_id;
@@ -916,13 +916,9 @@ void SmartXProtectEngine::SetSmartXVMInfo2VMInfo(const SmartXVMInfoList &sxVmInf
             interface.m_mac = inter.m_mac_address;
             interface.m_moRef = inter.m_vm.m_id;
             interface.m_ip = inter.m_ip_address;
-            NicInfo tmpInter = inter;
-            /*if (!Module::JsonHelper::StructToJsonString(tmpInter, interface.m_metadata))
-            {
-                ERRLOG("Convert NicInfo to json string failed, %s", m_taskId.c_str());
-            }*/
             interface.m_metadata = respInterface->GetBody();
-            DBGLOG("Add nic info to vmInfo, %s", interface.m_metadata.c_str());
+            DBGLOG("  m_local_id: %s", inter.m_local_id.c_str());
+            DBGLOG("  m_mac_address: %s", inter.m_mac_address.c_str());            
             vmInfo.m_interfaceList.emplace_back(interface);
         }        
     }
@@ -1047,7 +1043,7 @@ bool SmartXProtectEngine::DoGetMachineMetadata(const std::string &vmId)
     }
 
     VMInfo protectVmInfo;//获取虚拟机网卡信息
-    SetSmartXVMInfo2VMInfo(smartxVmInfo, protectVmInfo);
+    SetSmartXVMNicInfo2VMInfo(smartxVmInfo, protectVmInfo);
 
     SetVolListInfo2VMInfo(smartxVmInfo, protectVmInfo);
 
@@ -1920,7 +1916,7 @@ int32_t SmartXProtectEngine::CreateMachine(VMInfo &vmInfo)
         return FAILED;
     }
 
-    if (ProcessBridgeInterface(vmInfo.m_uuid, vmInfo) != SUCCESS) {
+    if (ProcessBridgeInterface(vmInfo) != SUCCESS) {
         ERRLOG("Process BridgeInterface on vm(%s). %s", vmInfo.m_uuid.c_str(), m_taskId.c_str());
         return FAILED;
     }
@@ -1975,7 +1971,14 @@ int32_t SmartXProtectEngine::FormatCreateMachineParam(VMInfo &vmInfo, CreateNewV
     if (m_application.subType == "SmartXHost") {
         reqInfo.m_host_id = m_application.id;
     } else if (m_application.subType == "SmartXVm") {
-        reqInfo.m_host_id = m_application.parentId;
+        if (m_targetLocation == "original")
+        {//原位置
+           reqInfo.m_host_id = m_application.parentId; 
+        }
+        else{//新位置
+
+        }
+        
     } else {
         reqInfo.m_host_id = "";
     }
@@ -2051,11 +2054,26 @@ int32_t SmartXProtectEngine::FormatDomainDiskDev(VMInfo &vmInfo, CreateNewVMRequ
 
 int32_t SmartXProtectEngine::FormatDomainInterface(VMInfo &vmInfo, CreateNewVMRequestItem &reqInfo)
 {
+    if (!m_jobAdvPara.isMember("bridgeInterface")) {
+        WARNLOG("m_jobAdvPara has no bridgeInterface, %s", m_jobId.c_str());
+        return FAILED;
+    }
+    InterfacePortPairList interfacePortPairList;
+    if (!Module::JsonHelper::JsonStringToStruct(m_jobAdvPara["bridgeInterface"].asString(),
+        interfacePortPairList)) {
+        ERRLOG("Convert %s failed, %s", WIPE_SENSITIVE(
+            m_jobAdvPara["bridgeInterface"].asString()).c_str(), m_jobId.c_str());
+        return FAILED;
+    }
+    std::map<std::string, std::string> nicId_vlanId_map;
+    for (auto &pair : interfacePortPairList.m_detail) {
+        nicId_vlanId_map[pair.m_bridge.m_uuid] = pair.m_portGroup.m_id;
+        DBGLOG("Get interface id2vlanId map: [%s, %s]",pair.m_bridge.m_uuid.c_str(), pair.m_portGroup.m_id.c_str());
+    }    
+     
     for(auto &iface : vmInfo.m_interfaceList)
     {
         CreateNewVMRequestItem::VMNic nic;
-        //nic.m_ip_address = iface.m_ip;        
-        //nic.m_nic_id = iface.m_uuid;
         DBGLOG("Get nic info: [%s]", iface.m_metadata.c_str());
         NicInfoList nicInfos;
         if (!Module::JsonHelper::JsonStringToStruct(iface.m_metadata, nicInfos)) {
@@ -2066,7 +2084,12 @@ int32_t SmartXProtectEngine::FormatDomainInterface(VMInfo &vmInfo, CreateNewVMRe
         nic.m_enabled = nicInfo.m_enabled;
         nic.m_type = nicInfo.m_type;
         nic.m_mac_address = nicInfo.m_mac_address;
-        nic.m_connect_vlan_id = nicInfo.m_vlan.m_id;
+        auto it = nicId_vlanId_map.find(nicInfo.m_id);
+        if (it != nicId_vlanId_map.end())
+        {
+            nic.m_connect_vlan_id = it->second;
+        }
+        DBGLOG("Set interface vlanId: [%s]", nic.m_connect_vlan_id);
         reqInfo.m_vm_nics.push_back(nic);
     }
     return SUCCESS;
@@ -3024,7 +3047,7 @@ int32_t SmartXProtectEngine::HealthDomain(const std::string &domainId)
     return SUCCESS;
 }
 
-int32_t SmartXProtectEngine::ProcessBridgeInterface(const std::string &vmId, const VMInfo &vmInfo)
+int32_t SmartXProtectEngine::ProcessBridgeInterface(const VMInfo &vmInfo)
 {
     // TODO: 实现桥接接口处理逻辑
     DBGLOG("Enter");
@@ -3033,84 +3056,86 @@ int32_t SmartXProtectEngine::ProcessBridgeInterface(const std::string &vmId, con
         ERRLOG("Get new vm machine info failed.%s", m_jobId.c_str());
         return FAILED;
     }
-    if (sxVMInfoList.m_responses.front().m_vmNics.size() > 1 &&
-        AddBridgeInterface(vmId, sxVMInfoList.m_responses.front().m_vmNics) != SUCCESS) {
-        ERRLOG("AddBridgeInterface failed");
-        return FAILED;
-    }
-    /*if (ShutDownBridgeInterface(vmId) != SUCCESS) {
+    
+    if (ShutDownBridgeInterface(vmInfo) != SUCCESS) {
         ERRLOG("ShutDownBridgeInterface failed");
         return FAILED;
-    }*/
+    }
     INFOLOG("ProcessBridgeInterface SUCCESS");
     return SUCCESS;
 }
 
-int32_t SmartXProtectEngine::AddBridgeInterface(const std::string &vmId, std::vector<VMInfoResponseItem::VmNic> &InterfaceList)
+int32_t SmartXProtectEngine::ShutDownBridgeInterface(const VMInfo &vmInfo)
 {
-    /*------TODO：网卡接口添加逻辑待调试----
-    if (!m_jobAdvPara.isMember("bridgeInterface")) {
-        ERRLOG("jobAdvancePara has no bridgeInterface, %s", m_jobId.c_str());
+    DBGLOG("Enter");
+    if (m_jobAdvPara.isMember("openInterface") && m_jobAdvPara["openInterface"].asString() == "true") {
+        INFOLOG("Dont shut down bridge interface.");
+        return SUCCESS;
+    }
+    if (m_smartxClient == nullptr) {
+        ERRLOG("ShutDownBridgeInterface m_smartxClient nullptr. %s", m_jobId.c_str());
         return FAILED;
     }
-    InterfacePortPairList interfacePortPairList;
-    if (!Module::JsonHelper::JsonStringToStruct(m_jobAdvPara["bridgeInterface"].asString(),
-        interfacePortPairList)) {
-        ERRLOG("Convert %s failed, %s", WIPE_SENSITIVE(
-            m_jobAdvPara["bridgeInterface"].asString()).c_str(), m_jobId.c_str());
+    GetVMInfoRequest req;
+    SetCommonInfo(req);
+    req.SetResourceId(vmInfo.m_uuid);
+    std::shared_ptr<GetVMInfoResponse> res = m_smartxClient->GetVMInfo(req);
+    if (res == nullptr) {
+        ERRLOG("ShutDownBridgeInterface GetVMInfo nullptr. %s", m_jobId.c_str());
         return FAILED;
     }
-    // Add other network card after creating vm to avoid a cnware bug
-    if (InterfaceList.size() < NUM_2) {
-        ERRLOG("number of network cards of the target vm is less than 2, no need to add");
-        return FAILED;
+    if (!DoShutDownBridgeInterface(vmInfo))
+    {
+        ERRLOG("ShutDownBridgeInterface of VM(%s) failed. %s", vmInfo.m_name.c_str(),
+               m_jobId.c_str());
     }
-    auto it = InterfaceList.begin();
-    for (it = it + 1; it != InterfaceList.end(); ++it) {
-        DBGLOG("Origin bridge mac id: %s", it->mMac.c_str());
-        for (auto &pair : interfacePortPairList.m_detail) {
-            DBGLOG("Target bridge mac id: %s", pair.m_bridge.m_mac.c_str());
-            if (it->mMac == pair.m_bridge.m_mac) {
-                DBGLOG("Find mac id: %s", pair.m_portGroup.m_id.c_str());
-                it->mPortGroupId = pair.m_portGroup.m_id;
-                break;
-            }
-        }
-        if (DoAddNetworkCard(vmId, *it) != SUCCESS) {
-            ERRLOG("Add network card failed");
-            return FAILED;
-        }
-    }*/
-    INFOLOG("Add all network card success");
+
+    INFOLOG("ShutDownBridgeInterface SUCCESS");
     return SUCCESS;
 }
 
-/*int32_t SmartXProtectEngine::DoAddNetworkCard(const std::string vmId, const AddBridgeInterfaceRequest &req)
-{
-    AddNetworkCardRequest NetworkCardReq;
-    SetCommonInfo(NetworkCardReq);
-    NetworkCardReq.SetDomainId(vmId);
-    NetworkCardReq.SetAddBridgeInterfaceRequest(req);
-    std::shared_ptr<CNwareResponse> response = m_cnwareClient->AddNetworkCard(NetworkCardReq);
-    if (response == nullptr || !CheckTaskStatus(response->GetTaskId())) {
-        ERRLOG("Add Network Card failed.");
-        return FAILED;
+
+
+
+bool SmartXProtectEngine::DoShutDownBridgeInterface(const VMInfo &vmInfo)
+{    
+    INFOLOG("Enter");
+    if (m_smartxClient == nullptr) {
+        ERRLOG("ShutDownBridgeInterface m_smartxClient nullptr. %s", m_jobId.c_str());
+        return false;
     }
-    INFOLOG("Add one network card success");
-    return SUCCESS;
-}*/
 
-int32_t SmartXProtectEngine::ShutDownBridgeInterface(const std::string &vmId)
-{
-    // TODO: 实现桥接接口关闭逻辑
-    DBGLOG("Enter");
-    return SUCCESS;
-}
-
-bool SmartXProtectEngine::DoShutDownBridgeInterface(const std::string &vmId, const BridgeInterfaces &brigde)
-{
-    // TODO: 实现桥接接口关闭执行逻辑
-    DBGLOG("Enter");
+    InterfaceRequest req;
+    SetCommonInfo(req);
+    for (auto &iface : vmInfo.m_interfaceList)
+    {
+        CreateNewVMRequestItem::VMNic nic;
+        // nic.m_ip_address = iface.m_ip;
+        // nic.m_nic_id = iface.m_uuid;
+        DBGLOG("Get nic info: [%s]", iface.m_metadata.c_str());
+        NicInfoList nicInfos;
+        if (!Module::JsonHelper::JsonStringToStruct(iface.m_metadata, nicInfos))
+        {
+            WARNLOG("Get new nic info failed. %s", iface.m_metadata.c_str());
+            continue;
+        }
+        auto nicInfo = nicInfos.m_responses.front();
+        req.SetInterfaceReq(vmInfo.m_uuid, nicInfo.m_order, false);
+        std::shared_ptr<AsyncVMTaskResponse> response = m_smartxClient->ModifyInterface(req);
+        if (response == nullptr)
+        {
+            ERRLOG("DoShutDownBridgeInterface failed. %s", m_jobId.c_str());
+            return false;
+        }
+        if (!CheckTaskStatus(response->GetTaskId()))
+        {
+            ERRLOG("DoShutDownBridgeInterface %s in vm failed: %s, %s", iface.m_uuid.c_str(),
+                   vmInfo.m_uuid.c_str(), m_jobId.c_str());
+            return false;
+        }
+        DBGLOG("DoShutDownBridgeInterface %s in vm succeed: %s, %s", iface.m_uuid.c_str(),
+               vmInfo.m_uuid.c_str(), m_jobId.c_str());
+    }
     return true;
 }
 

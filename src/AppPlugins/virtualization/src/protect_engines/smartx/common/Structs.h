@@ -283,34 +283,6 @@ struct BridgeInterfacesArray {
     END_SERIAL_MEMEBER;
 };
 
-struct VswitchsRes {
-    std::string m_id;
-    std::string m_hostId;
-    uint32_t m_slots;
-    std::string m_name;
-    std::string m_mode;
-    std::string m_pnics;
-    std::string m_ip;
-    uint32_t m_status;
-    std::string m_vswitchType;
-
-    BEGIN_SERIAL_MEMEBER
-    SERIAL_MEMBER_TO_SPECIFIED_NAME(m_id, id)
-    SERIAL_MEMBER_TO_SPECIFIED_NAME(m_hostId, hostId)
-    SERIAL_MEMBER_TO_SPECIFIED_NAME(m_slots, slots)
-    SERIAL_MEMBER_TO_SPECIFIED_NAME(m_name, name)
-    SERIAL_MEMBER_TO_SPECIFIED_NAME(m_mode, mode)
-    SERIAL_MEMBER_TO_SPECIFIED_NAME(m_pnics, pnics)
-    SERIAL_MEMBER_TO_SPECIFIED_NAME(m_ip, ip)
-    SERIAL_MEMBER_TO_SPECIFIED_NAME(m_status, status)
-    SERIAL_MEMBER_TO_SPECIFIED_NAME(m_vswitchType, vswitchType)
-    END_SERIAL_MEMEBER
-};
-
-enum class VolSource {
-    OLD_DISK = 0,
-    CREATE_NEW_DISK
-};
 
 struct SmartXError {
     int64_t m_errorCode;

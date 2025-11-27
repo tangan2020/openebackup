@@ -1388,77 +1388,8 @@ std::shared_ptr<GetVMVolumeInfoResponse> SmartXClient::GetVMVolumeInfo(SmartXReq
 }
 std::shared_ptr<GetDiskInfoOnStorageResponse> SmartXClient::GetDiskInfoOnStorage(GetDiskInfoOnStorageRequest &req)
 {
-    /*if (!CheckParams(req)) {
-        ERRLOG("Failed to check param. Ip: %s", req.GetEndpoint().c_str());
-        return nullptr;
-    }
-    INFOLOG("Login to SmartX client ip: %s", req.GetEndpoint().c_str());
-    req.url = "/v2/api/storage/storageVolumes/{volId}";
-    RequestInfo requestInfo;
-    requestInfo.m_method = "POST";
-    req.BuildBody();
-    requestInfo.m_body = req.GetBody();
-
-    std::shared_ptr<GetDiskInfoOnStorageResponse> response = std::make_shared<GetDiskInfoOnStorageResponse>();
-    if (response == nullptr) {
-        ERRLOG("Create GetDiskInfoOnStorageResponse pointer failed.");
-        return nullptr;
-    }
-    std::string errorDes;
-    int64_t errorCode;
-    if (SendRequest(response, req, requestInfo, errorDes, errorCode) != SUCCESS &&
-        response->GetStatusCode() != static_cast<uint32_t>(Module::SC_CONFLICT)) {
-        ERRLOG("Failed to send request, domainId is: %s, errorCode is %lld, errorDes is %s.",
-            req.GetVolId().c_str(), errorCode, errorDes.c_str());
-        response = nullptr;
-        return nullptr;
-    }
-    if (!response->Serial()) {
-        ERRLOG("Serialize response body failed!");
-        response = nullptr;
-        return nullptr;
-    }
-    DBGLOG("Get SmartX disk info on storage success, VolId is: %s!", req.GetVolId().c_str());
-    return response;*/
     return nullptr;
 }
-
-/*std::shared_ptr<StorageVolumeResponse> SmartXClient::GetStorageVolume(SmartXRequest &req,
-    const std::string &storageId)
-{
-    if (!CheckParams(req)) {
-        ERRLOG("Failed to check param. Ip: %s", req.GetEndpoint().c_str());
-        return nullptr;
-    }
-    INFOLOG("Login to SmartX client ip: %s", req.GetEndpoint().c_str());
-    req.url = "/v2/api/storage/storagePools/{storageId}/storageVolumes";
-    RequestInfo requestInfo;
-    requestInfo.m_method = "GET";
-    requestInfo.m_pathParams["storageId"] = storageId;
-
-    std::shared_ptr<StorageVolumeResponse> response = std::make_shared<StorageVolumeResponse>();
-    if (response == nullptr) {
-        ERRLOG("Create GetDiskInfoOnStorageResponse pointer failed.");
-        return nullptr;
-    }
-    std::string errorDes;
-    int64_t errorCode;
-    if (SendRequest(response, req, requestInfo, errorDes, errorCode) != SUCCESS &&
-        response->GetStatusCode() != static_cast<uint32_t>(Module::SC_CONFLICT)) {
-        ERRLOG("Failed to send request, storageId is: %s,  errorCode is %lld, errorDes is %s.",
-            storageId.c_str(), errorCode, errorDes.c_str());
-        response = nullptr;
-        return nullptr;
-    }
-    if (!response->Serial()) {
-        ERRLOG("Serialize response body failed!");
-        response = nullptr;
-        return nullptr;
-    }
-    DBGLOG("GGetStorageVolume success, storageId is: %s!", storageId.c_str());
-    return response;
-    return nullptr;
-}*/
 
 std::shared_ptr<SmartXResponse> SmartXClient::DetachDiskOnVM(DetachDiskOnVMRequest &req)
 {
@@ -1622,283 +1553,6 @@ std::shared_ptr<CreateVMTaskResponse> SmartXClient::BuildNewVm(BuildNewVMRequest
     DBGLOG("request of building a new VM send success!");
     return response;
 }
-
-/*std::shared_ptr<MigrateHostsResponse> SmartXClient::MigrateHosts(MigrateHostsRequest &req)
-{
-    if (!CheckParams(req)) {
-        ERRLOG("Failed to check param. Ip: %s", req.GetEndpoint().c_str());
-        return nullptr;
-    }
-    INFOLOG("Login to SmartX client ip: %s", req.GetEndpoint().c_str());
-    req.url = "/v2/api/compute/hosts/migrate";
-    RequestInfo requestInfo;
-    requestInfo.m_method = "POST";
-    if (req.MigrateHostsReqToJson() != SUCCESS) {
-        ERRLOG("Struct of migratr hosts resquest to Json body failed!");
-        return nullptr;
-    }
-
-    std::string errorDes;
-    int64_t errorCode;
-    std::shared_ptr<MigrateHostsResponse> response = std::make_shared<MigrateHostsResponse>();
-    if (response == nullptr) {
-        ERRLOG("Create MigrateHostsResponse pointer failed.");
-        return nullptr;
-    }
-
-    if (SendRequest(response, req, requestInfo, errorDes, errorCode) != SUCCESS) {
-        ERRLOG("Failed to send request. errorCode: %lld, errorDes: %s", errorCode, errorDes.c_str());
-        response = nullptr;
-        return nullptr;
-    }
-
-    if (!response->Serial()) {
-        ERRLOG("Serialize response body failed!");
-        response = nullptr;
-        return nullptr;
-    }
-    DBGLOG("request of migrate hosts  send success!");
-    return response;
-    return nullptr;
-}*/
-
-/*std::shared_ptr<CheckShareFileSysConfUniqueResponse> SmartXClient::CheckShareFileSysConfUnique(
-    CheckShareFileSysConfUniqueRequest &req)
-{
-    if (!CheckParams(req)) {
-        ERRLOG("Failed to check param. Ip: %s", req.GetEndpoint().c_str());
-        return nullptr;
-    }
-    INFOLOG("Login to SmartX client ip: %s", req.GetEndpoint().c_str());
-    req.url = "/v2/api/storage/storages/chk/unique";
-    RequestInfo requestInfo;
-    requestInfo.m_method = "GET";
-    requestInfo.m_queryParams["directory"] = req.GetDirectory();
-    requestInfo.m_queryParams["id"] = req.GetId();
-    requestInfo.m_queryParams["tpye"] = req.GetType();
-
-    std::shared_ptr<CheckShareFileSysConfUniqueResponse> response =
-        std::make_shared<CheckShareFileSysConfUniqueResponse>();
-    if (response == nullptr) {
-        ERRLOG("Create CheckShareFileSysConfUniqueResponse pointer failed.");
-        return nullptr;
-    }
-    std::string errorDes;
-    int64_t errorCode;
-    if (SendRequest(response, req, requestInfo, errorDes, errorCode) != SUCCESS) {
-        ERRLOG("Failed to send request. errorCode: %lld, errorDes: %s", errorCode, errorDes.c_str());
-        response = nullptr;
-        return nullptr;
-    }
-    if (!response->Serial()) {
-        ERRLOG("Serialize response body failed!");
-        response = nullptr;
-        return nullptr;
-    }
-    DBGLOG("Send request if checking shared file system conf unique success!");
-    return response;
-    return nullptr;
-}*/
-
-
-
-/*std::shared_ptr<StoreScanResponse> SmartXClient::AddNfs(AddNfsRequest &req)
-{
-    if (!CheckParams(req)) {
-        ERRLOG("Failed to check param. Ip: %s", req.GetEndpoint().c_str());
-        return nullptr;
-    }
-    INFOLOG("Login to SmartX client ip: %s", req.GetEndpoint().c_str());
-    req.url = "/v2/api/storage/stores/nfs";
-    RequestInfo requestInfo;
-    requestInfo.m_method = "POST";
-
-    std::shared_ptr<StoreScanResponse> response = std::make_shared<StoreScanResponse>();
-    if (response == nullptr) {
-        ERRLOG("Create AddNfs Response pointer failed.");
-        return nullptr;
-    }
-    std::string errorDes;
-    int64_t errorCode;
-    if (SendRequest(response, req, requestInfo, errorDes, errorCode) != SUCCESS) {
-        ERRLOG("Failed to send request. errorCode: %lld, errorDes: %s", errorCode, errorDes.c_str());
-        response = nullptr;
-        return nullptr;
-    }
-    if (!response->Serial()) {
-        ERRLOG("Serialize response body failed!");
-        response = nullptr;
-        return nullptr;
-    }
-    return response;
-    return nullptr;
-}*/
-
-/*std::shared_ptr<NfsStoreResponse> SmartXClient::GetNfsInfo(NfsRequest &req)
-{
-    if (!CheckParams(req)) {
-        ERRLOG("Failed to check param. Ip: %s", req.GetEndpoint().c_str());
-        return nullptr;
-    }
-    INFOLOG("Login to SmartX client ip: %s", req.GetEndpoint().c_str());
-    req.url = "/v2/api/storage/stores";
-    RequestInfo requestInfo;
-    requestInfo.m_method = "POST";
-
-    std::shared_ptr<NfsStoreResponse> response = std::make_shared<NfsStoreResponse>();
-    if (response == nullptr) {
-        ERRLOG("Create AddNfs Response pointer failed.");
-        return nullptr;
-    }
-    std::string errorDes;
-    int64_t errorCode;
-    if (SendRequest(response, req, requestInfo, errorDes, errorCode) != SUCCESS) {
-        ERRLOG("Failed to send request. errorCode: %lld, errorDes: %s", errorCode, errorDes.c_str());
-        response = nullptr;
-        return nullptr;
-    }
-    if (!response->Serial()) {
-        ERRLOG("Serialize response body failed!");
-        response = nullptr;
-        return nullptr;
-    }
-    return response;
-    return nullptr;
-}*/
-
-/*std::shared_ptr<StoreScanResponse> SmartXClient::AddNfsStorage(AddNfsStorageRequest &req)
-{
-    if (!CheckParams(req)) {
-        ERRLOG("Failed to check param. Ip: %s", req.GetEndpoint().c_str());
-        return nullptr;
-    }
-    INFOLOG("Login to SmartX client ip: %s", req.GetEndpoint().c_str());
-    req.url = "/v2/api/storage/storagePools/nfs";
-    RequestInfo requestInfo;
-    requestInfo.m_method = "POST";
-
-    std::shared_ptr<StoreScanResponse> response = std::make_shared<StoreScanResponse>();
-    if (response == nullptr) {
-        ERRLOG("Create AddNfsStorage Response pointer failed.");
-        return nullptr;
-    }
-    std::string errorDes;
-    int64_t errorCode;
-    if (SendRequest(response, req, requestInfo, errorDes, errorCode) != SUCCESS) {
-        ERRLOG("Failed to send request. errorCode: %lld, errorDes: %s", errorCode, errorDes.c_str());
-        response = nullptr;
-        return nullptr;
-    }
-    if (!response->Serial()) {
-        ERRLOG("Serialize response body failed!");
-        response = nullptr;
-        return nullptr;
-    }
-    return response;
-    return nullptr;
-}*/
-
-/*std::shared_ptr<StoreScanResponse> SmartXClient::ScanNfsStorage(SmartXRequest &req,
-    const std::string &storeId)
-{
-    if (!CheckParams(req)) {
-        ERRLOG("Failed to check param. Ip: %s", req.GetEndpoint().c_str());
-        return nullptr;
-    }
-    INFOLOG("Login to SmartX client ip: %s", req.GetEndpoint().c_str());
-    req.url = "/v2/api/storage/stores/{storeId}/scan";
-    req.BuildBody("{}");
-    RequestInfo requestInfo;
-    requestInfo.m_method = "POST";
-    requestInfo.m_pathParams["storeId"] = storeId;
-
-    std::shared_ptr<StoreScanResponse> response = std::make_shared<StoreScanResponse>();
-    if (response == nullptr) {
-        ERRLOG("Create StoreScanResponse Response pointer failed.");
-        return nullptr;
-    }
-    std::string errorDes;
-    int64_t errorCode;
-    if (SendRequest(response, req, requestInfo, errorDes, errorCode) != SUCCESS) {
-        ERRLOG("Failed to send request. errorCode: %lld, errorDes: %s", errorCode, errorDes.c_str());
-        response = nullptr;
-        return nullptr;
-    }
-    if (!response->Serial()) {
-        ERRLOG("Serialize response body failed!");
-        response = nullptr;
-        return nullptr;
-    }
-    return response;
-    return nullptr;
-}*/
-
-/*std::shared_ptr<StoreScanResponse> SmartXClient::RefreshStoragePool(SmartXRequest &req,
-    const std::string &poolId)
-{
-    if (!CheckParams(req)) {
-        ERRLOG("Failed to check param. Ip: %s", req.GetEndpoint().c_str());
-        return nullptr;
-    }
-    INFOLOG("Login to SmartX client ip: %s", req.GetEndpoint().c_str());
-    req.url = "/v2/api/storage/storagePools/{poolId}/refresh";
-    req.BuildBody("{}");
-    RequestInfo requestInfo;
-    requestInfo.m_method = "POST";
-    requestInfo.m_pathParams["poolId"] = poolId;
-
-    std::shared_ptr<StoreScanResponse> response = std::make_shared<StoreScanResponse>();
-    if (response == nullptr) {
-        ERRLOG("Create StoreScanResponse Response pointer failed.");
-        return nullptr;
-    }
-    std::string errorDes;
-    int64_t errorCode;
-    if (SendRequest(response, req, requestInfo, errorDes, errorCode) != SUCCESS) {
-        ERRLOG("Failed to send request. errorCode: %lld, errorDes: %s", errorCode, errorDes.c_str());
-        response = nullptr;
-        return nullptr;
-    }
-    if (!response->Serial()) {
-        ERRLOG("Serialize response body failed!");
-        response = nullptr;
-        return nullptr;
-    }
-    return response;
-    return nullptr;
-}*/
-
-/*std::shared_ptr<StoreResourceResponse> SmartXClient::GetNfsStorageResource(StoreResourceRequest &req)
-{
-    if (!CheckParams(req)) {
-        ERRLOG("Failed to check param. Ip: %s", req.GetEndpoint().c_str());
-        return nullptr;
-    }
-    INFOLOG("Login to SmartX client ip: %s", req.GetEndpoint().c_str());
-    req.url = "/v2/api/storage/stores/resources";
-    RequestInfo requestInfo;
-    requestInfo.m_method = "POST";
-
-    std::shared_ptr<StoreResourceResponse> response = std::make_shared<StoreResourceResponse>();
-    if (response == nullptr) {
-        ERRLOG("Create AddNfsStorage Response pointer failed.");
-        return nullptr;
-    }
-    std::string errorDes;
-    int64_t errorCode;
-    if (SendRequest(response, req, requestInfo, errorDes, errorCode) != SUCCESS) {
-        ERRLOG("Failed to send request. errorCode: %lld, errorDes: %s", errorCode, errorDes.c_str());
-        response = nullptr;
-        return nullptr;
-    }
-    if (!response->Serial()) {
-        ERRLOG("Serialize response body failed!");
-        response = nullptr;
-        return nullptr;
-    }
-    return response;
-    return nullptr;
-}*/
 
 std::shared_ptr<DeleteTaskResponse> SmartXClient::DeleteVM(SmartXRequest &req)
 {
@@ -2067,81 +1721,6 @@ std::shared_ptr<QueryTaskResponse> SmartXClient::QueryTask(SmartXRequest &req)
     return response;
 }
 
-/*std::shared_ptr<QueryVMTaskResponse> SmartXClient::QueryVMTasks(SmartXRequest &req, const std::string &domainId,
-    const std::string &status, const int32_t &start, const int32_t &size)
-{
-    if (!CheckParams(req)) {
-        ERRLOG("Failed to check param. Ip: %s", req.GetEndpoint().c_str());
-        return nullptr;
-    }
-    INFOLOG("Query smartx vm %s task info : %s", domainId.c_str(), req.GetEndpoint().c_str());
-    req.url = "/v2/api/notify/tasks";
-    RequestInfo requestInfo;
-    requestInfo.m_method = "GET";
-    requestInfo.m_queryParams["domainId"] = domainId;
-    requestInfo.m_queryParams["status"] = status;
-    requestInfo.m_queryParams["size"] = std::to_string(size);
-    requestInfo.m_queryParams["offset"] = std::to_string((start - 1) * size);
-    requestInfo.m_queryParams["start"] = std::to_string(start);
-    requestInfo.m_queryParams["order"] = "desc";
-
-    std::string errorDes;
-    int64_t errorCode = 0;
-    std::shared_ptr<QueryVMTaskResponse> response = std::make_shared<QueryVMTaskResponse>();
-    if (response == nullptr) {
-        ERRLOG("Failed to create response handler.");
-        return nullptr;
-    }
-    if (SendRequest(response, req, requestInfo, errorDes, errorCode) != SUCCESS) {
-        ERRLOG("Failed to send request. errorCode: %lld, errorDes: %s", errorCode, errorDes.c_str());
-        return nullptr;
-    }
-    if (!response->Serial()) {
-        ERRLOG("Serialize response body failed!");
-        return nullptr;
-    }
-    INFOLOG("Query MTasks success! domain id: %s", domainId.c_str());
-    return response;
-    return nullptr;
-}*/
-
-/*std::shared_ptr<DeleteDiskOnStorageResponse> SmartXClient::DeleteDiskOnStorage(DelDiskOnStorageRequest &req)
-{
-    if (!CheckParams(req)) {
-        ERRLOG("Failed to check param. Ip: %s", req.GetEndpoint().c_str());
-        return nullptr;
-    }
-
-    INFOLOG("Delete disk %s on storage task info : %s", req.GetVolId().c_str(), req.GetEndpoint().c_str());
-    req.url = "/v2/api/storage/storageVolumes/{volId}/delete";
-    RequestInfo requestInfo;
-    requestInfo.m_method = "POST";
-    requestInfo.m_pathParams["volId"] = req.GetVolId();
-    DeleteStorageVolumeReq reqDel;
-    req.SetDelDiskOnStorageRequest(reqDel);
-    if (req.DelDiskOnStorageRequestToJson() != SUCCESS) {
-        ERRLOG("Struct of DelDiskOnStorageRequest to Json body failed!");
-        return nullptr;
-    }
-    std::string errorDes;
-    int64_t errorCode = 0;
-    std::shared_ptr<DeleteDiskOnStorageResponse> response = std::make_shared<DeleteDiskOnStorageResponse>();
-    if (response == nullptr) {
-        ERRLOG("Failed to create response handler.");
-        return nullptr;
-    }
-    if (SendRequest(response, req, requestInfo, errorDes, errorCode) != SUCCESS) {
-        ERRLOG("Failed to send request. errorCode: %lld, errorDes: %s", errorCode, errorDes.c_str());
-        return nullptr;
-    }
-    if (!response->Serial()) {
-        ERRLOG("Serialize response body failed!");
-        return nullptr;
-    }
-    INFOLOG("Delete disk on storage task start success! vol id: %s", req.GetVolId().c_str());
-    return response;
-}*/
-
 std::shared_ptr<GetVMInfoResponse> SmartXClient::GetVMList(SmartXRequest &req)
 {
     if (!CheckParams(req)) {
@@ -2204,423 +1783,6 @@ std::shared_ptr<GetVMNicInfoResponse> SmartXClient::GetVMInterfaceInfo(SmartXReq
     INFOLOG("Get vm(%s) interface info success!", req.GetDomainId().c_str());
     return response;
 }
-
-/*std::shared_ptr<SmartXResponse> SmartXClient::ModifyVMBoots(ModifyBootsRequest &req)
-{
-    if (!CheckParams(req)) {
-        ERRLOG("Failed to check param. Ip: %s", req.GetEndpoint().c_str());
-        return nullptr;
-    }
-
-    INFOLOG("Modify vm(%s) boot order : %s", req.GetDomainId().c_str(), req.GetEndpoint().c_str());
-    req.url = "/v2/api/compute/domains/{domainId}/boot";
-    if (req.UpdateDomainBootRequestToJson() != SUCCESS) {
-        ERRLOG("Struct of UpdateDomainBootRequest to Json body failed!");
-        return nullptr;
-    }
-
-    RequestInfo requestInfo;
-    requestInfo.m_method = "Post";
-    requestInfo.m_pathParams["domainId"] = req.GetDomainId();
-
-    std::string errorDes;
-    int64_t errorCode = 0;
-    std::shared_ptr<SmartXResponse> response = std::make_shared<SmartXResponse>();
-    if (response == nullptr) {
-        ERRLOG("Failed to create response handler.");
-        return nullptr;
-    }
-    if (SendRequest(response, req, requestInfo, errorDes, errorCode) != SUCCESS) {
-        ERRLOG("Failed to send request. errorCode: %lld, errorDes: %s", errorCode, errorDes.c_str());
-        return nullptr;
-    }
-    if (!response->Serial()) {
-        ERRLOG("Serialize response body failed!");
-        return nullptr;
-    }
-    INFOLOG("Send modify vm(%s) boot order req success!", req.GetDomainId().c_str());
-    return response;
-    return nullptr;
-}*/
-
-// 迁移虚拟机磁盘，MigrationRequest.AddMigVol添加迁移信息，SetMigReq设置原hostId
-/*std::shared_ptr<SmartXResponse> SmartXClient::MigrateVols(MigrationRequest &req)
-{
-    if (!CheckParams(req)) {
-        ERRLOG("Failed to check param. Ip: %s", req.GetEndpoint().c_str());
-        return nullptr;
-    }
-
-    INFOLOG("MigrateVols vm(%s).", req.GetDomainId().c_str());
-    req.url = "/v2/api/compute/domains/{domainId}/migrate/to/storage_pools";
-
-    RequestInfo requestInfo;
-    requestInfo.m_method = "Patch";
-    requestInfo.m_pathParams["domainId"] = req.GetDomain();
-
-    std::string errorDes;
-    int64_t errorCode = 0;
-    std::shared_ptr<SmartXResponse> response = std::make_shared<SmartXResponse>();
-    if (response == nullptr) {
-        ERRLOG("Failed to create MigrateVols response handler.");
-        return nullptr;
-    }
-    if (SendRequest(response, req, requestInfo, errorDes, errorCode) != SUCCESS) {
-        ERRLOG("Failed to send MigrateVols request. errorCode: %lld, errorDes: %s", errorCode, errorDes.c_str());
-        return nullptr;
-    }
-    if (!response->Serial()) {
-        ERRLOG("Serialize response body failed!");
-        return nullptr;
-    }
-    INFOLOG("Send MigrateVols vm(%s) req success!", req.GetDomainId().c_str());
-    return response;
-    return nullptr;
-}*/
-
-/*std::shared_ptr<VswitchsResponse> SmartXClient::GetVswitchInfo(SmartXRequest &req, const std::string & hostId)
-{
-    if (!CheckParams(req)) {
-        ERRLOG("Failed to check param. Ip: %s", req.GetEndpoint().c_str());
-        return nullptr;
-    }
-
-    INFOLOG("GetVswitchInfo from: %s", hostId.c_str());
-    req.url = "/v2/api/network/network/host/{hostId}/vswitchs";
-
-    RequestInfo requestInfo;
-    requestInfo.m_method = "GET";
-    requestInfo.m_pathParams["hostId"] = hostId;
-
-    std::string errorDes;
-    int64_t errorCode = 0;
-    std::shared_ptr<VswitchsResponse> response = std::make_shared<VswitchsResponse>();
-    if (response == nullptr) {
-        ERRLOG("Failed to create MigrateVols response handler.");
-        return nullptr;
-    }
-    if (SendRequest(response, req, requestInfo, errorDes, errorCode) != SUCCESS) {
-        ERRLOG("Failed to send MigrateVols request. errorCode: %lld, errorDes: %s", errorCode, errorDes.c_str());
-        return nullptr;
-    }
-    if (!response->Serial()) {
-        ERRLOG("Serialize response body failed!");
-        return nullptr;
-    }
-    INFOLOG("Send GetVswitchInfo(%s) req success!", hostId.c_str());
-    return response;
-}*/
-
-/*std::shared_ptr<DelStoragePoolResponse> SmartXClient::DelStoragePool(DelStoragePoolRequest &req)
-{
-    if (!CheckParams(req)) {
-        ERRLOG("Failed to check param. Ip: %s", req.GetEndpoint().c_str());
-        return nullptr;
-    }
-
-    INFOLOG("Delete storage pool %s task info : %s", req.GetPoolId().c_str(), req.GetEndpoint().c_str());
-    req.url = "/v2/api/storage/storagePools/{storagePoolId}/delete";
-    RequestInfo requestInfo;
-    requestInfo.m_method = "POST";
-    requestInfo.m_pathParams["storagePoolId"] = req.GetPoolId();
-    DeleteStoragePoolReq reqDel;
-    req.SetDelStoragePoolRequest(reqDel);
-    if (req.DelStoragePoolRequestToJson() != SUCCESS) {
-        ERRLOG("Struct of DelDiskOnStorageRequest to Json body failed!");
-        return nullptr;
-    }
-    std::string errorDes;
-    int64_t errorCode = 0;
-    std::shared_ptr<DelStoragePoolResponse> response = std::make_shared<DelStoragePoolResponse>();
-    if (response == nullptr) {
-        ERRLOG("Failed to create response handler.");
-        return nullptr;
-    }
-    if (SendRequest(response, req, requestInfo, errorDes, errorCode) != SUCCESS) {
-        ERRLOG("Failed to send request. errorCode: %lld, errorDes: %s", errorCode, errorDes.c_str());
-        return nullptr;
-    }
-    if (!response->Serial()) {
-        ERRLOG("Serialize response body failed!");
-        return nullptr;
-    }
-    INFOLOG("Delete storage pool(%s) task start success!", req.GetPoolId().c_str());
-    return response;
-    return nullptr;
-}*/
-
-/*std::shared_ptr<StoragePoolExResponse> SmartXClient::GetStoragePool(SmartXRequest &req, const std::string &poolId)
-{
-    if (!CheckParams(req)) {
-        ERRLOG("Failed to check param. Ip: %s", req.GetEndpoint().c_str());
-        return nullptr;
-    }
-    if (poolId.empty()) {
-        ERRLOG("Get smartx interface with empty poolId, info : %s", req.GetEndpoint().c_str());
-        return nullptr;
-    }
-    INFOLOG("Get storage pool %s task info : %s", poolId.c_str(), req.GetEndpoint().c_str());
-    req.url = "/v2/api/storage/storagePools/{storagePoolId}";
-    RequestInfo requestInfo;
-    requestInfo.m_method = "GET";
-    requestInfo.m_pathParams["storagePoolId"] = poolId;
-
-    std::string errorDes;
-    int64_t errorCode = 0;
-    std::shared_ptr<StoragePoolExResponse> response = std::make_shared<StoragePoolExResponse>();
-    if (response == nullptr) {
-        ERRLOG("Failed to create GetStoragePool response handler.");
-        return nullptr;
-    }
-    if (SendRequest(response, req, requestInfo, errorDes, errorCode) != SUCCESS) {
-        ERRLOG("Failed to send storagePool request. errorCode: %lld, errorDes: %s", errorCode, errorDes.c_str());
-        return nullptr;
-    }
-    if (!response->Serial()) {
-        ERRLOG("Serialize GetStoragePool response body failed!");
-        return nullptr;
-    }
-    INFOLOG("Get storage pool(%s) task start success!", poolId.c_str());
-    return response;
-    return nullptr;
-}*/
-
-/*std::shared_ptr<QueryHostListResponse> SmartXClient::QueryHostList(QueryHostListRequest &req)
-{
-    if (!CheckParams(req)) {
-        ERRLOG("Failed to check param. Ip: %s", req.GetEndpoint().c_str());
-        return nullptr;
-    }
- 
-    INFOLOG("Query host info: %s", req.GetEndpoint().c_str());
-    req.url = "/v2/api/compute/hosts";
-    RequestInfo requestInfo;
-    requestInfo.m_method = "GET";
-    requestInfo.m_queryParams["hostIds"] = req.GetHostIdsString();
-
-    std::string errorDes;
-    int64_t errorCode = 0;
-    std::shared_ptr<QueryHostListResponse> response = std::make_shared<QueryHostListResponse>();
-    if (response == nullptr) {
-        ERRLOG("Failed to create response handler.");
-        return nullptr;
-    }
-    if (SendRequest(response, req, requestInfo, errorDes, errorCode) != SUCCESS) {
-        ERRLOG("Failed to send request. errorCode: %lld, errorDes: %s", errorCode, errorDes.c_str());
-        return nullptr;
-    }
-    if (!response->Serial()) {
-        ERRLOG("Serialize response body failed!");
-        return nullptr;
-    }
-    INFOLOG("Query host info success!");
-    return response;
-    return nullptr;
-}*/
-
-/*std::shared_ptr<UpdateVMDiskResponse> SmartXClient::UpdateDomainDiskMetadata(UpdateVMDiskRequest &req)
-{
-    if (!CheckParams(req)) {
-        ERRLOG("Failed to check param. Ip: %s", req.GetEndpoint().c_str());
-        return nullptr;
-    }
-    INFOLOG("Update domain disk metadata: %s", req.GetEndpoint().c_str());
-    req.url = "/v2/api/compute/domains/{domainId}/devices/disk/{busDev}";
-    RequestInfo requestInfo;
-    requestInfo.m_method = "PUT";
-    requestInfo.m_pathParams["domainId"] = req.GetDomainId();
-    requestInfo.m_pathParams["busDev"] = req.GetBusDev();
-    if (req.BuildRequestBodyString() != SUCCESS) {
-        ERRLOG("Build request body failed!");
-        return nullptr;
-    }
-    std::string errorDes;
-    int64_t errorCode = 0;
-    std::shared_ptr<UpdateVMDiskResponse> response = std::make_shared<UpdateVMDiskResponse>();
-    if (response == nullptr) {
-        ERRLOG("Failed to create response handler.");
-        return nullptr;
-    }
-    if (SendRequest(response, req, requestInfo, errorDes, errorCode) != SUCCESS) {
-        ERRLOG("Failed to send request. errorCode: %lld, errorDes: %s", errorCode, errorDes.c_str());
-        return nullptr;
-    }
-    if (!response->Serial()) {
-        ERRLOG("Serialize response body failed!");
-        return nullptr;
-    }
-    INFOLOG("Update domain disk metadata success!");
-    return response;
-    return nullptr;
-}*/
-
-/*std::shared_ptr<SmartXResponse> SmartXClient::HealthVm(HealthRequest &req)
-{
-    if (!CheckParams(req)) {
-        ERRLOG("Failed to check param. Ip: %s", req.GetEndpoint().c_str());
-        return nullptr;
-    }
-    INFOLOG("Health Request ip: %s", req.GetEndpoint().c_str());
-    req.url = "/v2/api/compute/domains/health";
-    RequestInfo requestInfo;
-    requestInfo.m_method = "POST";
-    if (req.BuildRequestBodyString() != SUCCESS) {
-        ERRLOG("Build request body failed!");
-        return nullptr;
-    }
-    std::string errorDes;
-    int64_t errorCode = 0;
-    std::shared_ptr<SmartXResponse> response = std::make_shared<SmartXResponse>();
-    if (response == nullptr) {
-        ERRLOG("Failed to create HealthVm response handler.");
-        return nullptr;
-    }
-    if (SendRequest(response, req, requestInfo, errorDes, errorCode) != SUCCESS) {
-        ERRLOG("Failed to send HealthVm. errorCode: %lld, errorDes: %s", errorCode, errorDes.c_str());
-        return nullptr;
-    }
-    if (!response->Serial()) {
-        ERRLOG("Serialize HealthVm response body failed!");
-        return nullptr;
-    }
-    INFOLOG("Health Vm success!");
-    return response;
-    return nullptr;
-}*/
-
-/*std::shared_ptr<SmartXResponse> SmartXClient::ModifyInterface(InterfaceRequest &req)
-{
-    if (!CheckParams(req)) {
-        ERRLOG("Failed to check param. Ip: %s", req.GetEndpoint().c_str());
-        return nullptr;
-    }
-    INFOLOG("Health Request ip: %s", req.GetEndpoint().c_str());
-    req.url = "/v2/api/compute/domains/{domainId}/devices/interface/{mac}";
-    RequestInfo requestInfo;
-    requestInfo.m_method = "PUT";
-    requestInfo.m_pathParams["domainId"] = req.GetDomain();
-    requestInfo.m_pathParams["mac"] = req.GetMac();
-    std::string errorDes;
-    int64_t errorCode = 0;
-    std::shared_ptr<SmartXResponse> response = std::make_shared<SmartXResponse>();
-    if (response == nullptr) {
-        ERRLOG("Failed to create Modify Interface response handler.");
-        return nullptr;
-    }
-    if (SendRequest(response, req, requestInfo, errorDes, errorCode) != SUCCESS) {
-        ERRLOG("Failed to send Modify Interface. errorCode: %lld, errorDes: %s", errorCode, errorDes.c_str());
-        return nullptr;
-    }
-    if (!response->Serial()) {
-        ERRLOG("Serialize Modify Interface response body failed!");
-        return nullptr;
-    }
-    INFOLOG("Modify Interface success!");
-    return response;
-}*/
-
-/*std::shared_ptr<SmartXResponse> SmartXClient::AddNetworkCard(AddNetworkCardRequest &req)
-{
-    if (!CheckParams(req)) {
-        ERRLOG("Failed to check param. Ip: %s", req.GetEndpoint().c_str());
-        return nullptr;
-    }
-    INFOLOG("Add NetworkCard Request ip: %s", req.GetEndpoint().c_str());
-    req.url = "/v2/api/compute/domains/{domainId}/devices/interface";
-    if (req.AddNetworkCardReqToJsonString() != SUCCESS) {
-        ERRLOG("Build request body failed!");
-        return nullptr;
-    }
-    RequestInfo requestInfo;
-    requestInfo.m_method = "POST";
-    requestInfo.m_pathParams["domainId"] = req.GetDomainId();
-    std::string errorDes;
-    int64_t errorCode = 0;
-    std::shared_ptr<SmartXResponse> response = std::make_shared<SmartXResponse>();
-    if (response == nullptr) {
-        ERRLOG("Failed to create Add NetworkCard response handler.");
-        return nullptr;
-    }
-    if (SendRequest(response, req, requestInfo, errorDes, errorCode) != SUCCESS) {
-        ERRLOG("Failed to send Add NetworkCard. errorCode: %lld, errorDes: %s", errorCode, errorDes.c_str());
-        return nullptr;
-    }
-    if (!response->Serial()) {
-        ERRLOG("Serialize Add NetworkCard response body failed!");
-        return nullptr;
-    }
-    INFOLOG("Add NetworkCard success!");
-    return response;
-    return nullptr;
-}*/
-
-/*std::shared_ptr<GetHostResourceStatResponse> SmartXClient::GetHostResourceStat(SmartXRequest &req,
-    const std::string & hostId)
-{
-    if (!CheckParams(req)) {
-        ERRLOG("Failed to check param. Ip: %s", req.GetEndpoint().c_str());
-        return nullptr;
-    }
-    INFOLOG("Login to SmartX client ip: %s", req.GetEndpoint().c_str());
-    req.url = "/v2/api/compute/stat/resources/host/{hostId}";
-    RequestInfo requestInfo;
-    requestInfo.m_method = "GET";
-    requestInfo.m_pathParams["hostId"] = hostId;
-
-    std::shared_ptr<GetHostResourceStatResponse> response = std::make_shared<GetHostResourceStatResponse>();
-    if (response == nullptr) {
-        ERRLOG("Create AddNfs Response pointer failed.");
-        return nullptr;
-    }
-    std::string errorDes;
-    int64_t errorCode;
-    if (SendRequest(response, req, requestInfo, errorDes, errorCode) != SUCCESS) {
-        ERRLOG("Failed to send request. errorCode: %lld, errorDes: %s", errorCode, errorDes.c_str());
-        response = nullptr;
-        return response;
-    }
-    if (!response->Serial()) {
-        ERRLOG("Serialize response body failed!");
-        response = nullptr;
-        return nullptr;
-    }
-    return response;
-    return nullptr;
-}*/
-
-/*std::shared_ptr<SmartXResponse> SmartXClient::ModifyBaseInfo(SmartXRequest &req,
-    const std::string &newName, const std::string &domainId)
-{
-    if (!CheckParams(req)) {
-        ERRLOG("Failed to check param. Ip: %s", req.GetEndpoint().c_str());
-        return nullptr;
-    }
-    INFOLOG("Login to SmartX client ip: %s", req.GetEndpoint().c_str());
-    req.url = "/v2/api/compute/domains/{domainId}/baseInfo";
-    RequestInfo requestInfo;
-    requestInfo.m_method = "POST";
-    requestInfo.m_pathParams["domainId"] = domainId;
-
-    std::shared_ptr<SmartXResponse> response = std::make_shared<SmartXResponse>();
-    if (response == nullptr) {
-        ERRLOG("Create AddNfs Response pointer failed.");
-        return nullptr;
-    }
-    std::string errorDes;
-    int64_t errorCode;
-    if (SendRequest(response, req, requestInfo, errorDes, errorCode) != SUCCESS) {
-        ERRLOG("Failed to send request. errorCode: %lld, errorDes: %s", errorCode, errorDes.c_str());
-        response = nullptr;
-        return response;
-    }
-    if (!response->Serial()) {
-        ERRLOG("Serialize response body failed!");
-        response = nullptr;
-        return nullptr;
-    }
-    return response;
-    return nullptr;
-}*/
 
 void SmartXClient::SetPageSize(const int32_t &pageSize)
 {
@@ -2766,5 +1928,66 @@ int32_t SmartXClient::IsVolumesExist(SmartXRequest &request)
         return -1;
     }
     return response->GetCount();
+}
+
+std::shared_ptr<AsyncVMTaskResponse> SmartXClient::ModifyInterface(InterfaceRequest &req)
+{
+    if (!CheckParams(req)) {
+        ERRLOG("Failed to check param. Ip: %s", req.GetEndpoint().c_str());
+        return nullptr;
+    }
+    req.url = "/v2/api/update-vm-nic";
+    RequestInfo requestInfo;
+    requestInfo.m_method = "PUT";
+    req.BuildBody();
+    std::string errorDes;
+    int64_t errorCode = 0;
+    std::shared_ptr<AsyncVMTaskResponse> response = std::make_shared<AsyncVMTaskResponse>();
+    if (response == nullptr) {
+        ERRLOG("Failed to create Modify Interface response handler.");
+        return nullptr;
+    }
+    if (SendRequest(response, req, requestInfo, errorDes, errorCode) != SUCCESS) {
+        ERRLOG("Failed to send Modify Interface. errorCode: %lld, errorDes: %s", errorCode, errorDes.c_str());
+        return nullptr;
+    }
+    if (!response->Serial()) {
+        ERRLOG("Serialize Modify Interface response body failed!");
+        return nullptr;
+    }
+    INFOLOG("Modify Interface success!");
+    return response;
+}
+
+std::shared_ptr<GetVlanResponse> SmartXClient::GetVLanInfo(SmartXRequest &req)
+{
+    if (!CheckParams(req)) {
+        ERRLOG("Failed to check param. Ip: %s", req.GetEndpoint().c_str());
+        return nullptr;
+    }
+
+    INFOLOG("Get vlan info: %s", req.GetEndpoint().c_str());
+    req.url = "/v2/api/get-vlans";
+    RequestInfo requestInfo;
+    requestInfo.m_method = "POST";
+    req.BuildBody("{}");
+
+    std::string errorDes;
+    int64_t errorCode = 0;
+    std::shared_ptr<GetVlanResponse> response = std::make_shared<GetVlanResponse>();
+    if (response == nullptr) {
+        ERRLOG("Failed to create response handler.");
+        return nullptr;
+    }
+    if (SendRequest(response, req, requestInfo, errorDes, errorCode) != SUCCESS) {
+        ERRLOG("Failed to send request. errorCode: %lld, errorDes: %s", errorCode, errorDes.c_str());
+        return nullptr;
+    }
+    if (!response->Serial()) {
+        ERRLOG("Serialize response body failed!");
+        return nullptr;
+    }
+    INFOLOG("Get vlan info success!");
+    return response;
 }
 }

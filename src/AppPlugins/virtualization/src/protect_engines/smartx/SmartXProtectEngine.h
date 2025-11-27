@@ -181,9 +181,9 @@ protected:
     //bool CheckCpuLimit(const uint32_t &coresNum);
     //void SetConfigInfo(AddDomainRequest &domainInfo);
     int32_t HealthDomain(const std::string &domainId);
-    int32_t ProcessBridgeInterface(const std::string &vmId, const VMInfo &vmInfo);
-    int32_t ShutDownBridgeInterface(const std::string &vmId);
-    bool DoShutDownBridgeInterface(const std::string &vmId, const BridgeInterfaces &brigde);
+    int32_t ProcessBridgeInterface(const VMInfo &vmInfo);
+    int32_t ShutDownBridgeInterface(const VMInfo &vmInfo);
+    bool DoShutDownBridgeInterface(const VMInfo &vmInfo);
     bool ListDev(std::vector<std::string> &devList);
     bool CheckDetachDevList(const std::vector<std::string> &beforeDevList);
     bool GetNewAttachDev(const std::vector<std::string> &beforeDevList);
@@ -255,7 +255,7 @@ protected:
 
     // machine
     bool GetVMInfoById(const std::string &domainId, SmartXVMInfoList &sxVmInfo);
-    void SetSmartXVMInfo2VMInfo(const SmartXVMInfoList &sxVmInfo, VMInfo &vmInfo);
+    void SetSmartXVMNicInfo2VMInfo(const SmartXVMInfoList &sxVmInfo, VMInfo &vmInfo);
     bool SetVolListInfo2VMInfo(const SmartXVMInfoList &sxVmInfo, VMInfo &vmInfo);
     bool DoGetMachineMetadata(const std::string &vmId);
     bool CheckVMStatus();
@@ -277,8 +277,6 @@ protected:
     int32_t GetTargetDomainId(std::string &domainId);
     int32_t FormatCreateMachineParam(VMInfo &vmInfo, CreateNewVMRequestItem &domainInfo);
     int32_t GetNewVMMachineName(std::string &vmName);
-    //int32_t FormatDomainDiskDev(VMInfo &vmInfo, AddDomainRequest &domainInfo);
-    //int32_t FormatDomainInterface(AddDomainRequest &domainInfo);
     int32_t GenVolPairLocationNew(
         VMInfo &vmObj, const VolInfo &copyVol, const std::string &dstVolId, VolMatchPairInfo &volPairs);
     int32_t GenVolPairLocationOriginal(
