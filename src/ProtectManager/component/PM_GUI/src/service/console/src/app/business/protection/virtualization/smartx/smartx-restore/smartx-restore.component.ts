@@ -1,15 +1,15 @@
 /*
-* This file is a part of the open-eBackup project.
-* This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
-* If a copy of the MPL was not distributed with this file, You can obtain one at
-* http://mozilla.org/MPL/2.0/.
-*
-* Copyright (c) [2024] Huawei Technologies Co.,Ltd.
-*
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
-* EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
-* MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
-*/
+ * This file is a part of the open-eBackup project.
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * http://mozilla.org/MPL/2.0/.
+ *
+ * Copyright (c) [2024] Huawei Technologies Co.,Ltd.
+ *
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+ * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ */
 import {
   Component,
   OnDestroy,
@@ -201,6 +201,7 @@ export class SmartxRestoreComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    console.log(this.rowCopy, 'this.rowCopy');
     this.isNutanix =
       this.rowCopy?.resource_type === DataMap.Resource_Type.nutanix.value;
     if (this.isNutanix) {
@@ -269,9 +270,7 @@ export class SmartxRestoreComponent implements OnInit, OnDestroy {
               item.subType === DataMap.Resource_Type.SmartXHost.value
                 ? null
                 : [],
-            disabled: this.isDiskRestore
-              ? item.subType !== DataMap.Resource_Type.SmartXVm.value
-              : item.subType !== DataMap.Resource_Type.SmartXHost.value,
+            disabled: this.isDisabled(item),
             isLeaf: this.isDiskRestore
               ? item.subType === DataMap.Resource_Type.SmartXVm.value
               : item.subType === DataMap.Resource_Type.SmartXHost.value,
@@ -454,9 +453,7 @@ export class SmartxRestoreComponent implements OnInit, OnDestroy {
           },
           {
             key: 'port',
-            name: this.isNutanix
-              ? this.i18n.get('protection_nutanix_target name_label')
-              : this.i18n.get('protection_port_group_name_label'),
+            name: this.i18n.get('protection_virtual_network_label'),
             cellRender: this.portGroupTpl
           },
           {
@@ -743,7 +740,9 @@ export class SmartxRestoreComponent implements OnInit, OnDestroy {
       return;
     }
     const properties = JSON.parse(this.rowCopy?.properties);
+    console.log(properties, 'properties');
     const networks = properties?.interfaceList;
+    console.log(networks, 'networks');
     this.networkTableData = {
       data: networks || [],
       total: size(networks) || 0
@@ -771,12 +770,7 @@ export class SmartxRestoreComponent implements OnInit, OnDestroy {
       return;
     }
     this.appUtilsService
-      .getResourcesDetails(
-        targetServer,
-        this.isNutanix
-          ? ResourceDetailType.nutanixNetwork
-          : ResourceDetailType.portGroup
-      )
+      .getResourcesDetails(targetServer, ResourceDetailType.portGroup)
       .subscribe(recordsTemp => {
         this.targetPortGroupOptions = map(recordsTemp, item => {
           return assign(item, {
@@ -1025,10 +1019,7 @@ export class SmartxRestoreComponent implements OnInit, OnDestroy {
       return;
     }
     this.appUtilsService
-      .getResourcesDetails(
-        targetServer,
-        DataMap.Resource_Type.SmartXDisk.value
-      )
+      .getResourcesDetails(targetServer, DataMap.Resource_Type.SmartXDisk.value)
       .subscribe(recordsTemp => {
         this.batchRecoveryDiskTable(recordsTemp);
         this.disableOkBtn();
@@ -1115,9 +1106,7 @@ export class SmartxRestoreComponent implements OnInit, OnDestroy {
         each(resource, item => {
           assign(item, {
             label: item.name,
-            disabled: this.isDiskRestore
-              ? item.subType !== DataMap.Resource_Type.SmartXVm.value
-              : item.subType !== DataMap.Resource_Type.SmartXHost.value,
+            disabled: this.isDisabled(item),
             contentToggleIcon: this.getResourceIcon(item),
             children:
               (this.isDiskRestore &&
@@ -1144,7 +1133,17 @@ export class SmartxRestoreComponent implements OnInit, OnDestroy {
       }
     );
   }
-
+  isDisabled(item) {
+    return this.isDiskRestore
+      ? item.subType !== DataMap.Resource_Type.SmartXVm.value
+      : !includes(
+          [
+            DataMap.Resource_Type.SmartXHost.value,
+            DataMap.Resource_Type.SmartXCluster.value,
+          ],
+          item.subType
+        );
+  }
   disableOkBtn() {
     if (this.isDiskRestore) {
       this.valid$.next(
@@ -1632,6 +1631,7 @@ export class SmartxRestoreComponent implements OnInit, OnDestroy {
       const targetPortGroup = find(this.targetPortGroupOptions, {
         uuid: item.recoveryPortGroup
       });
+      console.log(targetPortGroup, 'targetPortGroup');
       const details = JSON.parse(targetPortGroup.extendInfo?.details || '{}');
       assign(details, { id: item.recoveryPortGroup });
       return {
@@ -1639,16 +1639,6 @@ export class SmartxRestoreComponent implements OnInit, OnDestroy {
         portGroup: details
       };
     });
-
-    if (this.isNutanix) {
-      detailInfo = map(this.networkTableData?.data, item => {
-        return {
-          originNicId: item?.uuid,
-          targetNetworkId: item.recoveryPortGroup,
-          targetIp: item?.targetIp
-        };
-      });
-    }
 
     if (!this.isDiskRestore) {
       assign(params.extendInfo, {
@@ -1688,6 +1678,7 @@ export class SmartxRestoreComponent implements OnInit, OnDestroy {
   restore(): Observable<void> {
     return new Observable<void>((observer: Observer<void>) => {
       const params = this.getParams();
+      console.log(params, 'params');
       if (
         this.formGroup.value.restoreTo === RestoreV2LocationType.ORIGIN &&
         !this.checkOriginalDatastore()
