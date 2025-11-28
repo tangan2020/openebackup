@@ -719,6 +719,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
                     RouterUrl.ProtectionVirtualizationVmware,
                     RouterUrl.ProtectionVirtualizationCnware,
                     RouterUrl.ProtectionVirtualizationSmartX,
+                    RouterUrl.ProtectionVirtualizationHCI,
                     RouterUrl.ProtectionVirtualizationFusionCompute,
                     RouterUrl.ProtectionVirtualizationHyperV,
                     RouterUrl.ProtectionVirtualizationFusionOne,
@@ -904,6 +905,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
                     RouterUrl.ExploreCopyDataVMware,
                     RouterUrl.ExploreCopyDataCNware,
                     RouterUrl.ExploreCopyDataSmartx,
+                    RouterUrl.ExploreCopyDataHCI,
                     RouterUrl.ExploreCopyDataHyperv,
                     RouterUrl.ExploreCopyDataFusionCompute,
                     RouterUrl.ExploreCopyDataFusionOne,
@@ -992,6 +994,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
                     RouterUrl.ExploreLiveMountApplicationTdsql,
                     RouterUrl.ExploreLiveMountApplicationVmware,
                     RouterUrl.ExploreLiveMountApplicationCnware,
+                    RouterUrl.ExploreLiveMountApplicationHCI,
                     RouterUrl.ExploreLiveMountApplicationFileSystem,
                     RouterUrl.ExploreLiveMountApplicationNasshare
                   ]
@@ -1734,6 +1737,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
                   })
                 );
                 if (
+                  localCluster &&
                   !includes(
                     localCluster.clusterName,
                     `(${this.i18n.get('common_local_label')})`

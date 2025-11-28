@@ -47,7 +47,7 @@ export class SelectDiskComponent implements OnInit {
   disksInfo = [];
   unitconst = CAPACITY_UNIT;
   sizeOptions = CommonConsts.PAGE_SIZE_OPTIONS;
-
+  lvCompareWith = 'uuid';
   columns = [
     {
       key: 'showName',
@@ -74,6 +74,12 @@ export class SelectDiskComponent implements OnInit {
   ) {}
 
   ngOnInit() {
+    this.lvCompareWith = includes(
+      [DataMap.Resource_Type.HCIVm.value],
+      this.resourceSubType
+    )
+      ? 'name'
+      : 'uuid';
     this.initDiskInfo();
     this.getResourceDetail();
   }
@@ -87,7 +93,8 @@ export class SelectDiskComponent implements OnInit {
         'SATA',
         'USB'
       ],
-      [DataMap.Resource_Type.SmartXVm.value]: ['VIRTIO', 'IDE', 'SCSI']
+      [DataMap.Resource_Type.SmartXVm.value]: ['VIRTIO', 'IDE', 'SCSI'],
+      [DataMap.Resource_Type.HCIVm.value]: ['VIRTIO', 'IDE']
     };
     each(config[this.resourceSubType], type => {
       this.disksInfo.push({
@@ -131,7 +138,8 @@ export class SelectDiskComponent implements OnInit {
       [DataMap.Resource_Type.cNwareVm.value]:
         DataMap.Resource_Type.cNwareDisk.value,
       [DataMap.Resource_Type.SmartXVm.value]:
-        DataMap.Resource_Type.SmartXDisk.value
+        DataMap.Resource_Type.SmartXDisk.value,
+      [DataMap.Resource_Type.HCIVm.value]: DataMap.Resource_Type.HCIDisk.value
     };
     const params = {
       agentId: agentsId,
@@ -199,7 +207,16 @@ export class SelectDiskComponent implements OnInit {
     const disks = [];
     each(this.disksInfo, item => {
       each(item?.selection, v => {
-        disks.push(pick(v, ['uuid', 'name']));
+        const disk = pick(v, ['uuid', 'name']);
+        disks.push({
+          ...disk,
+          uuid: includes(
+            [DataMap.Resource_Type.HCIVm.value],
+            this.resourceSubType
+          )
+            ? disk.name
+            : disk.uuid
+        });
       });
     });
     return disks;

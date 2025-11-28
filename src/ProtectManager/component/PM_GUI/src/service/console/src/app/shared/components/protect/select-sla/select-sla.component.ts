@@ -479,7 +479,6 @@ export class SelectSlaComponent implements OnInit {
         this.selectionRow(createSla);
       }
     };
-
     this.slaApiService
       .pageQueryUsingGET(params)
       .pipe(
@@ -560,6 +559,7 @@ export class SelectSlaComponent implements OnInit {
               ApplicationType.HyperV,
               ApplicationType.CNware,
               ApplicationType.SmartX,
+              ApplicationType.HCI,
               ApplicationType.Nutanix
             ],
             item.application
@@ -716,6 +716,17 @@ export class SelectSlaComponent implements OnInit {
       )
     ) {
       this.applications = [ApplicationType.Common, ApplicationType.CNware];
+    } else if (
+      includes(
+        [
+          DataMap.Resource_Type.HCIHostPool.value,
+          DataMap.Resource_Type.HCIHost.value,
+          DataMap.Resource_Type.HCIVm.value
+        ],
+        this.subResourceType
+      )
+    ) {
+      this.applications = [ApplicationType.Common, ApplicationType.HCI];
     } else if (
       includes(
         [

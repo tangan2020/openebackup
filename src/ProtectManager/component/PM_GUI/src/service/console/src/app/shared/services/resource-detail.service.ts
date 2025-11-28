@@ -95,6 +95,9 @@ import { CopyDataComponent as CnwareCopyDataComponent } from 'app/business/prote
 import { CopyDataComponent as SmartxCopyDataComponent } from 'app/business/protection/virtualization/smartx/copy-data/copy-data.component';
 import { SummaryComponent as CnwareSummaryComponent } from 'app/business/protection/virtualization/cnware/summary/summary.component';
 import { SummaryComponent as SmartxSummaryComponent } from 'app/business/protection/virtualization/smartx/summary/summary.component';
+import { CopyDataComponent as HCICopyDataComponent } from 'app/business/protection/virtualization/hci/copy-data/copy-data.component';
+import { SummaryComponent as CnwareSummaryComponent } from 'app/business/protection/virtualization/cnware/summary/summary.component';
+import { SummaryComponent as HCISummaryComponent } from 'app/business/protection/virtualization/hci/summary/summary.component';
 import { SummaryComponent as NutanixSummaryComponent } from 'app/business/protection/virtualization/nutanix/summary/summary.component';
 import { FusionComputeCopyDataComponent } from 'app/business/protection/virtualization/fusion-compute/fusion-list/copy-data/fusion-compute-copy-data.component';
 import { FusionClusterSummaryComponent } from 'app/business/protection/virtualization/fusion-compute/fusion-list/fusion-cluster-summary/fusion-cluster-summary.component';
@@ -1776,6 +1779,22 @@ const DETAIL_CONFIG = {
         title: 'common_copy_data_label',
         activeId: 'copydata',
         component: CnwareCopyDataComponent
+      },
+      ...JOBS_CONFIG
+    ]
+  },
+  [DataMap.Resource_Type.HCIVm.value]: {
+    lvWidth: MODAL_COMMON.xLargeModal,
+    tabs: [
+      {
+        title: 'common_summary_label',
+        activeId: 'summary',
+        component: HCISummaryComponent
+      },
+      {
+        title: 'common_copy_data_label',
+        activeId: 'copydata',
+        component: HCICopyDataComponent
       },
       ...JOBS_CONFIG
     ]

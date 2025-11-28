@@ -12,6 +12,9 @@
   -->
 
 <lv-form [lvLabelColon]="false" [formGroup]="formGroup" class="formGroup">
+  <lv-alert lvType="warning" lvClosable="false" *ngIf="includes([ResourceType.HCI], resourceType)">
+    {{ 'protection_hci_register_info_label' | i18n }}
+  </lv-alert>
   <lv-form-item>
     <lv-form-label lvRequired>{{ 'common_name_label' | i18n }}</lv-form-label>
     <lv-form-control [lvErrorTip]="nameErrorTip">
@@ -26,7 +29,6 @@
             ResourceType.CNWARE,
             ResourceType.SmartX,
             ResourceType.NUTANIX,
-            ResourceType.HCI
           ],
           resourceType
         )
@@ -37,12 +39,6 @@
     </lv-form-label>
     <lv-form-control [lvErrorTip]="ipErrorTip">
       <input lv-input type="text" formControlName="ip" />
-    </lv-form-control>
-  </lv-form-item>
-  <lv-form-item *ngIf="includes([ResourceType.HCI], resourceType)">
-    <lv-form-label>{{ 'common_extend_str_label' | i18n }}</lv-form-label>
-    <lv-form-control [lvErrorTip]="nameErrorTip">
-      <input lv-input type="text" formControlName="extendStr" />
     </lv-form-control>
   </lv-form-item>
   <lv-form-item>
@@ -56,39 +52,51 @@
       />
     </lv-form-control>
   </lv-form-item>
-  <lv-form-item>
-    <lv-form-label lvRequired>{{
-      'common_username_label' | i18n
-    }}</lv-form-label>
-    <lv-form-control [lvErrorTip]="userNameErrorTip">
-      <input
-        lv-input
-        type="text"
-        formControlName="userName"
-        autocomplete="new-password"
-      />
-    </lv-form-control>
-  </lv-form-item>
-  <lv-form-item>
-    <lv-form-label lvRequired>{{
-      'common_password_label' | i18n
-    }}</lv-form-label>
-    <lv-form-control [lvErrorTip]="passwordErrorTip">
-      <aui-inupt-with-eye
-        formControlName="password"
-        [lvPasteAllowed]="false"
-      ></aui-inupt-with-eye>
-    </lv-form-control>
-  </lv-form-item>
+  <ng-container *ngIf="!includes([ResourceType.HCI], resourceType)">
+    <lv-form-item>
+      <lv-form-label lvRequired>{{
+        'common_username_label' | i18n
+      }}</lv-form-label>
+      <lv-form-control [lvErrorTip]="userNameErrorTip">
+        <input
+          lv-input
+          type="text"
+          formControlName="userName"
+          autocomplete="new-password"
+        />
+      </lv-form-control>
+    </lv-form-item>
+    <lv-form-item>
+      <lv-form-label lvRequired>{{
+        'common_password_label' | i18n
+      }}</lv-form-label>
+      <lv-form-control [lvErrorTip]="passwordErrorTip">
+        <aui-inupt-with-eye
+          formControlName="password"
+          [lvPasteAllowed]="false"
+        ></aui-inupt-with-eye>
+      </lv-form-control>
+    </lv-form-item>
+  </ng-container>
+  <ng-container *ngIf="includes([ResourceType.HCI], resourceType)">
+    <lv-form-item>
+      <lv-form-label lvRequired>ak</lv-form-label>
+      <lv-form-control [lvErrorTip]="userNameErrorTip">
+        <input lv-input type="text" formControlName="ak" />
+      </lv-form-control>
+    </lv-form-item>
+
+    <lv-form-item>
+      <lv-form-label lvRequired>sk</lv-form-label>
+      <lv-form-control [lvErrorTip]="userNameErrorTip">
+        <aui-inupt-with-eye [lvPasteAllowed]="false" formControlName="sk" />
+      </lv-form-control>
+    </lv-form-item>
+  </ng-container>
   <lv-form-item
     *ngIf="
       includes(
-        [
-          ResourceType.CNWARE,
-          ResourceType.SmartX,
-          ResourceType.NUTANIX,
-          ResourceType.HCI
-        ],
+        [ResourceType.CNWARE, ResourceType.NUTANIX, ResourceType.HCI, ResourceType.SmartX],
         resourceType
       )
     "
@@ -124,7 +132,8 @@
       </lv-group>
     </lv-form-control>
   </lv-form-item>
-  <lv-form-item>
+
+  <lv-form-item *ngIf="!includes([ResourceType.HCI], resourceType)">
     <lv-form-label>
       {{ 'common_verify_cert_label' | i18n }}
     </lv-form-label>
@@ -205,7 +214,7 @@
   <ng-container
     *ngIf="
       includes(
-        [ResourceType.CNWARE, ResourceType.SmartX, ResourceType.HCI],
+        [ResourceType.CNWARE, ResourceType.SmartX],
         resourceType
       )
     "

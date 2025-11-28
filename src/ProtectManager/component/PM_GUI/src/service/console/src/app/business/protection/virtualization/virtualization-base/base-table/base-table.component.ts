@@ -86,6 +86,7 @@ import {
 import { combineLatest, Observable } from 'rxjs';
 import { SummaryComponent } from '../../cnware/summary/summary.component';
 import { SummaryComponent as smartxSummaryComponent } from '../../smartx/summary/summary.component';
+import { SummaryComponent as HCISummaryComponent } from '../../hci/summary/summary.component';
 import { SummaryComponent as nutanixSummaryComponent } from '../../nutanix/summary/summary.component';
 import { CreateGroupComponent } from '../../virtualization-group/create-group/create-group.component';
 import { GetLabelOptionsService } from '../../../../../shared/services/get-labels.service';
@@ -112,8 +113,8 @@ export class BaseTableComponent implements OnInit, OnChanges, AfterViewInit {
   currentDetailUuid: string;
   name: string;
   groupTipLabel = this.i18n.get('protection_vm_group_tip_label');
-
   groupCommon = GROUP_COMMON;
+  encryptedTpl = this.i18n.get('protection_hci_encrypted_vm_tip_label');
 
   @ViewChild('dataTable', { static: false }) dataTable: ProTableComponent;
   @ViewChild('slaComplianceExtraTpl', { static: true })
@@ -132,7 +133,8 @@ export class BaseTableComponent implements OnInit, OnChanges, AfterViewInit {
   cnwareTagTpl: TemplateRef<any>;
   @ViewChild('userHelpTpl', { static: true })
   userHelpTpl: TemplateRef<any>;
-
+  @ViewChild('HCINameTpl', { static: true })
+  HCINameTpl: TemplateRef<any>;
   constructor(
     private i18n: I18NService,
     private slaService: SlaService,
@@ -246,6 +248,7 @@ export class BaseTableComponent implements OnInit, OnChanges, AfterViewInit {
         break;
       case DataMap.Resource_Type.cNwareVm.value:
       case DataMap.Resource_Type.SmartXVm.value:
+      case DataMap.Resource_Type.HCIVm.value:
       case DataMap.Resource_Type.nutanixVm.value:
       case DataMap.Resource_Type.APSCloudServer.value:
       case DataMap.Resource_Type.hyperVVm.value:
@@ -272,6 +275,8 @@ export class BaseTableComponent implements OnInit, OnChanges, AfterViewInit {
       case DataMap.Resource_Type.cNwareCluster.value:
       case DataMap.Resource_Type.SmartXHost.value:
       case DataMap.Resource_Type.SmartXCluster.value:
+      case DataMap.Resource_Type.HCIHostPool.value:
+      case DataMap.Resource_Type.HCIHost.value:
       case DataMap.Resource_Type.nutanixHost.value:
       case DataMap.Resource_Type.nutanixCluster.value:
       case DataMap.Resource_Type.hyperVHost.value:
@@ -356,6 +361,7 @@ export class BaseTableComponent implements OnInit, OnChanges, AfterViewInit {
     switch (this.subType) {
       case DataMap.Resource_Type.cNwareCluster.value:
       case DataMap.Resource_Type.SmartXCluster.value:
+      case DataMap.Resource_Type.HCIHostPool.value:
       case DataMap.Resource_Type.nutanixCluster.value:
         return [
           cols.uuid,
@@ -368,6 +374,7 @@ export class BaseTableComponent implements OnInit, OnChanges, AfterViewInit {
         ];
       case DataMap.Resource_Type.cNwareHost.value:
       case DataMap.Resource_Type.SmartXHost.value:
+      case DataMap.Resource_Type.HCIHost.value:
       case DataMap.Resource_Type.nutanixHost.value:
         return [
           cols.uuid,
@@ -381,6 +388,7 @@ export class BaseTableComponent implements OnInit, OnChanges, AfterViewInit {
         ];
       case DataMap.Resource_Type.cNwareVm.value:
       case DataMap.Resource_Type.SmartXVm.value:
+      case DataMap.Resource_Type.HCIVm.value:
         return [
           cols.uuid,
           cols.name,
@@ -512,6 +520,8 @@ export class BaseTableComponent implements OnInit, OnChanges, AfterViewInit {
     switch (this.subType) {
       case DataMap.Resource_Type.cNwareVm.value:
       case DataMap.Resource_Type.cNwareHost.value:
+      case DataMap.Resource_Type.HCIVm.value:
+      case DataMap.Resource_Type.HCIHost.value:
         return {
           cellRender: {
             type: 'status',
@@ -618,6 +628,7 @@ export class BaseTableComponent implements OnInit, OnChanges, AfterViewInit {
     // 虚拟机（云服务器）组： 组内有资源数量（resourceCount）才能进行保护、修改保护
     const tdAlign = includes(
       [
+        DataMap.Resource_Type.HCIVm.value,
         DataMap.Resource_Type.cNwareVm.value,
         DataMap.Resource_Type.SmartXVm.value,
         DataMap.Resource_Type.nutanixVm.value,
@@ -1005,6 +1016,8 @@ export class BaseTableComponent implements OnInit, OnChanges, AfterViewInit {
         },
         cellRender: this.isSummary
           ? null
+          : includes([DataMap.Resource_Type.HCIVm.value], this.subType)
+          ? this.HCINameTpl
           : {
               type: 'text',
               config: {
@@ -1053,11 +1066,18 @@ export class BaseTableComponent implements OnInit, OnChanges, AfterViewInit {
         cellRender: this.cnwareTagTpl
       },
       mark: {
-        key: 'remark',
-        name:
-          this.subType === DataMap.Resource_Type.cNwareVm.value
-            ? this.i18n.get('common_remarks_label')
-            : this.i18n.get('common_mark_label'),
+        key: includes([DataMap.Resource_Type.HCIVm.value], this.subType)
+          ? 'description'
+          : 'remark',
+        name: includes(
+          [
+            DataMap.Resource_Type.cNwareVm.value,
+            DataMap.Resource_Type.HCIVm.value
+          ],
+          this.subType
+        )
+          ? this.i18n.get('common_remarks_label')
+          : this.i18n.get('common_mark_label'),
         filter: {
           type: 'search',
           filterMode: 'contains'
@@ -1288,7 +1308,9 @@ export class BaseTableComponent implements OnInit, OnChanges, AfterViewInit {
           DataMap.Resource_Type.SmartXHost.value,
           DataMap.Resource_Type.SmartXHostPool.value,
           DataMap.Resource_Type.nutanixCluster.value,
-          DataMap.Resource_Type.nutanixHost.value
+          DataMap.Resource_Type.nutanixHost.value,
+          DataMap.Resource_Type.HCIHostPool.value,
+          DataMap.Resource_Type.HCIHost.value
         ],
         this.treeSelection?.subType
       ) &&
@@ -1361,7 +1383,9 @@ export class BaseTableComponent implements OnInit, OnChanges, AfterViewInit {
       case DataMap.Resource_Type.SmartXCluster.value:
       case DataMap.Resource_Type.SmartXHost.value:
       case DataMap.Resource_Type.nutanixCluster.value:
-      case DataMap.Resource_Type.nutanixHost.value: {
+      case DataMap.Resource_Type.nutanixHost.value:
+      case DataMap.Resource_Type.HCIHostPool.value:
+      case DataMap.Resource_Type.HCIHost.value: {
         assign(item, JSON.parse(item.extendInfo?.details));
         break;
       }
@@ -1371,6 +1395,17 @@ export class BaseTableComponent implements OnInit, OnChanges, AfterViewInit {
         const tags = isJson(item.extendInfo?.tags)
           ? JSON.parse(item.extendInfo?.tags)
           : [];
+        const { allTags, showTagList, tagNumList } = this.getCnwareTag(tags);
+        assign(item, {
+          allTags,
+          showTagList,
+          tagNumList
+        });
+        break;
+      }
+      case DataMap.Resource_Type.HCIVm.value: {
+        assign(item, JSON.parse(item.extendInfo?.details));
+        const tags = item.tags.map(v => v.name);
         const { allTags, showTagList, tagNumList } = this.getCnwareTag(tags);
         assign(item, {
           allTags,
@@ -1582,12 +1617,21 @@ export class BaseTableComponent implements OnInit, OnChanges, AfterViewInit {
           DataMap.Resource_Type.cNwareCluster.value,
           DataMap.Resource_Type.SmartXHost.value,
           DataMap.Resource_Type.SmartXCluster.value,
+          DataMap.Resource_Type.HCIHostPool.value,
+          DataMap.Resource_Type.HCIHost.value,
           DataMap.Resource_Type.nutanixHost.value,
           DataMap.Resource_Type.nutanixCluster.value
         ],
         this.subType
       )
     ) {
+      const isHCI = includes(
+        [
+          DataMap.Resource_Type.HCIHostPool.value,
+          DataMap.Resource_Type.HCIHost.value
+        ],
+        this.subType
+      );
       this.drawModalService.openDetailModal({
         ...MODAL_COMMON.drawerOptions,
         lvModalKey: 'cnware-detail-modal',
@@ -1603,6 +1647,8 @@ export class BaseTableComponent implements OnInit, OnChanges, AfterViewInit {
           ? nutanixSummaryComponent
           : isSmartX
           ? smartxSummaryComponent
+          : isHCI
+          ? HCISummaryComponent
           : SummaryComponent,
         lvComponentParams: {
           item: {
@@ -1781,5 +1827,9 @@ export class BaseTableComponent implements OnInit, OnChanges, AfterViewInit {
         }
       }
     });
+  }
+
+  getIsEncrypted(item) {
+    return JSON.parse(item?.extendInfo?.details || '{}')?.encrypted;
   }
 }

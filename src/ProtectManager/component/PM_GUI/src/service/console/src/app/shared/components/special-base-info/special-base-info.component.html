@@ -25,40 +25,15 @@
       <tr>
         <td>
           <div style="width: 48px;height: 48px;">
-            <i
-              lv-icon="aui-icon-summary-host"
-              *ngIf="
-                i === 0 &&
-                [
-                  resourceType.FusionComputeCNA.value,
-                  resourceType.cNwareHost.value,
-                  resourceType.SmartXHost.value,
-                  resourceType.nutanixHost.value,
-                  resourceType.hyperVHost.value
-                ].includes(sourceType)
-              "
-            ></i>
-            <i
-              lv-icon="aui-sla-fc-cluster"
-              *ngIf="
-                i === 0 &&
-                [
-                  resourceType.FusionComputeCluster.value,
-                  resourceType.cNwareCluster.value,
-                  resourceType.SmartXCluster.value,
-                  resourceType.nutanixCluster.value
-                ].includes(sourceType)
-              "
-            ></i>
-            <i
-              lv-icon="aui-icon-hcs-project"
-              *ngIf="
-                i === 0 &&
-                (resourceType.Project.value === sourceType ||
-                  resourceType.stackProject.value === sourceType ||
-                  resourceType.ApsaraStack.value === sourceType)
-              "
-            ></i>
+            <i lv-icon="aui-icon-summary-host" *ngIf="
+                i === 0 && [resourceType.FusionComputeCNA.value, resourceType.cNwareHost.value, resourceType.HCIHost.value,resourceType.SmartXHost.value,resourceType.nutanixHost.value, resourceType.hyperVHost.value].includes(sourceType)
+              "></i>
+            <i lv-icon="aui-sla-fc-cluster" *ngIf="
+                i === 0 && [resourceType.FusionComputeCluster.value, resourceType.cNwareCluster.value, resourceType.HCIHostPool.value,resourceType.SmartXCluster.value, resourceType.nutanixCluster.value].includes(sourceType)
+              "></i>
+            <i lv-icon="aui-icon-hcs-project" *ngIf="
+                i === 0 && (resourceType.Project.value === sourceType || resourceType.stackProject.value === sourceType || resourceType.ApsaraStack.value === sourceType)
+              "></i>
             <i lv-icon="aui-icon-summary-sla" *ngIf="i === 1"></i>
           </div>
         </td>
@@ -94,13 +69,8 @@
                     type="Database_Resource_LinkStatus"
                   ></aui-status>
                 </ng-container>
-                <ng-container
-                  *ngIf="[resourceType.cNwareHost.value].includes(sourceType)"
-                >
-                  <aui-status
-                    [value]="item.content"
-                    type="cnwareLinkStatus"
-                  ></aui-status>
+                <ng-container *ngIf="[resourceType.cNwareHost.value,resourceType.HCIHost.value, resourceType.SmartXHost.value].includes(sourceType)">
+                  <aui-status [value]="item.content" type="cnwareLinkStatus"></aui-status>
                 </ng-container>
                 <ng-container
                   *ngIf="[resourceType.SmartXHost.value].includes(sourceType)"

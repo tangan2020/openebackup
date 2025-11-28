@@ -98,6 +98,7 @@ export class SlaInfoComponent implements OnInit {
     DataMap.Resource_Type.MongodbSingleInstance.value,
     ApplicationType.Vmware,
     ApplicationType.CNware,
+    ApplicationType.HCI,
     ApplicationType.FusionCompute,
     ApplicationType.FusionOne,
     ApplicationType.KubernetesDatasetCommon,
@@ -180,6 +181,7 @@ export class SlaInfoComponent implements OnInit {
           ApplicationType.HyperV,
           ApplicationType.CNware,
           ApplicationType.SmartX,
+          ApplicationType.HCI,
           ApplicationType.Nutanix
         ],
         this.sla.application

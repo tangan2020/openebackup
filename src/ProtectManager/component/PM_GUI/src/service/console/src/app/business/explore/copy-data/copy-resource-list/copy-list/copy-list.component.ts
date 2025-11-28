@@ -126,7 +126,7 @@ export class FilterPipe implements PipeTransform {
     );
   }
 }
-
+// 数据利用-虚拟化-副本
 @Component({
   selector: 'aui-copy-list',
   templateUrl: './copy-list.component.html',
@@ -273,6 +273,7 @@ export class CopyListComponent implements OnInit, OnDestroy, AfterViewInit {
           DataMap.Resource_Type.openStackCloudServer.value,
           DataMap.Resource_Type.APSCloudServer.value,
           DataMap.Resource_Type.cNwareVm.value,
+          DataMap.Resource_Type.HCIVm.value,
           DataMap.Resource_Type.hyperVVm.value,
           DataMap.Resource_Type.nutanixVm.value
         ])
@@ -997,6 +998,7 @@ export class CopyListComponent implements OnInit, OnDestroy, AfterViewInit {
               DataMap.Resource_Type.FusionComputeVM.value,
               DataMap.Resource_Type.fusionOne.value,
               DataMap.Resource_Type.cNwareVm.value,
+              DataMap.Resource_Type.HCIVm.value,
               DataMap.Resource_Type.APSCloudServer.value,
               DataMap.Resource_Type.nutanixVm.value
             ],
@@ -1022,6 +1024,7 @@ export class CopyListComponent implements OnInit, OnDestroy, AfterViewInit {
               DataMap.Resource_Type.ObjectSet.value,
               DataMap.Resource_Type.APSCloudServer.value,
               DataMap.Resource_Type.cNwareVm.value,
+              DataMap.Resource_Type.HCIVm.value,
               DataMap.Resource_Type.hyperVVm.value,
               DataMap.Resource_Type.nutanixVm.value,
               DataMap.Resource_Type.tdsqlInstance.value,
@@ -1932,6 +1935,32 @@ export class CopyListComponent implements OnInit, OnDestroy, AfterViewInit {
     const properties = isString(data.properties)
       ? JSON.parse(data.properties)
       : data.properties;
+
+    // Bios 不在disks 里面 ，即时恢复，即时挂载，恢复 置灰
+    const isBiosInDisks = () => {
+      if (
+        !includes([DataMap.Resource_Type.HCIVm.value], data.resource_sub_type)
+      ) {
+        return false;
+      }
+      const bios =
+        properties?.extendInfo?.vm_conf?.hardware_option?.bios?.boot_disk;
+      if (!bios) {
+        return false;
+      }
+      const disks =
+        properties?.extendInfo?.vm_conf?.hardware_option?.disks || [];
+      return !disks.some(item => item.device_id === bios);
+    };
+
+    const isEncrypted =
+      includes([DataMap.Resource_Type.HCIVm.value], data.resource_sub_type) &&
+      get(
+        JSON.parse(data.properties),
+        'extendInfo.vm_conf.advanced_option.encrypted',
+        true
+      ) === true;
+
     const menus = [
       {
         id: 'restore',
@@ -1957,6 +1986,7 @@ export class CopyListComponent implements OnInit, OnDestroy, AfterViewInit {
                 DataMap.Resource_Type.HCSCloudHost.value,
                 DataMap.Resource_Type.openStackCloudServer.value,
                 DataMap.Resource_Type.cNwareVm.value,
+                DataMap.Resource_Type.HCIVm.value,
                 DataMap.Resource_Type.APSCloudServer.value,
                 DataMap.Resource_Type.nutanixVm.value
               ],
@@ -2012,7 +2042,10 @@ export class CopyListComponent implements OnInit, OnDestroy, AfterViewInit {
             properties,
             resourceProperties
           ) &&
-            disableOracleRestoreOriginalLocation(data, resourceProperties)),
+            disableOracleRestoreOriginalLocation(data, resourceProperties)) ||
+          isEncrypted ||
+          isBiosInDisks(),
+        // 加密的副本数据，恢复置灰。
         hidden:
           this.resourceType === ResourceType.HOST ||
           data.resource_sub_type === DataMap.Resource_Type.ImportCopy.value ||
@@ -2239,6 +2272,7 @@ export class CopyListComponent implements OnInit, OnDestroy, AfterViewInit {
                 DataMap.Resource_Type.openStackCloudServer.value,
                 DataMap.Resource_Type.APSCloudServer.value,
                 DataMap.Resource_Type.cNwareVm.value,
+                DataMap.Resource_Type.HCIVm.value,
                 DataMap.Resource_Type.hyperVHost.value,
                 DataMap.Resource_Type.hyperVVm.value
               ],
@@ -2259,6 +2293,7 @@ export class CopyListComponent implements OnInit, OnDestroy, AfterViewInit {
             DataMap.Resource_Type.kubernetesNamespaceCommon.value,
             DataMap.Resource_Type.kubernetesDatasetCommon.value,
             DataMap.Resource_Type.cNwareVm.value,
+            DataMap.Resource_Type.HCIVm.value,
             DataMap.Resource_Type.APSCloudServer.value,
             DataMap.Resource_Type.hyperVVm.value,
             DataMap.Resource_Type.hyperVHost.value
@@ -2322,6 +2357,7 @@ export class CopyListComponent implements OnInit, OnDestroy, AfterViewInit {
               DataMap.Resource_Type.fusionOne.value,
               DataMap.Resource_Type.KubernetesStatefulset.value,
               DataMap.Resource_Type.cNwareVm.value,
+              // DataMap.Resource_Type.HCIVm.value,
               DataMap.Resource_Type.APSCloudServer.value,
               DataMap.Resource_Type.hyperVVm.value,
               DataMap.Resource_Type.nutanixVm.value
@@ -2562,6 +2598,8 @@ export class CopyListComponent implements OnInit, OnDestroy, AfterViewInit {
               DataMap.Resource_Type.ObjectSet.value,
               DataMap.Resource_Type.APSCloudServer.value,
               DataMap.Resource_Type.cNwareVm.value,
+              // 索引未开源，涉及到DEE
+              // DataMap.Resource_Type.HCIVm.value,
               DataMap.Resource_Type.hyperVVm.value,
               DataMap.Resource_Type.ndmp.value,
               DataMap.Resource_Type.virtualMachine.value,
@@ -2627,7 +2665,8 @@ export class CopyListComponent implements OnInit, OnDestroy, AfterViewInit {
               DataMap.Resource_Type.FusionCompute.value,
               DataMap.Resource_Type.fusionOne.value,
               DataMap.Resource_Type.hyperVVm.value,
-              DataMap.Resource_Type.cNwareVm.value
+              DataMap.Resource_Type.cNwareVm.value,
+              DataMap.Resource_Type.HCIVm.value
             ],
             data.resource_sub_type
           ) &&
@@ -2753,7 +2792,10 @@ export class CopyListComponent implements OnInit, OnDestroy, AfterViewInit {
           !(
             data.status === DataMap.copydata_validStatus.normal.value ||
             (includes(
-              [DataMap.Resource_Type.cNwareVm.value],
+              [
+                DataMap.Resource_Type.cNwareVm.value
+                // DataMap.Resource_Type.HCIVm.value
+              ],
               data.resource_sub_type
             ) &&
               data.status === DataMap.copydata_validStatus.invalid.value)
@@ -2765,7 +2807,9 @@ export class CopyListComponent implements OnInit, OnDestroy, AfterViewInit {
             data,
             properties,
             resourceProperties?.sub_type
-          ),
+          ) ||
+          isEncrypted ||
+          isBiosInDisks(),
         hidden:
           includes(
             [
@@ -2828,7 +2872,10 @@ export class CopyListComponent implements OnInit, OnDestroy, AfterViewInit {
           this.appUtilsService.isDistributed ||
           ((data.features ? features[2] !== '1' : false) &&
             !includes(
-              [DataMap.Resource_Type.cNwareVm.value],
+              [
+                DataMap.Resource_Type.cNwareVm.value
+                // DataMap.Resource_Type.HCIVm.value
+              ],
               data.resource_sub_type
             )) ||
           (includes(
@@ -2891,7 +2938,10 @@ export class CopyListComponent implements OnInit, OnDestroy, AfterViewInit {
           this.restoreService.restore({
             childResType: data.resource_sub_type,
             isMessageBox: includes(
-              [DataMap.Resource_Type.cNwareVm.value],
+              [
+                DataMap.Resource_Type.cNwareVm.value
+                // DataMap.Resource_Type.HCIVm.value
+              ],
               data.resource_sub_type
             ),
             copyData: data,
@@ -2940,7 +2990,9 @@ export class CopyListComponent implements OnInit, OnDestroy, AfterViewInit {
             data,
             properties,
             resourceProperties?.sub_type
-          ),
+          ) ||
+          isEncrypted ||
+          isBiosInDisks(),
         hidden:
           includes(
             [
@@ -3003,7 +3055,8 @@ export class CopyListComponent implements OnInit, OnDestroy, AfterViewInit {
                 DataMap.Resource_Type.fileset.value,
                 DataMap.Resource_Type.volume.value,
                 DataMap.Resource_Type.tdsqlInstance.value,
-                DataMap.Resource_Type.cNwareVm.value
+                DataMap.Resource_Type.cNwareVm.value,
+                DataMap.Resource_Type.HCIVm.value
               ],
               data.resource_sub_type
             )) ||
@@ -3237,7 +3290,8 @@ export class CopyListComponent implements OnInit, OnDestroy, AfterViewInit {
             data.generated_by ===
               DataMap.CopyData_generatedType.download.value) ||
           data.generated_by ===
-            DataMap.CopyData_generatedType.tapeArchival.value,
+            DataMap.CopyData_generatedType.tapeArchival.value ||
+          [DataMap.Resource_Type.HCIVm.value].includes(data.resource_sub_type),
         onClick: () => {
           this.modifyRetentionPolicy(data);
         }
@@ -3490,6 +3544,7 @@ export class CopyListComponent implements OnInit, OnDestroy, AfterViewInit {
               DataMap.Resource_Type.ObjectSet.value,
               DataMap.Resource_Type.APSCloudServer.value,
               DataMap.Resource_Type.cNwareVm.value,
+              // DataMap.Resource_Type.HCIVm.value,
               DataMap.Resource_Type.hyperVVm.value,
               DataMap.Resource_Type.ndmp.value,
               DataMap.Resource_Type.virtualMachine.value,
@@ -3534,6 +3589,7 @@ export class CopyListComponent implements OnInit, OnDestroy, AfterViewInit {
                 DataMap.Resource_Type.openStackCloudServer.value,
                 DataMap.Resource_Type.APSCloudServer.value,
                 DataMap.Resource_Type.cNwareVm.value,
+                DataMap.Resource_Type.HCIVm.value,
                 DataMap.Resource_Type.hyperVVm.value,
                 DataMap.Resource_Type.virtualMachine.value,
                 DataMap.Resource_Type.ndmp.value,

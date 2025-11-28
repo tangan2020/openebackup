@@ -221,6 +221,7 @@
               resourceType.fusionComputeVirtualMachine.value,
               resourceType.cNwareVm.value,
               resourceType.SmartXVm.value,
+              resourceType.HCIVm.value,
               resourceType.nutanixVm.value,
               resourceType.hyperVVm.value
             ].includes(sourceType)
@@ -403,33 +404,30 @@
                 ></aui-status>
               </ng-container>
 
-              <ng-container
-                *ngIf="
-                  [
-                    resourceType.tdsqlDistributedInstance.value,
-                    resourceType.tdsqlInstance.value,
-                    resourceType.generalDatabase.value,
-                    resourceType.MySQLInstance.value,
-                    resourceType.MySQLClusterInstance.value,
-                    resourceType.MongoDB.value,
-                    resourceType.informixInstance.value,
-                    resourceType.informixClusterInstance.value,
-                    resourceType.gbaseInstance.value,
-                    resourceType.gbaseClusterInstance.value,
-                    resourceType.OceanBaseCluster.value,
-                    resourceType.ActiveDirectory.value,
-                    resourceType.ExchangeSingle.value,
-                    resourceType.ExchangeGroup.value,
-                    resourceType.saphanaDatabase.value,
-                    resourceType.saponoracleDatabase.value,
-                    resourceType.oraclePDB.value
-                  ].includes(sourceType)
-                "
-              >
-                <aui-status
-                  [value]="item.content"
-                  type="resource_LinkStatus_Special"
-                ></aui-status>
+              <ng-container *ngIf="
+                [
+                  resourceType.tdsqlDistributedInstance.value,
+                  resourceType.tdsqlInstance.value,
+                  resourceType.generalDatabase.value,
+                  resourceType.MySQLInstance.value,
+                  resourceType.MySQLClusterInstance.value,
+                  resourceType.MongoDB.value,
+                  resourceType.informixInstance.value,
+                  resourceType.informixClusterInstance.value,
+                  resourceType.gbaseInstance.value,
+                  resourceType.gbaseClusterInstance.value,
+                  resourceType.OceanBaseCluster.value,
+                  resourceType.ActiveDirectory.value,
+                  resourceType.ExchangeSingle.value,
+                  resourceType.ExchangeGroup.value,
+                  resourceType.saphanaDatabase.value,
+                  resourceType.saponoracleDatabase.value,
+                  resourceType.oraclePDB.value
+                ].includes(sourceType)">
+                <aui-status [value]="item.content" type="resource_LinkStatus_Special"></aui-status>
+              </ng-container>
+              <ng-container *ngIf="[resourceType.cNwareVm.value, resourceType.HCIVm.value].includes(sourceType)">
+                <aui-status [value]="item.content" type="cnwareLinkStatus"></aui-status>
               </ng-container>
               <ng-container
                 *ngIf="
@@ -549,6 +547,7 @@
                     resourceType.tidbTable.value,
                     resourceType.commonShare.value,
                     resourceType.cNwareVm.value,
+                    resourceType.HCIVm.value,
                     resourceType.SmartXVm.value,
                     resourceType.nutanixVm.value,
                     resourceType.ApsaraStack.value,

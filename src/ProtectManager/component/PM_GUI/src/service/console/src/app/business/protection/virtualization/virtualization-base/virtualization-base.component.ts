@@ -151,6 +151,60 @@ export class VirtualizationBaseComponent implements OnInit, OnDestroy {
 
   getAllTabs() {
     switch (this.type) {
+      case ResourceType.HCI:
+        this.tabs = [
+          {
+            id: 'cluster',
+            subType: DataMap.Resource_Type.HCIHostPool.value,
+            label: this.i18n.get('common_resource_pool_label'),
+            hidden: false,
+            hiddenFn: (node: any) => {
+              return includes(
+                [
+                  DataMap.Resource_Type.HCIHost.value,
+                  DataMap.Resource_Type.HCIHostPool.value
+                ],
+                node.subType
+              );
+            },
+            resourceTotal: 0
+          },
+          {
+            id: 'host',
+            subType: DataMap.Resource_Type.HCIHost.value,
+            label: this.i18n.get('common_host_label'),
+            hidden: false,
+            hiddenFn: (node: any) => {
+              return includes(
+                [DataMap.Resource_Type.HCIHost.value],
+                node.subType
+              );
+            },
+            resourceTotal: 0
+          },
+          {
+            id: 'vm',
+            subType: DataMap.Resource_Type.HCIVm.value,
+            label: this.i18n.get('common_virtual_machine_label'),
+            hidden: false,
+            hiddenFn: (node: any) => {
+              return false;
+            },
+            resourceTotal: 0
+          },
+          {
+            id: 'group',
+            subType: DataMap.Resource_Type.vmGroup.value,
+            subUnitType: DataMap.Resource_Type.HCIVm.value,
+            label: this.i18n.get('protection_vm_groups_label'),
+            hidden: false,
+            hiddenFn: (node: any) => {
+              return !includes([DataMap.Resource_Type.HCI.value], node.subType);
+            },
+            resourceTotal: 0
+          }
+        ];
+        break;
       case ResourceType.SmartX:
         this.tabs = [
           {
@@ -490,7 +544,6 @@ export class VirtualizationBaseComponent implements OnInit, OnDestroy {
   }
 
   register(item?) {
-    console.log(item, 'item');
     this.drawModalService.create(
       assign(
         {},
@@ -820,6 +873,7 @@ export class VirtualizationBaseComponent implements OnInit, OnDestroy {
           : 'aui-icon-vCenter-offine';
       case DataMap.Resource_Type.cNwareHostPool.value:
       case DataMap.Resource_Type.SmartXHostPool.value:
+      case DataMap.Resource_Type.HCIHostPool.value:
         return 'aui-icon-host-pool';
       case DataMap.Resource_Type.cNwareHostPool:
         return 'aui-icon-dataCenter';
@@ -829,6 +883,7 @@ export class VirtualizationBaseComponent implements OnInit, OnDestroy {
         return 'aui-icon-cluster';
       case DataMap.Resource_Type.cNwareHost.value:
       case DataMap.Resource_Type.SmartXHost.value:
+      case DataMap.Resource_Type.HCIHost.value:
       case DataMap.Resource_Type.nutanixHost.value:
         return 'aui-icon-host';
       case DataMap.Resource_Type.APSRegion.value:
@@ -861,6 +916,7 @@ export class VirtualizationBaseComponent implements OnInit, OnDestroy {
     return includes(
       [
         DataMap.Resource_Type.SmartXHost.value,
+        DataMap.Resource_Type.HCIHost.value,
         DataMap.Resource_Type.cNwareHost.value,
         DataMap.Resource_Type.nutanixHost.value,
         DataMap.Resource_Type.APSZone.value,

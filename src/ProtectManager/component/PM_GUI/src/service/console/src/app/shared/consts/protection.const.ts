@@ -368,6 +368,7 @@ export const allAppType = {
     ApplicationType.Vmware,
     ApplicationType.CNware,
     ApplicationType.SmartX,
+    ApplicationType.HCI,
     ApplicationType.Nutanix,
     ApplicationType.FusionCompute,
     ApplicationType.FusionOne,
@@ -497,6 +498,10 @@ export const VM_ICONS = [
   {
     id: ApplicationType.SmartX,
     label: 'common_smartx_label'
+  },
+  {
+    id: ApplicationType.HCI,
+    label: 'common_hci_label'
   },
   {
     id: ApplicationType.Nutanix,

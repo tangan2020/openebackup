@@ -12,13 +12,19 @@
 */
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { CnwareRestoreComponent } from './cnware-restore.component';
+import { LiveMountOptionsComponent } from './live-mount-options.component';
 import { BaseModule } from 'app/shared';
+import { LiveMountAdvancedPerformanceModule } from 'app/shared/components/live-mount-advanced-performance/live-mount-advanced-performance.module';
 import { ProTableModule } from 'app/shared/components/pro-table';
-import { AlertModule } from '@iux/live';
 
 @NgModule({
-  declarations: [CnwareRestoreComponent],
-  imports: [CommonModule, BaseModule, ProTableModule, AlertModule]
+  declarations: [LiveMountOptionsComponent],
+  imports: [
+    CommonModule,
+    BaseModule,
+    LiveMountAdvancedPerformanceModule,
+    ProTableModule
+  ],
+  exports: [LiveMountOptionsComponent]
 })
-export class CnwareRestoreModule {}
+export class LiveMountOptionsModule {}

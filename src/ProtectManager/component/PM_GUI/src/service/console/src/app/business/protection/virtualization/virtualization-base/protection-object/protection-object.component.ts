@@ -121,12 +121,13 @@ export class ProtectionObjectComponent implements OnInit, AfterViewInit {
       return JSON.parse(disk_info);
     }
     if (isArray(disk_info)) {
-      // CNWare传的是JSON串
+      // CNWare HCI 传的是JSON串
       if (
         includes(
           [
             DataMap.Resource_Type.cNwareVm.value,
-            DataMap.Resource_Type.SmartX.value
+            DataMap.Resource_Type.SmartXVm.value,
+            DataMap.Resource_Type.HCIVm.value
           ],
           this.resourceSubType
         )
@@ -214,7 +215,9 @@ export class ProtectionObjectComponent implements OnInit, AfterViewInit {
         DataMap.Resource_Type.nutanixCluster.value,
         DataMap.Resource_Type.nutanixVm.value,
         DataMap.Resource_Type.SmartXCluster.value,
-        DataMap.Resource_Type.SmartXHost.value
+        DataMap.Resource_Type.SmartXHost.value,
+        DataMap.Resource_Type.HCIHostPool.value,
+        DataMap.Resource_Type.HCIHost.value
       ],
       this.resourceSubType
     );

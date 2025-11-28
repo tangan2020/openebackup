@@ -730,6 +730,7 @@ export class BaseInfoComponent implements OnInit, OnDestroy {
       }
       case DataMap.Resource_Type.cNwareVm.value:
       case DataMap.Resource_Type.SmartXVm.value:
+      case DataMap.Resource_Type.HCIVm.value:
       case DataMap.Resource_Type.nutanixVm.value: {
         this.formItems[0][0].content = this.source.name;
         this.formItems[0][1].content = this.source?.path;

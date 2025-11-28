@@ -93,6 +93,7 @@ export class SpecialBaseInfoComponent implements OnInit, OnDestroy {
       case DataMap.Resource_Type.ApsaraStack.value:
       case DataMap.Resource_Type.cNwareCluster.value:
       case DataMap.Resource_Type.SmartXCluster.value:
+      case DataMap.Resource_Type.HCIHostPool.value:
       case DataMap.Resource_Type.nutanixCluster.value:
       case DataMap.Resource_Type.FusionComputeCluster.value:
       case DataMap.Resource_Type.FusionComputeCNA.value:
@@ -109,6 +110,7 @@ export class SpecialBaseInfoComponent implements OnInit, OnDestroy {
       }
       case DataMap.Resource_Type.cNwareHost.value:
       case DataMap.Resource_Type.SmartXHost.value:
+      case DataMap.Resource_Type.HCIHost.value:
       case DataMap.Resource_Type.nutanixHost.value:
         this.formItems[0][0].content = this.source.name;
         this.formItems[0][1].content =

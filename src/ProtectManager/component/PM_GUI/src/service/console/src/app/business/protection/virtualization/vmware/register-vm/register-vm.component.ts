@@ -109,6 +109,7 @@ export class RegisterVmComponent implements OnInit {
   originNameList = [];
   originIpList = [];
   defaultNutanixPort = '9440';
+  defaultHCIPort = '4430';
   nameErrorTip = {
     ...this.baseUtilService.nameErrorTip,
     invalidName: this.i18n.get('common_valid_name_label'),
@@ -146,7 +147,6 @@ export class RegisterVmComponent implements OnInit {
     ),
     [ResourceType.HCI]: this.i18n.get('protection_register_hci_cert_tips_label'),
     [ResourceType.SmartX]: this.i18n.get('protection_register_smartx_cert_tips_label'),
-
   };
 
   @ViewChild('storageTypeTpl', { static: true }) storageTypeTpl: TemplateRef<
@@ -286,6 +286,18 @@ export class RegisterVmComponent implements OnInit {
       if (includes([ResourceType.NUTANIX], this.resourceType)) {
         defaultPort = this.defaultNutanixPort;
       }
+      if (includes([ResourceType.HCI], this.resourceType)) {
+        defaultPort = this.defaultHCIPort;
+      }
+    }
+
+    let defaultCert = true;
+    if (includes([ResourceType.HCI], this.resourceType)) {
+      defaultCert = false;
+    } else {
+      if (this.isModify) {
+        defaultCert = !isEmpty(this.treeSelection[0].cert_name);
+      }
     }
 
     this.formGroup = this.fb.group({
@@ -322,23 +334,18 @@ export class RegisterVmComponent implements OnInit {
       userName: new FormControl(
         this.isModify ? this.treeSelection[0].userName : '',
         {
-          validators: [
-            this.baseUtilService.VALID.required(),
-            this.baseUtilService.VALID.maxLength(64)
-          ],
+          validators: [],
           updateOn: 'change'
         }
       ),
       password: new FormControl('', {
         validators: [
-          this.baseUtilService.VALID.required(),
-          this.baseUtilService.VALID.maxLength(64)
         ],
         updateOn: 'change'
       }),
-      cert: new FormControl(
-        this.isModify ? !isEmpty(this.treeSelection[0].cert_name) : true
-      ),
+      ak: new FormControl(''),
+      sk: new FormControl(''),
+      cert: new FormControl(defaultCert),
       tls_compatible: new FormControl(false),
       rescan_interval_in_sec: new FormControl(1, {
         validators: [
@@ -357,6 +364,30 @@ export class RegisterVmComponent implements OnInit {
       ),
       children: new FormControl([])
     });
+
+    // HCI需要填ak，sk，不需要填userName，password
+    if (includes([ResourceType.HCI], this.resourceType)) {
+      this.formGroup
+        .get('ak')
+        .setValidators([this.baseUtilService.VALID.required()]);
+
+      this.formGroup
+        .get('sk')
+        .setValidators([this.baseUtilService.VALID.required()]);
+    } else {
+      this.formGroup
+        .get('userName')
+        .setValidators([
+          this.baseUtilService.VALID.required(),
+          this.baseUtilService.VALID.maxLength(64)
+        ]);
+      this.formGroup
+        .get('password')
+        .setValidators([
+          this.baseUtilService.VALID.required(),
+          this.baseUtilService.VALID.maxLength(64)
+        ]);
+    }
 
     if (
       includes(
@@ -955,6 +986,7 @@ export class RegisterVmComponent implements OnInit {
         this.formGroup.value.agents
       );
     }
+    const { ak, sk } = this.formGroup.value;
     return {
       name: this.formGroup.value.name,
       type: this.resourceType,
@@ -966,6 +998,8 @@ export class RegisterVmComponent implements OnInit {
         authKey: this.formGroup.value.userName,
         authPwd: this.formGroup.value.password,
         extendInfo: {
+          ak: ak ?? '',
+          sk: sk ?? '',
           enableCert: this.formGroup.value.cert ? '1' : '0',
           certification: !isEmpty(this.selectFcSiteFile)
             ? this.selectFcSiteFile

@@ -121,6 +121,8 @@ import { CnwareRestoreComponent } from 'app/business/protection/virtualization/c
 import { CnwareRestoreModule } from 'app/business/protection/virtualization/cnware/cnware-restore/cnware-restore.module';
 import { SmartxRestoreComponent } from 'app/business/protection/virtualization/smartx/smartx-restore/smartx-restore.component';
 import { SmartxRestoreModule } from 'app/business/protection/virtualization/smartx/smartx-restore/smartx-restore.module';
+import { HCIRestoreComponent } from 'app/business/protection/virtualization/hci/hci-restore/hci-restore.component';
+import { HCIRestoreModule } from 'app/business/protection/virtualization/hci/hci-restore/hci-restore.module';
 import { FusionComputeDiskRestoreComponent } from 'app/business/protection/virtualization/fusion-compute/fusion-list/copy-data/fusion-compute-disk-restore/fusion-compute-disk-restore.component';
 import { FusionComputeDiskRestoreModule } from 'app/business/protection/virtualization/fusion-compute/fusion-list/copy-data/fusion-compute-disk-restore/fusion-compute-disk-restore.module';
 import { FusionComputeFileRestoreComponent } from 'app/business/protection/virtualization/fusion-compute/fusion-list/copy-data/fusion-compute-file-restore/fusion-compute-file-restore.component';
@@ -504,6 +506,26 @@ export class RestoreService {
             this.i18n.language === 'en-us'
               ? MODAL_COMMON.largeWidth + 105
               : MODAL_COMMON.largeWidth + 75
+        });
+        break;
+      case DataMap.Resource_Type.HCIVm.value:
+        assign(modalExtParams, {
+          lvContent: HCIRestoreComponent,
+          lvWidth:
+            option.copyData.diskRestore
+              ? MODAL_COMMON.largeWidth + 300
+              : MODAL_COMMON.largeWidth + 100,
+          lvHeader: option.copyData.diskRestore
+            ? this.i18n.get('common_disk_restore_label')
+            : option.restoreType === RestoreType.InstanceRestore
+            ? this.i18n.get('common_live_restore_job_label')
+            : this.i18n.get('common_restore_label')
+        });
+        assign(option, {
+          restoreType:
+            option.restoreType === RestoreType.InstanceRestore
+              ? RestoreV2Type.InstanceRestore
+              : RestoreV2Type.CommonRestore
         });
         break;
       case DataMap.Resource_Type.cNwareVm.value:
@@ -1173,6 +1195,7 @@ export class RestoreService {
                 break;
               case DataMap.Resource_Type.cNwareVm.value:
               case DataMap.Resource_Type.SmartXVm.value:
+              case DataMap.Resource_Type.HCIVm.value:
               case DataMap.Resource_Type.nutanixVm.value:
               case DataMap.Resource_Type.lightCloudGaussdbInstance.value:
                 content.valid$?.subscribe(res => {
@@ -1684,6 +1707,7 @@ export class RestoreService {
         DataMap.Resource_Type.cNwareVm.value,
         DataMap.Resource_Type.SmartXVm.value,
         DataMap.Resource_Type.hyperVVm.value,
+        DataMap.Resource_Type.HCIVm.value,
         DataMap.Resource_Type.nutanixVm.value
       ],
       option.childResType
@@ -1926,6 +1950,7 @@ export class RestoreService {
     VmRestoreModule,
     CnwareRestoreModule,
     SmartxRestoreModule,
+    HCIRestoreModule,
     FileRestoreModule,
     DiskRestoreModule,
     OracleRestoreModule,
