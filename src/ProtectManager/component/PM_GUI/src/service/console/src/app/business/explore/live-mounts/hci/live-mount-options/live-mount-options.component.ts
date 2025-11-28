@@ -57,7 +57,10 @@ import {
   omit,
   pick,
   size,
-  trim
+  trim,
+  reduce,
+  filter,
+  defer
 } from 'lodash';
 import { Subject } from 'rxjs';
 
@@ -233,14 +236,11 @@ export class LiveMountOptionsComponent implements OnInit {
       params => this.protectedResourceApiService.ListResources(params),
       resource => {
         each(resource, item => {
-          console.log(item.subType, 'item.subType');
           event.children.push(
             assign(item, {
               label: item.name,
               disabled: !includes(
-                [
-                  DataMap.Resource_Type.HCIHost.value,
-                ],
+                [DataMap.Resource_Type.HCIHost.value],
                 item.subType
               ),
               contentToggleIcon: this.getResourceIcon(item),
@@ -292,22 +292,58 @@ export class LiveMountOptionsComponent implements OnInit {
       this.clearTargetPortGroup();
       if (res === MountTargetLocation.Original) {
         this.formGroup.get('computerLocation').clearValidators();
+        const details = JSON.parse(
+          this.selectResource?.extendInfo?.details || '{}'
+        );
         this.getPortGroupOptions({
           uuid: this.selectResource.parent_uuid,
-          root_uuid: this.selectResource.root_uuid
+          root_uuid: this.selectResource.root_uuid,
+          azId: details?.azId
         });
       } else {
+        const selectedComputerLocation = first(
+          this.formGroup.value.computerLocation
+        );
         this.formGroup
           .get('computerLocation')
           .setValidators([this.baseUtilService.VALID.required()]);
-        this.getPortGroupOptions(first(this.formGroup.value.computerLocation));
+        if (!isEmpty(selectedComputerLocation)) {
+          this.getPortGroupOptions(
+            assign(selectedComputerLocation, {
+              azId:
+                typeof selectedComputerLocation === 'object'
+                  ? (selectedComputerLocation as any).parentUuid
+                  : undefined
+            })
+          );
+        }
       }
       this.formGroup.get('computerLocation').updateValueAndValidity();
     });
 
     this.formGroup.get('computerLocation').valueChanges.subscribe(res => {
-      this.clearTargetPortGroup();
-      this.getPortGroupOptions(first(res));
+      if (isEmpty(res)) {
+        return;
+      }
+      defer(() => {
+        if (
+          this.formGroup.value.target_location === MountTargetLocation.Original
+        ) {
+          return;
+        }
+        this.clearTargetPortGroup();
+        const selectedComputerLocation = first(res);
+        if (!isEmpty(selectedComputerLocation)) {
+          this.getPortGroupOptions(
+            assign(selectedComputerLocation, {
+              azId:
+                typeof selectedComputerLocation === 'object'
+                  ? (selectedComputerLocation as any).parentUuid
+                  : undefined
+            })
+          );
+        }
+      });
     });
 
     // this.listenTargetCPU();
@@ -461,11 +497,14 @@ export class LiveMountOptionsComponent implements OnInit {
     return null;
   }
   getDefaultPortGroup(item): string | any[] {
-    console.log(this.selectResource, 'this.selectResource');
-    // hci原位置恢复，默认选中原vlan
+    // hci原位置恢复，默认选中/回显原vlan
     if (this.formGroup.value.target_location === MountTargetLocation.Original) {
       const data = this.findNode(this.targetPortGroupOptions, node => {
-        return node?.id && node.id === item?.port_id;
+        // port_id : bvs 虚拟交换机 或 device_id : dvs 交换机 匹配
+        return (
+          (node?.id && node?.id === item?.port_id) ||
+          (node?.key && node?.key === item?.device_id)
+        );
       });
       return data ? [data] : [];
     }
@@ -474,7 +513,6 @@ export class LiveMountOptionsComponent implements OnInit {
 
   setPortGroupOptions() {
     if (!isEmpty(this.networkTableData?.data)) {
-      console.log(this.networkTableData?.data, 'this.networkTableData?.data');
       each(this.networkTableData?.data, item => {
         item.recoveryPortGroup = this.getDefaultPortGroup(item);
         item.targetIp = '';
@@ -499,7 +537,10 @@ export class LiveMountOptionsComponent implements OnInit {
     if (!recoveryPortItem) {
       return '';
     }
-    return `${recoveryPortItem?.parent?.parent?.label}/${recoveryPortItem?.parent?.label}/${recoveryPortItem?.label}`;
+    const firstParent = recoveryPortItem?.parent?.parent?.label;
+    return `${firstParent ? firstParent + '/' : ''}${
+      recoveryPortItem?.parent?.label
+    }/${recoveryPortItem?.label}`;
   }
   getPortGroupOptions(targetServer) {
     if (isEmpty(targetServer)) {
@@ -508,31 +549,79 @@ export class LiveMountOptionsComponent implements OnInit {
     this.appUtilsService
       .getResourcesDetails(targetServer, ResourceDetailType.portGroup)
       .subscribe(recordsTemp => {
-        const dvswitch = map(recordsTemp, item => {
-          const details = JSON.parse(item.extendInfo?.details || '{}');
-          return assign(item, {
-            label: item.name,
-            isLeaf: false,
-            disabled: true,
-            expanded: true,
-            children: details.vlanGroup?.map(vlan => ({
-              ...vlan,
-              label: vlan.name,
-              isLeaf: true,
-              key: vlan.id
-            }))
-          });
+        // 返回的是scp下所有的端口组，需要根据hostPool进行过滤
+        recordsTemp = filter(recordsTemp, item => {
+          return item.parentUuid === targetServer.azId;
         });
-        if (dvswitch?.length) {
-          this.targetPortGroupOptions = [
-            {
-              label: this.i18n.get('protection_hci_v_switch_label'),
-              isLeaf: false,
-              disabled: true,
-              expanded: true,
-              children: dvswitch
+        const children = reduce(
+          recordsTemp,
+          (acc, item) => {
+            const details = JSON.parse(item?.extendInfo?.details || '{}');
+            // 交换机
+            if (details.dvswitchId) {
+              acc.dvswitch.push(
+                assign(item, {
+                  label: details.dvswitchName,
+                  isLeaf: true,
+                  key: details.dvswitchId,
+                  switchType: 'dvswitch'
+                })
+              );
+              // 虚拟交换机
+            } else {
+              acc.bvswitch.push(
+                assign(item, {
+                  label: item?.name,
+                  isLeaf: false,
+                  disabled: true,
+                  expanded: true,
+                  switchType: 'bvswitch',
+                  children: details.vlanGroup?.map(vlan => ({
+                    ...vlan,
+                    label: vlan.name,
+                    isLeaf: true,
+                    key: vlan.id
+                  }))
+                })
+              );
             }
-          ];
+            return acc;
+          },
+          {
+            // 虚拟交换机
+            bvswitch: [],
+            // 交换机
+            dvswitch: []
+          }
+        );
+        if (children.bvswitch?.length || children.dvswitch?.length) {
+          // 虚拟交换机
+          if (children.bvswitch?.length) {
+            this.targetPortGroupOptions = [
+              ...(children.bvswitch?.length
+                ? [
+                    {
+                      label: this.i18n.get('protection_hci_bvs_switch_label'),
+                      isLeaf: false,
+                      disabled: true,
+                      expanded: true,
+                      children: children.bvswitch
+                    }
+                  ]
+                : []),
+              ...(children.dvswitch?.length
+                ? [
+                    {
+                      label: this.i18n.get('protection_hci_dvs_switch_label'),
+                      isLeaf: false,
+                      disabled: true,
+                      expanded: true,
+                      children: children.dvswitch
+                    }
+                  ]
+                : [])
+            ];
+          }
         } else {
           this.targetPortGroupOptions = [];
         }
@@ -559,7 +648,6 @@ export class LiveMountOptionsComponent implements OnInit {
 
   initData() {
     this.selectCopy = this.componentData.selectionCopy;
-    console.log(this.selectCopy, 'this.selectCopy');
     try {
       this.selectResource = JSON.parse(
         this.componentData?.selectionResource?.resource_properties
@@ -590,9 +678,13 @@ export class LiveMountOptionsComponent implements OnInit {
           .setValue(MountTargetLocation.Others);
       });
     } else {
+      const details = JSON.parse(
+        this.selectResource?.extendInfo?.details || '{}'
+      );
       this.getPortGroupOptions({
         uuid: this.selectResource?.parent_uuid,
-        root_uuid: this.selectResource?.root_uuid
+        root_uuid: this.selectResource?.root_uuid,
+        azId: details?.azId
       });
     }
   }
@@ -719,10 +811,19 @@ export class LiveMountOptionsComponent implements OnInit {
 
     let detailInfo = map(this.networkTableData?.data, item => {
       const targetPortGroup = item.recoveryPortGroup[0];
-      const details = JSON.parse(
-        targetPortGroup.parent.extendInfo?.details || '{}'
-      );
-      assign(details, { portId: targetPortGroup.id, vif_id: item.vif_id });
+      let details = {};
+      if (targetPortGroup?.parent?.switchType === 'bvswitch') {
+        details = JSON.parse(
+          targetPortGroup.parent.extendInfo?.details || '{}'
+        );
+        assign(details, { portId: targetPortGroup.id, vif_id: item.vif_id });
+      } else {
+        details = JSON.parse(targetPortGroup.extendInfo?.details || '{}');
+        assign(details, {
+          dvswitchId: targetPortGroup.key,
+          vif_id: item.vif_id
+        });
+      }
       return {
         bridge: omit(item, ['parent', 'portGroupOptions', 'recoveryPortGroup']),
         portGroup: details
@@ -740,23 +841,6 @@ export class LiveMountOptionsComponent implements OnInit {
         : '',
       bridgeInterface: JSON.stringify({
         detail: detailInfo
-        // detail: map(this.networkTableData?.data, item => {
-        //   const targetPortGroup = find(this.targetPortGroupOptions, {
-        //     uuid: item.recoveryPortGroup
-        //   });
-        //   const details = JSON.parse(
-        //     targetPortGroup.extendInfo?.details || '{}'
-        //   );
-        //   assign(details, { id: item.recoveryPortGroup });
-        //   return {
-        //     bridge: omit(item, [
-        //       'parent',
-        //       'portGroupOptions',
-        //       'recoveryPortGroup'
-        //     ]),
-        //     portGroup: details
-        //   };
-        // }),
       }),
       targetLocation: this.formGroup.value.target_location
     });
@@ -806,7 +890,6 @@ export class LiveMountOptionsComponent implements OnInit {
     //   delete memory.memory_size;
     // }
     // assign(parameters.config, { memory });
-
     assign(requestParams, { parameters });
     return assign(this.componentData, {
       requestParams: assign(

@@ -5,6 +5,7 @@ import json
 import pathlib
 import psutil
 import copy
+import platform
 from collections import Counter
 from pydantic import BaseModel, Field
 from requests.exceptions import HTTPError
@@ -111,7 +112,33 @@ class BackupApi:
 
     @exter_attack
     def backup_prerequisite(req_id, job_id, sub_job_id, std_in):
-        log.info(f'step 4: execute backup prepare completed, jod id: {job_id}.')
+        log.info(f'step 4: start execute backup prepare, jod id: {job_id}.')
+        try:
+            if platform.system().lower() == "windows":
+                progress_path = ParamConstant.WINDOWS_RESULT_PATH
+            else:
+                progress_path = ParamConstant.RESULT_PATH
+            backup_info = BackupPara(req_id, job_id, sub_job_id)
+            storage_threshold = backup_info.cap_threshold
+            BackupApi.update_backup_preprogress(SubJobStatusEnum.RUNNING.value, BackupErrCode.BACKUP_SUCCESS, 0, storage_threshold, progress_path, job_id)
+
+            vm_id = backup_info.get_backup_vmid()
+            if vm_id is None:
+                raise Exception(f"vm_id is None, please check the input param.") 
+            auth_info = backup_info.get_auth_info()
+            scp_client = SCPAPIClient(req_id, auth_info)
+
+            #compute cur storage
+            storage_id, storage_name = scp_client.get_vm_storage_id(vm_id)
+            if not storage_id:
+                raise Exception(f"vm_id {storage_id} get sotrage failed, please check the input param.") 
+            result = scp_client.is_storage_available_capacity(storage_id, storage_threshold)
+            if result is False:
+                raise Exception(f"storage_id {storage_id} get available capacity failed, please check the input param.")
+            BackupApi.update_backup_preprogress(SubJobStatusEnum.COMPLETED.value, BackupErrCode.BACKUP_SUCCESS, storage_name, storage_threshold, progress_path, job_id)
+        except Exception as e:
+                BackupApi.update_backup_preprogress(SubJobStatusEnum.FAILED.value, BackupErrCode.BACKUP_SUCCESS, storage_name, storage_threshold, progress_path, job_id)
+
 
     @exter_attack
     def backup_prerequisite_progress(req_id, job_id, sub_id, std_in):
@@ -125,9 +152,50 @@ class BackupApi:
         """
         log.info(
             f'Start execute backup_prerequisite_job_progress, req_id: {req_id}, job_id: {job_id},  sub_id: {sub_id}.')
-        progress = SubJobDetails(taskId=job_id, subTaskId=sub_id, progress=Progress.PROGRESS_THIRTY,
-                                 taskStatus=SubJobStatusEnum.COMPLETED.value)
-        output_result_file(req_id, progress.dict(by_alias=True))
+        
+        if platform.system().lower() == "windows":
+            progress_path = ParamConstant.WINDOWS_RESULT_PATH
+        else:
+            progress_path = ParamConstant.RESULT_PATH
+        file_name = "BackupPreProgress" + job_id
+        progress_file = os.path.join(progress_path, file_name)
+
+        try:
+            progress_info = BackupApi.get_file_json_info(progress_file)
+        except Exception as ex:
+            log.error(f"Failed to read progress json file, job id: {job_id}. Exception info: {ex}.")
+            return False
+        log.info(f"Progress info: {progress_info}, job id: {job_id}.")
+        if progress_info is None:
+            output = SubJobDetails(taskId=job_id, subTaskId=sub_id, taskStatus=SubJobStatusEnum.INITIALIZING.value,
+                                   progress=Progress.PROGRESS_ZERO, logDetail=[], dataSize=0)
+            output_result_file(req_id, output.dict(by_alias=True))
+            return False
+
+        status = progress_info.get("status", SubJobStatusEnum.RUNNING.value)
+        storage_id = progress_info.get("storage_id", 0)
+        storage_threshold = progress_info.get("storage_threshold", 0)
+        if status == SubJobStatusEnum.COMPLETED.value:
+            progress = Progress.PROGRESS_HUNDRED
+        else:
+            progress = Progress.PROGRESS_THIRTY
+
+        if status == SubJobStatusEnum.FAILED.value:
+            error_code = progress_info.get("error_code", BackupErrCode.BACKUP_FAILED_STORAGE)
+            log_detail = LogDetail(logInfo=ReportDBLabel.BACKUP_STORAGE_ABNORMAL, logInfoParam=[storage_id],
+                                   logLevel=DBLogLevel.ERROR.value, logDetail=error_code)
+            log_detail_threshold = LogDetail(logInfo=ReportDBLabel.BACKUP_STORAGE_EXCEED_LIMIT, logInfoParam=[storage_id, str(storage_threshold)],
+                                   logLevel=DBLogLevel.ERROR.value, logDetail=error_code)
+            output = SubJobDetails(taskId=job_id, subTaskId=sub_id, taskStatus=status,
+                                   progress=progress, logDetail=[log_detail_threshold, log_detail])
+            os.remove(progress_file)
+        else:
+            output = SubJobDetails(taskId=job_id, subTaskId=sub_id, taskStatus=status,
+                                   progress=progress)
+            if status == SubJobStatusEnum.COMPLETED.value:
+                os.remove(progress_file)
+        output_result_file(req_id, output.dict(by_alias=True))
+        log.info(f"SubJobDetails: {output.dict(by_alias=True)}, job id: {job_id}.")
 
     @exter_attack
     def backup_gen_sub_job(req_id, job_id, sub_job_id, std_in):
@@ -267,8 +335,32 @@ class BackupApi:
             copy_info_path = os.path.join(backup_info.meta_path, f"copy_info_{vm_id}")
             cur_vm_info = scp_client.list_vm_info(vm_id)
             vm_status = cur_vm_info.get("status", None)
-            if vm_status is None or vm_status == "paused_io_error":
-                raise Exception(f"vm:{vm_id} status paused_io_error, not support backup.")
+            abandon_list = ["lost", "clone", "backup", "recovery", "run_backup", "deleting", "snapshotting", "creating", 
+                            "migrate", "deriving","tpl_updating", "tpl_moving", "tpl_syncing", "paused_io_error", "overdue"]
+            if vm_status is None or vm_status in abandon_list:
+                raise Exception(f"vm:{vm_id} status {vm_status}, not support backup.")
+
+            result = scp_client.get_instant_vm(vm_id)
+            if result == "1":
+                raise Exception(f"vm:{vm_id} is instant vm, not support backup.")
+
+            encrypt_status = scp_client.get_vm_encrypted(vm_id)
+            if encrypt_status is None:
+                raise Exception(f"vm:{vm_id} encrypted status get failed, not support backup.")
+
+            disk_support_list = ["derive_disk", "new_disk", "exist_disk"]
+            if backup_info.is_all_disk() == "False":
+                disk_list = backup_info.get_disk_list()
+                if not disk_list:
+                    raise Exception(f"disk backup not get disk list.")
+                for disk_id in disk_list:
+                    disk_type = scp_client.get_disk_type(vm_id, disk_id)
+                    if disk_type not in disk_support_list:
+                        raise Exception(f"vm:{vm_id} disk {disk_id} type {disk_type} not support backup, stop backup.")
+            else:
+                disk_support = scp_client.disk_support_backup(vm_id, disk_support_list)
+                if disk_support is False:
+                    raise Exception(f"vm:{vm_id} have disk not support backup, stop backup.")
 
             backup_decr = "None"
             if backup_info.is_full_backup():
@@ -290,6 +382,7 @@ class BackupApi:
                     change_id = 0
                     backup_info.change_full_backup()
                     backup_decr = "full-backup"
+                    log.info(f"last backup content is diff from cur backup content, for vm {vm_id}, change to full-backup.")
                 else:
                     backup_decr = "incr-backup"
                     change_id = BackupApi.get_file_json_info(copy_info_path).get("checkpoint_id", None)
@@ -304,15 +397,25 @@ class BackupApi:
                     raise Exception(f"failed to open cbt for vm {vm_id}.")
                 change_id = 0
                 backup_decr = "full-backup"
-                log.info(f"last cbt is disable, for vm {vm_id}, trans to full-backup.")
+                log.info(f"last cbt is disable, for vm {vm_id}, change to full-backup.")
             if is_reset is True:
                 change_id = 0
                 backup_decr = "full-backup"
-                log.info(f"cbt reset for vm {vm_id}, trans to full-backup.")
-            log.info(f"cbt enable successfully for vm {vm_id}, cbt status: {cbt_status} cbt reset {is_reset}.")
+                log.info(f"cbt reset for vm {vm_id}, change to full-backup.")
+            log.info(f"cbt enable successfully for vm {vm_id}, cbt last status: {cbt_status} cbt reset {is_reset}.")
 
             if BackupApi.have_internal_qcow2(scp_client, vm_id) is True:
                 raise Exception(f"the vm: {vm_id} not support backup, because of have inter qcow2 snapshot, please remove all snapshot.")
+
+            if change_id == 0:
+                if os.path.exists(copy_info_path):
+                    copy_info_last = BackupApi.get_file_json_info(copy_info_path)
+                    last_disk_ids = copy_info_last.get("disks_id", [])
+                    for disk_id in last_disk_ids:
+                        last_backup_copy_path = os.path.join(backup_info.data_path, f"{disk_id}.raw")
+                        if os.path.exists(last_backup_copy_path):
+                            os.remove(last_backup_copy_path)
+                            log.info(f"backup type is full-backup, remove disk {disk_id} copy before")
 
             # create snapshot
             with SnapshotContext(scp_client, vm_id) as snap_id:
@@ -334,10 +437,9 @@ class BackupApi:
                     increase_cbt_dict = scp_client.get_snapshot_cbt(snap_id, vm_id, disk_size_list, change_id)
                     if increase_cbt_dict is None:
                         if change_id != 0:
-                            log.error(f"failed to retrieve changed areas for vm {vm_id}, snapshot {snap_id}, last change id {change_id}, change to full-backup")
+                            log.info(f"retrieve changed areas for vm {vm_id}, snapshot {snap_id}, last change id {change_id}, change to full-backup")
                             change_id = 0
                             increase_cbt_dict = scp_client.get_snapshot_cbt(snap_id, vm_id, disk_size_list, change_id)
-                            log.error(f"failed to retrieve changed areas for vm {vm_id}, snapshot {snap_id}, last change id {change_id}, change to full-backup")
                             if increase_cbt_dict is None:
                                 raise Exception(f"change to full-backup, failed to retrieve changed areas for vm {vm_id}, snapshot {snap_id}")
                         else:
@@ -365,6 +467,7 @@ class BackupApi:
 
                     # generate backup resource info
                     copy_info["vm_id"] = vm_id
+                    copy_info["encrypt_status"] = encrypt_status
                     copy_info["snap_id"] = snap_id
                     copy_info["changed_areas"] = increase_cbt_dict
                     copy_info["backup_time"] = scp_client.get_snapshot_time(vm_id, snap_id)
@@ -376,6 +479,10 @@ class BackupApi:
                         copy_info["vm_conf"] = BackupApi.generate_new_disk_vmconf(vm_original_conf, disk_size_list)
                     else:
                         copy_info["vm_conf"] = vm_original_conf
+                    copy_info["az_id"]  = scp_client.get_storage_az(copy_info["vm_conf"]["datastore_id"])
+                    group_id = vm_original_conf.get("group_id", "")
+                    if group_id:
+                        copy_info["group_name"] = scp_client.get_group_name(group_id, copy_info["az_id"])
                     copy_info['disk_num'] = len(increase_cbt_dict)
                     copy_info['disks_id'] = list(increase_cbt_dict.keys())
                     copy_info['cbt_file'] = {}
@@ -402,7 +509,7 @@ class BackupApi:
                         if change_id == 0:
                             if os.path.exists(backup_copy_path):
                                 os.remove(backup_copy_path)
-                                log.info(f"change to full-backup, remove copy before")
+                                log.info(f"change to full-backup, remove disk {disk_id} copy before ")
                             with open(backup_copy_path, "wb") as f:
                                 f.truncate(size_byte)
                         copy_info['cbt_file'][disk_id] = changed_areas_path
@@ -426,7 +533,7 @@ class BackupApi:
             return ExecuteResultEnum.SUCCESS
         except Exception as ex:
             log.exception(f"Error details: {ex}")
-            BackupApi.update_backup_progress(SubJobStatusEnum.FAILED.value, backup_size, BackupErrCode.BACKUP_FAILED, backup_info.cache_path)
+            BackupApi.update_backup_progress(SubJobStatusEnum.FAILED.value, backup_size, BackupErrCode.BACKUP_SUCCESS, backup_info.cache_path)
             return ExecuteResultEnum.INTERNAL_ERROR
 
     @exter_attack
@@ -515,7 +622,7 @@ class BackupApi:
                                                  taskStatus=SubJobStatusEnum.ABORTED.value))
         log.info(f"Succeed to abort backup job, job id: {job_id}.")
         return True
-    
+
     def generate_new_disk_vmconf(vm_original_conf, backup_disk_list):
         vm_conf = copy.deepcopy(vm_original_conf)
         disk_conf_list = vm_conf.get("hardware_option", {}).get("disks", [])
@@ -526,3 +633,12 @@ class BackupApi:
         ]
         vm_conf["hardware_option"]["disks"] = filtered_disks
         return vm_conf
+
+    def update_backup_preprogress(task_status, task_errcode, storage_id, storage_threshold, progress_path, pid):
+        progress_dict = {}
+        progress_dict["status"] = task_status
+        progress_dict["error_code"] = task_errcode
+        progress_dict["storage_id"] = storage_id
+        progress_dict["storage_threshold"] = storage_threshold
+        file_name = "BackupPreProgress" + pid
+        exec_overwrite_file(os.path.join(progress_path, file_name), progress_dict)

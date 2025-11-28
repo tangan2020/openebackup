@@ -108,8 +108,11 @@ class RestorePara:
         for interface in interfaces_detail["detail"]:
             result = dict()
             result["vif_id"] = interface["portGroup"]["vif_id"]
-            result["port_id"] = interface["portGroup"]["portId"]
-            result["device_id"] = interface["portGroup"]["bvswitchId"]
+            if "portId" in interface["portGroup"] and "bvswitchId" in interface["portGroup"]:
+                result["port_id"] = interface["portGroup"]["portId"]
+                result["device_id"] = interface["portGroup"]["bvswitchId"]
+            else:
+                result["device_id"] = interface["portGroup"]["dvswitchId"]
             result["connected"] = 1 if self.is_active_netadapter() else 0
             result_list.append(result)
         return result_list
@@ -220,14 +223,14 @@ class RestorePara:
         """
         从参数中获取hci的云管理平台scp地址
         """
-        self._auth.user_name = get_env_variable(f'job_targetEnv_auth_authKey_{self.pid}')
-        if not validate_auth_str(self._auth.user_name):
-            log.error(f"Validate user_name Failed! req_id:{self.pid}")
-            return False
-        self._auth.password = get_env_variable(f'job_targetEnv_auth_authPwd_{self.pid}')
-        if not validate_auth_str(self._auth.password):
-            log.error(f"Validate password Failed! req_id:{self.pid}")
-            return False
+        #self._auth.user_name = get_env_variable(f'job_targetEnv_auth_authKey_{self.pid}')
+        #if not validate_auth_str(self._auth.user_name):
+        #    log.error(f"Validate user_name Failed! req_id:{self.pid}")
+        #    return False
+        #self._auth.password = get_env_variable(f'job_targetEnv_auth_authPwd_{self.pid}')
+        #if not validate_auth_str(self._auth.password):
+        #    log.error(f"Validate password Failed! req_id:{self.pid}")
+        #    return False
 
         self._auth.ak = self.job_body.get("targetEnv", {}).get("auth", {}).get("extendInfo", {}).get("ak", None)
         if not validate_auth_str(self._auth.ak):

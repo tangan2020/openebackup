@@ -44,6 +44,10 @@ class HciProtectionPlugin(ProtectionPlugin):
         if resource.get("sub_type") in [ResourceSubTypeEnum.HCI.value,
                                         ResourceSubTypeEnum.HCI_HOST_POOL.value,
                                         ResourceSubTypeEnum.HCI_HOST.value]:
+            concurrent_requests = extend_parameter.concurrent_requests if hasattr(extend_parameter, 'concurrent_requests') else None
+            concurrent_requests_uuid = extend_parameter.concurrent_requests_uuid if hasattr(extend_parameter,'concurrent_requests_uuid') else None
+            log.info("concurrent_requests:{concurrent_requests}")
+            log.info("concurrent_requests_uuid:{concurrent_requests_uuid}")
             return HciHostExtParam(**{
                 "agents": extend_parameter.agents,
                 "binding_policy": extend_parameter.binding_policy,
@@ -51,6 +55,8 @@ class HciProtectionPlugin(ProtectionPlugin):
                 "resource_filters": extend_parameter.resource_filters,
                 "archive_res_auto_index": extend_parameter.archive_res_auto_index,
                 "backup_res_auto_index": extend_parameter.backup_res_auto_index,
+                "concurrent_requests": concurrent_requests,
+                "concurrent_requests_uuid": concurrent_requests_uuid,
                 "disk_filters": extend_parameter.disk_filters
             })
 
@@ -59,6 +65,8 @@ class HciProtectionPlugin(ProtectionPlugin):
             "all_disk": "true",
             "archive_res_auto_index": extend_parameter.archive_res_auto_index,
             "backup_res_auto_index": extend_parameter.backup_res_auto_index,
+            "concurrent_requests": extend_parameter.concurrent_requests,
+            "concurrent_requests_uuid": extend_parameter.concurrent_requests_uuid,
             "disk_info": []
         })
 

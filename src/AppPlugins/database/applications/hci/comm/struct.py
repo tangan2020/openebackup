@@ -32,7 +32,6 @@ class ScpAuthentication(BaseModel):
     endpoint: str = Field(None, description='endpoint')
     port: int = Field(0, description='port')
     id: str = Field(None, description='pid')
-    token: str = Field(None, description='token')
 
 class ActionResponse(BaseModel):
     code: int = Field(default=0, description="执行结果")
@@ -52,14 +51,17 @@ class Progress:
 class ScpHttpErro:
     HTTP_UNAUTH = 401
     HTTP_UNAVAILABLE = 500
+    HTTP_INTERNAL_ERROR = 503
 
 class BackupErrCode:
     BACKUP_SUCCESS = 0
     BACKUP_FAILED  = 1
+    BACKUP_FAILED_STORAGE = 2
 
 class RestoreErrCode:
     RESTORE_SUCCESS = 0
     RESTORE_FAILED  = 1
+    RESTORE_VM_STATUS_ERR = 2
 class LivemountErrCode:
     LIVEMOUNT_SUCCESS = 0
     LIVEMOUNT_FAILED  = 1

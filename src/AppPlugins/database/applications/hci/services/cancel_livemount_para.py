@@ -3,6 +3,7 @@ from time import sleep
 import time
 import os
 import json
+import re
 from pathlib import Path
 
 from common.common_models import SubJobModel
@@ -70,6 +71,17 @@ class CancelLivemountPara:
             return None
         return az_id
 
+    def get_nfs_name(self):
+        file_info = self.copy_body.get("extendInfo", {}).get("fileSystemShareInfo", [])
+        if len(file_info) > 0:
+            file_name = file_info[0].get("fileSystemName", "")
+            pattern = r"hci_mount_(\d+)"
+            match = re.search(pattern, file_name)
+            if match:
+                nfs_name = match.group(1)
+                return nfs_name
+        return None
+
     def get_livemount_vm_name(self):
         return self.copy_body.get("extendInfo", {}).get("name", None)
 
@@ -128,14 +140,14 @@ class CancelLivemountPara:
         """
         从参数中获取hci的云管理平台scp地址
         """
-        self._auth.user_name = get_env_variable(f'job_targetEnv_auth_authKey_{self.pid}')
-        if not validate_auth_str(self._auth.user_name):
-            log.error(f"Validate user_name Failed! req_id:{self.pid}")
-            return False
-        self._auth.password = get_env_variable(f'job_targetEnv_auth_authPwd_{self.pid}')
-        if not validate_auth_str(self._auth.password):
-            log.error(f"Validate password Failed! req_id:{self.pid}")
-            return False
+        #self._auth.user_name = get_env_variable(f'job_targetEnv_auth_authKey_{self.pid}')
+        #if not validate_auth_str(self._auth.user_name):
+        #    log.error(f"Validate user_name Failed! req_id:{self.pid}")
+        #    return False
+        #self._auth.password = get_env_variable(f'job_targetEnv_auth_authPwd_{self.pid}')
+        #if not validate_auth_str(self._auth.password):
+        #    log.error(f"Validate password Failed! req_id:{self.pid}")
+        #   return False
 
         self._auth.ak = self.job_body.get("targetEnv", {}).get("auth", {}).get("extendInfo", {}).get("ak", None)
         if not validate_auth_str(self._auth.ak):
