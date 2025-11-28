@@ -65,6 +65,8 @@ class HciProtectionPlugin(ProtectionPlugin):
             "all_disk": "true",
             "archive_res_auto_index": extend_parameter.archive_res_auto_index,
             "backup_res_auto_index": extend_parameter.backup_res_auto_index,
+            "concurrent_requests": extend_parameter.concurrent_requests,
+            "concurrent_requests_uuid": extend_parameter.concurrent_requests_uuid,
             "disk_info": []
         })
 
