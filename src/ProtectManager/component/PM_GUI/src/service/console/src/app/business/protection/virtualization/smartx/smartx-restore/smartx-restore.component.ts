@@ -425,6 +425,7 @@ export class SmartxRestoreComponent implements OnInit, OnDestroy {
             name: this.isDiskRestore
               ? this.i18n.get('common_target_disk_label')
               : this.i18n.get('protection_tagert_database_label'),
+            hidden: !this.isDiskRestore,
             thExtra: this.thExtHelp,
             cellRender: this.isDiskRestore
               ? this.targetDiskTpl
@@ -1139,7 +1140,7 @@ export class SmartxRestoreComponent implements OnInit, OnDestroy {
       : !includes(
           [
             DataMap.Resource_Type.SmartXHost.value,
-            DataMap.Resource_Type.SmartXCluster.value,
+            DataMap.Resource_Type.SmartXCluster.value
           ],
           item.subType
         );
@@ -1179,15 +1180,16 @@ export class SmartxRestoreComponent implements OnInit, OnDestroy {
             : this.formGroup.valid && validPortGroup
         );
       } else {
+        // const validStorage =
+        //   !isEmpty(this.recoveryDiskTableData?.data) &&
+        //   every(
+        //     this.recoveryDiskTableData?.data,
+        //     item => !isEmpty(item.recoveryDatastore)
+        //   );
+        const validStorage = true
         this.valid$.next(
           this.formGroup.value.restoreTo === RestoreV2LocationType.NEW
-            ? this.formGroup.valid &&
-                !isEmpty(this.recoveryDiskTableData?.data) &&
-                every(
-                  this.recoveryDiskTableData?.data,
-                  item => !isEmpty(item.recoveryDatastore)
-                ) &&
-                validPortGroup
+            ? this.formGroup.valid && validStorage && validPortGroup
             : this.formGroup.valid && validPortGroup
         );
       }
@@ -1436,33 +1438,22 @@ export class SmartxRestoreComponent implements OnInit, OnDestroy {
         });
       });
     } else {
+      console.log(this.recoveryDiskTableData?.data, 'item')
       return map(this.recoveryDiskTableData?.data, item => {
         const newDatastore = find(this.targetDatastoreOptions, {
           value: item.recoveryDatastore
         });
-        const targetDatastore =
-          this.formGroup.value.restoreTo === RestoreV2LocationType.ORIGIN
-            ? item.datastore
-            : this.isNutanix
-            ? {
-                name: newDatastore?.name,
-                moRef: newDatastore?.uuid,
-                details: newDatastore?.extendInfo?.details
-              }
-            : {
-                name: newDatastore?.name,
-                poolId: newDatastore?.uuid,
-                details: newDatastore?.extendInfo?.details
-              };
+        // const targetDatastore =
+        //   this.formGroup.value.restoreTo === RestoreV2LocationType.ORIGIN
+        //     ? item.datastore
+        //     : {
+        //         name: newDatastore?.name,
+        //         poolId: newDatastore?.uuid,
+        //         details: newDatastore?.extendInfo?.details
+        //       };
         const tmpVolume = {
-          datastore: targetDatastore
+          datastore: item.datastore
         };
-
-        if (this.isNutanix) {
-          assign(tmpVolume, {
-            volSizeInBytes: item.volSizeInBytes
-          });
-        }
 
         return JSON.stringify({
           uuid: item.uuid,
@@ -1482,10 +1473,14 @@ export class SmartxRestoreComponent implements OnInit, OnDestroy {
       }
       return this.resourceProperties.uuid;
     }
-    if (this.isNutanix) {
-      return this.dealNutanixPath();
-    }
     return this.formGroup.value.targetServer[0]?.uuid;
+  }
+
+  getRestoreLocationType() {
+    if (this.formGroup.value.restoreTo === RestoreV2LocationType.ORIGIN) {
+      return null;
+    }
+    return this.formGroup.value.targetServer[0]?.subType
   }
 
   getRestoreLocation(): string {
@@ -1498,24 +1493,7 @@ export class SmartxRestoreComponent implements OnInit, OnDestroy {
         return paths.join('/');
       }
     } else {
-      if (this.isNutanix) {
-        return this.dealNutanixPath();
-      }
       return this.formGroup.value.targetServer[0]?.path;
-    }
-  }
-
-  dealNutanixPath() {
-    const targetPath = find(this.nutaniHostOptions, {
-      value: first(this.formGroup.value.targetServer)
-    })?.path;
-    const clusterPath = find(this.nutaniClusterOptions, {
-      value: this.formGroup.value.targetCluster
-    })?.path;
-    if (size(this.formGroup.value.targetServer) === 1) {
-      return targetPath;
-    } else {
-      return clusterPath;
     }
   }
 
@@ -1616,13 +1594,17 @@ export class SmartxRestoreComponent implements OnInit, OnDestroy {
         : this.restoreType,
       targetLocation: this.formGroup.value.restoreTo,
       subObjects: this.getSubObjects(),
+      // 计算位置/目标位置的 uuid
       targetObject: this.getTargetObject(),
       extendInfo: {
         restoreLevel: this.getRestoreLevel(),
         powerState: this.formGroup.value.restoreAutoPowerOn ? '1' : '0',
         copyVerify: this.formGroup.value.copyVerify ? 'true' : 'false',
         restoreLocation: this.getRestoreLocation(),
-        resourceLockId: this.rowCopy.resource_id
+        resourceLockId: this.rowCopy.resource_id,
+        // 计算位置/目标位置的类型
+        restoreLocationType: this.getRestoreLocationType(),
+        restoreLocationUuid: this.formGroup.value.restoreTo === RestoreV2LocationType.ORIGIN ? null : this.getTargetObject()
       }
     };
 
@@ -1659,13 +1641,6 @@ export class SmartxRestoreComponent implements OnInit, OnDestroy {
       assign(params.extendInfo, {
         openInterface: this.formGroup.value.openInterface ? 'true' : 'false'
       });
-      if (this.isNutanix) {
-        assign(params.extendInfo, {
-          hostUuids: JSON.stringify({
-            detail: this.formGroup.value.targetServer
-          })
-        });
-      }
     }
     if (this.rowCopy.status === DataMap.copydata_validStatus.invalid.value) {
       assign(params.extendInfo, {

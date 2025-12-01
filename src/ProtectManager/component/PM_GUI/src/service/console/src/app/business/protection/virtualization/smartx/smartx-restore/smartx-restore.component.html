@@ -76,7 +76,7 @@
                 </lv-form-label>
                 <lv-form-control>
                     <lv-tree-select [lvTreeData]="serverTreeData" lvTreeSelectionMode="single"
-                        lvPlaceholder="{{(isDiskRestore ? 'common_select_vm_label' : 'protection_select_host_placeholder_label') | i18n}}"
+                        lvPlaceholder="{{(isDiskRestore ? 'common_select_vm_label' : 'protection_hci_select_compute_resource_label') | i18n}}"
                         formControlName="targetServer" lvShowClear lvTreeShowLine lvTreeShowContentIcon
                         (lvExpandedChange)="expandedChange($event)" (lvFilterChange)="filterChange($event)" lvShowFilter
                         lvFilterKey="label" lvFilterMode="contains">
@@ -154,7 +154,8 @@
     <ng-container
         *ngIf="(isDiskRestore || (!isDiskRestore && formGroup.value.restoreTo === restoreLocationType.NEW)) && restoreType !== restoreV2Type.InstanceRestore">
         <lv-form-item>
-            <lv-form-label lvRequired>
+            <!-- 虚拟机磁盘文件 -->
+            <lv-form-label [lvRequired]="isDiskRestore">
                 {{'protection_cnware_vm_disk_file_label' | i18n}}
             </lv-form-label>
             <lv-form-control>

@@ -1810,6 +1810,7 @@ export class CopyDataListComponent
                 DataMap.Resource_Type.APSCloudServer.value,
                 DataMap.Resource_Type.cNwareVm.value,
                 DataMap.Resource_Type.HCIVm.value,
+                DataMap.Resource_Type.SmartXVm.value,
                 DataMap.Resource_Type.hyperVVm.value
               ],
               data.resource_sub_type
@@ -1830,6 +1831,7 @@ export class CopyDataListComponent
             DataMap.Resource_Type.kubernetesDatasetCommon.value,
             DataMap.Resource_Type.cNwareVm.value,
             DataMap.Resource_Type.HCIVm.value,
+            DataMap.Resource_Type.SmartXVm.value,
             DataMap.Resource_Type.APSCloudServer.value,
             DataMap.Resource_Type.hyperVVm.value
           ],

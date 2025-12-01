@@ -2273,6 +2273,7 @@ export class CopyListComponent implements OnInit, OnDestroy, AfterViewInit {
                 DataMap.Resource_Type.APSCloudServer.value,
                 DataMap.Resource_Type.cNwareVm.value,
                 DataMap.Resource_Type.HCIVm.value,
+                DataMap.Resource_Type.SmartXVm.value,
                 DataMap.Resource_Type.hyperVHost.value,
                 DataMap.Resource_Type.hyperVVm.value
               ],
@@ -2294,6 +2295,7 @@ export class CopyListComponent implements OnInit, OnDestroy, AfterViewInit {
             DataMap.Resource_Type.kubernetesDatasetCommon.value,
             DataMap.Resource_Type.cNwareVm.value,
             DataMap.Resource_Type.HCIVm.value,
+            DataMap.Resource_Type.SmartXVm.value,
             DataMap.Resource_Type.APSCloudServer.value,
             DataMap.Resource_Type.hyperVVm.value,
             DataMap.Resource_Type.hyperVHost.value
