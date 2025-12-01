@@ -139,7 +139,7 @@ protected:
     int32_t GetDiskFromVMInfo(const std::string &volName, VolInfo &newVol);
     int32_t FormatDomainDiskDev(VMInfo &vmInfo, CreateNewVMRequestItem &reqInfo);
     int32_t FormatDomainInterface(VMInfo &vmInfo, CreateNewVMRequestItem &reqInfo);
-    bool ParseStorage(const Json::Value &targetVolume, DatastoreInfo &storage, StoragePool &pool);
+    //bool ParseStorage(const Json::Value &targetVolume, DatastoreInfo &storage, StoragePool &pool);
     void FinishLastTaskCache();
     bool FinishLastMigrate();
 
@@ -291,8 +291,7 @@ protected:
     int32_t GetCopyHostArch(const VMInfo &vmObj, uint32_t &iCopyArch, std::string &copyArch);
     int32_t GetTargetHostArch(uint32_t &iTargetHostArch, std::string &targetArch);
     int32_t CheckStoragePoolRestore(const std::vector<ApplicationResource> &restoreSubObjects);
-    int32_t FindTargetPool(
-        const std::string &volName, const std::string &poolId, const StoragePoolInfo &poolInfo);
+    //int32_t FindTargetPool(const std::string &volName, const std::string &poolId, const StoragePoolInfo &poolInfo);
     int32_t GetTargetPoolIDList(const ApplicationResource &targetVol,
         std::set<std::tuple<std::string, std::string, std::string>> &poolList);
     bool GetReserveCopyOption(bool &isReserved);
@@ -305,7 +304,7 @@ protected:
     bool GetStoragePoolOfSpecifiedVol(const std::string volDev,
         std::shared_ptr<GetVMDiskInfoResponse> &resp, std::unordered_set<std::string> &poolList);
     bool GetTargetStoragePoolListBackup(std::unordered_set<std::string> &poolList);
-    bool CheckStorageUsage(const StoragePool &pool, const int32_t &storageLimit);
+    //bool CheckStorageUsage(const StoragePool &pool, const int32_t &storageLimit);
     int32_t GetStorageLimit();
     bool CheckStorage();
     int32_t FillCreateNewVMRequests(const VMInfo& vmInfo, CreateNewVMRequestItem& requests);
@@ -315,7 +314,7 @@ protected:
     void SaveLiveMountStorageInfo(VMInfo &liveVm, std::string &storeId, std::string &storageId);
     bool GetLiveMountStorageInfo(const VMInfo &liveVm, std::string &storeId, std::string &storageId);
     bool RemoveStorage(const std::string &storageId);
-    int32_t QueryAgentHostStoragePoolList(StoragePoolInfo &poolInfo, const std::string &poolId = "");
+    //int32_t QueryAgentHostStoragePoolList(StoragePoolInfo &poolInfo, const std::string &poolId = "");
     int32_t GetTargetVolumeDatastoreParam(
         const Json::Value &targetVolume, DatastoreInfo &storage, bool existingDiskRestore);
     std::string GetPreallocation(const VolInfo &volObj, const DomainDiskDevicesResp &diskInfo);

@@ -15,37 +15,12 @@
 
 #include <vector>
 #include <string>
-#include "protect_engines/smartx/common/StorageStruct.h"
+#include <common/Structs.h>
+#include "protect_engines/smartx/common/Structs.h"
+//#include "protect_engines/smartx/common/StorageStruct.h"
 
 namespace SmartXPlugin {
 
-/*enum PoolType {
-    None,
-    FCSAN,
-    IPSAN,
-    NAS,
-    Distribute,
-    Local,
-    NVMe
-};
-
-enum PoolStatus {
-    CREATING = 1,
-    USED,
-    UNUSED
-};
-
-enum NameType {
-    UnSet = 0,
-    PoolName,
-    Resource,
-    Device
-};
-
-enum DriverType {
-    QOCW2 = 1,  // 智能
-    RAW         // 高速
-};*/
 
 const std::map<std::string, SmartXType> typeMap = {
 {"SmartXOrganization", SmartXType::Organization},
@@ -57,7 +32,6 @@ const std::map<std::string, SmartXType> typeMap = {
 {"SmartX",     SmartXType::All}
 };
 const std::string SMARTX_VERSION_V1 = "4.6.1";
-//const std::string PREALLOCATION_OFF = "off";  // 精简置备类型
 const std::string SMARTX_LIVEMOUNT_PREFIX = "LiveMounting-";
 
 }

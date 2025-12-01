@@ -1922,7 +1922,7 @@ int32_t SmartXProtectEngine::CreateMachine(VMInfo &vmInfo)
         hostName = "";
     }
     ApplicationLabelType labelParam;
-    labelParam.label = SMARTX_CREATE_MACHINE_LABEL;
+    labelParam.label = (m_targetLocationType == "SmartXCluster") ? SMARTX_CREATE_MACHINE_TO_CLUSTER_LABEL : SMARTX_CREATE_MACHINE_LABEL;
     labelParam.params = std::vector<std::string>{hostName, reqItem.m_name};
     ReportJobDetail(labelParam);
 
@@ -2319,15 +2319,6 @@ int32_t SmartXProtectEngine::CheckBeforeRecover(const VMInfo &vmObj)
         ERRLOG("Check VM Status Failed, %s", m_taskId.c_str());
         return FAILED;
     }
-    /*
-    if (CheckStoragePoolRestore(m_restorePara->restoreSubObjects) != SUCCESS) {
-        ERRLOG("Check storage pool failed.");
-        ApplicationLabelType labelParam;
-        labelParam.level = JobLogLevel::TASK_LOG_ERROR;
-        labelParam.label = SMARTX_STORAGEPOOL_FAILED_LABEL;
-        ReportJobDetail(labelParam);
-        return FAILED;
-    }*/
 
     INFOLOG("CheckBeforeRecover success.");
     return SUCCESS;
@@ -2427,7 +2418,7 @@ std::string SmartXProtectEngine::GetZBSVolumeIDbyVolID(const std::string &volId)
     return zbsVolId;
 }
 
-int32_t SmartXProtectEngine::FindTargetPool(
+/*int32_t SmartXProtectEngine::FindTargetPool(
     const std::string &volName, const std::string &poolId, const StoragePoolInfo &poolInfo)
 {
     for (const StoragePool &pool : poolInfo.m_data) {
@@ -2439,7 +2430,7 @@ int32_t SmartXProtectEngine::FindTargetPool(
     }
     ERRLOG("Cannot find target storage pool. %s", m_jobId.c_str());
     return FAILED;
-}
+}*/
 
 int32_t SmartXProtectEngine::GetTargetPoolIDList(const ApplicationResource &targetVol,
     std::set<std::tuple<std::string, std::string, std::string>> &poolList)
@@ -2565,7 +2556,7 @@ bool SmartXProtectEngine::GetTargetStoragePoolListBackup(std::unordered_set<std:
     return true;
 }
 
-bool SmartXProtectEngine::CheckStorageUsage(const StoragePool &pool, const int32_t &storageLimit)
+/*bool SmartXProtectEngine::CheckStorageUsage(const StoragePool &pool, const int32_t &storageLimit)
 {
     if ((double(pool.m_available) / double(pool.m_capacity)) * NUM_100 <
         (double(storageLimit))) {
@@ -2578,7 +2569,7 @@ bool SmartXProtectEngine::CheckStorageUsage(const StoragePool &pool, const int32
         return false;
     }
     return true;
-}
+}*/
 
 int32_t SmartXProtectEngine::GetStorageLimit()
 {
@@ -2974,12 +2965,12 @@ int32_t SmartXProtectEngine::InitParaAndGetTargetVolume(const ApplicationResourc
     return SUCCESS;
 }
 
-bool SmartXProtectEngine::ParseStorage(const Json::Value &targetVolume, DatastoreInfo &storage, StoragePool &pool)
+/*bool SmartXProtectEngine::ParseStorage(const Json::Value &targetVolume, DatastoreInfo &storage, StoragePool &pool)
 {
     // TODO: 实现存储信息解析逻辑
     DBGLOG("Enter");
     return true;
-}
+}*/
 
 bool SmartXProtectEngine::FinishLastMigrate()
 {
@@ -3706,12 +3697,12 @@ bool SmartXProtectEngine::RemoveStorage(const std::string &storageId)
     return true;
 }
 
-int32_t SmartXProtectEngine::QueryAgentHostStoragePoolList(StoragePoolInfo &poolInfo, const std::string &poolId)
+/*int32_t SmartXProtectEngine::QueryAgentHostStoragePoolList(StoragePoolInfo &poolInfo, const std::string &poolId)
 {
     // TODO: 实现查询代理主机存储池列表逻辑
     DBGLOG("Enter");
     return SUCCESS;
-}
+}*/
 
 std::string SmartXProtectEngine::GetPreallocation(const VolInfo &volObj, const DomainDiskDevicesResp &diskInfo)
 {
