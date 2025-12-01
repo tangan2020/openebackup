@@ -526,6 +526,12 @@ bool SmartXProtectEngine::InitRestoreJobPara(std::shared_ptr<ThriftDataBase> &jo
         m_restoreLevel = RestoreLevel(std::stoi(jobAdvancePara["restoreLevel"].asString()));
         m_targetLocation = jobAdvancePara["targetLocation"].asString();
     }
+    if (m_jobAdvPara.isMember("restoreLocationType"))
+    {
+        m_targetLocationType = m_jobAdvPara["restoreLocationType"].asString();
+        DBGLOG("Get restoreLocationType from m_jobAdvPara :%s", m_targetLocationType.c_str());        
+    }
+    
     if (GetIpStrForLivemount() != SUCCESS) {
         WARNLOG("Get IpStr For Livemount failed. %s", m_jobId.c_str());
     }
@@ -1555,7 +1561,21 @@ int32_t SmartXProtectEngine::DoCreateVolume(const VolInfo &backupVol, const std:
     CreateVolumeParams para;
     para.m_name = newVol.m_name;
     para.m_size = volInfo.m_volSizeInBytes;
-    para.m_cluster_id = storage.m_poolId;
+    if (m_targetLocation == "original")
+    {
+        para.m_cluster_id = storage.m_poolId;
+    }
+    else
+    { 
+        NewLocation location;
+        if (GetNewVMLocationInfo(location) != SUCCESS) {
+            ERRLOG("Get new vm machine name failed. %s", m_jobId.c_str());
+            return FAILED;
+        }
+        para.m_cluster_id = (location.m_type == "SmartXCluster") ? location.m_id : m_application.parentId; 
+        DBGLOG("NewLocation: type:%s, clusterId:%s", m_targetLocation.c_str(), location.m_id.c_str());     
+    }
+    
     para.m_sharing = vInfo.m_sharing;
     para.m_elf_storage_policy = storage.m_details;
     req.AddVolume(para);
@@ -1967,21 +1987,36 @@ int32_t SmartXProtectEngine::FormatCreateMachineParam(VMInfo &vmInfo, CreateNewV
     reqInfo.m_memory = info.m_memory;
     reqInfo.m_cpu_cores = info.m_cpu.m_cores;
     reqInfo.m_cpu_sockets = info.m_cpu.m_sockets;
-    reqInfo.m_cluster_id = info.m_cluster.m_id;
-    if (m_application.subType == "SmartXHost") {
-        reqInfo.m_host_id = m_application.id;
-    } else if (m_application.subType == "SmartXVm") {
-        if (m_targetLocation == "original")
-        {//原位置
-           reqInfo.m_host_id = m_application.parentId; 
+    
+    
+    if (m_targetLocation == "original")
+    { // 原位置
+        reqInfo.m_cluster_id = info.m_cluster.m_id;
+        if (m_application.subType == "SmartXHost") {
+            reqInfo.m_host_id = m_application.id;
+        } else if (m_application.subType == "SmartXVm") {
+            reqInfo.m_host_id = m_application.parentId;
         }
-        else{//新位置
-
-        }
-        
-    } else {
-        reqInfo.m_host_id = "";
     }
+    else
+    { // 新位置
+        NewLocation location;
+        if (GetNewVMLocationInfo(location) != SUCCESS) {
+            ERRLOG("Get new vm machine name failed. %s", m_jobId.c_str());
+            return FAILED;
+        }
+        if (location.m_type == "SmartXCluster") {
+            reqInfo.m_cluster_id = location.m_id;
+            DBGLOG("*-*-*[NewLocation]Type:%s, Set vm cluster id: %s*-*-*", location.m_type.c_str(), reqInfo.m_cluster_id.c_str());
+        } 
+        else 
+        {   
+            reqInfo.m_cluster_id = m_application.parentId;
+            reqInfo.m_host_id = location.m_id;
+            DBGLOG("*-*-*[NewLocation]Type:%s, Set vm cluster id: %s, hostId:%s*-*-*", location.m_type.c_str(), reqInfo.m_cluster_id.c_str(), reqInfo.m_host_id.c_str()); 
+        } 
+    }
+    
     INFOLOG("Set vm host id: %s", reqInfo.m_host_id.c_str());    
     if (FormatDomainDiskDev(vmInfo, reqInfo) != SUCCESS) {
         ERRLOG("Format domain disk device info failed. %s", m_jobId.c_str());
@@ -2160,6 +2195,20 @@ int32_t SmartXProtectEngine::GetNewVMMachineName(std::string &vmName)
         return FAILED;
     }
     INFOLOG("Get vm machine name: %s", vmName.c_str());
+    return SUCCESS;
+}
+
+int32_t SmartXProtectEngine::GetNewVMLocationInfo(NewLocation &location)
+{
+    DBGLOG("Enter");
+    if (!m_jobAdvPara.isMember("restoreLocationType"))
+    {
+        ERRLOG("Get restoreLocationType from m_jobAdvPara failed, taskId:%s", m_taskId.c_str());
+        return FAILED;
+    }
+    location.m_type = m_jobAdvPara["restoreLocationType"].asString();
+    location.m_id = m_jobAdvPara["restoreLocationUuid"].asString();
+
     return SUCCESS;
 }
 
@@ -3015,6 +3064,11 @@ bool SmartXProtectEngine::CheckDisk()
 
 bool SmartXProtectEngine::CheckHostStatus(int32_t &statusFlag, const std::string &hostId)
 {
+    if (m_targetLocation == "new" && m_targetLocationType == "SmartXCluster")
+    {
+        DBGLOG("CheckHostStatus : restore to new position of SmartXCluster, need no check");
+        return true;
+    }
     if (m_smartxClient == nullptr || hostId.empty()) {
         ERRLOG("CheckHost para nullptr! %s", m_jobId.c_str());
         statusFlag = HOST_ERR;

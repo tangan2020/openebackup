@@ -117,7 +117,9 @@ namespace SmartXPlugin
         SERIAL_MEMBER_TO_SPECIFIED_NAME(m_cpu_sockets, cpu_sockets)
         SERIAL_MEMBER_TO_SPECIFIED_NAME(m_name, name)
         SERIAL_MEMBER_TO_SPECIFIED_NAME(m_cluster_id, cluster_id)
+        if (!m_host_id.empty()) {
         SERIAL_MEMBER_TO_SPECIFIED_NAME(m_host_id, host_id)
+        }
         END_SERIAL_MEMEBER
     };
 

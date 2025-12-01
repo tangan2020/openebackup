@@ -277,6 +277,7 @@ protected:
     int32_t GetTargetDomainId(std::string &domainId);
     int32_t FormatCreateMachineParam(VMInfo &vmInfo, CreateNewVMRequestItem &domainInfo);
     int32_t GetNewVMMachineName(std::string &vmName);
+    int32_t GetNewVMLocationInfo(NewLocation &location);
     int32_t GenVolPairLocationNew(
         VMInfo &vmObj, const VolInfo &copyVol, const std::string &dstVolId, VolMatchPairInfo &volPairs);
     int32_t GenVolPairLocationOriginal(
@@ -355,6 +356,7 @@ protected:
     std::map<std::string, std::string> m_volNameToId;
     VMInfo m_newVm;
     std::string m_targetLocation; // original / new
+    std::string m_targetLocationType;// SmartXCluster / SmartXHost
     Json::Value m_jobAdvPara;
     std::string m_nfsAddress;
     //std::map<std::string, DomainDiskDevicesReq> m_volIdToReq;

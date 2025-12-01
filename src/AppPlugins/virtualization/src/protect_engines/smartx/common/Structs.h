@@ -881,7 +881,11 @@ enum class SmartXTaskStatus {
     SMARTX_TASK_FAILED       = 4,
 };
 
-
+//新位置信息
+struct NewLocation {
+    std::string m_id;
+    std::string m_type;    
+};
 
 }
 #endif
