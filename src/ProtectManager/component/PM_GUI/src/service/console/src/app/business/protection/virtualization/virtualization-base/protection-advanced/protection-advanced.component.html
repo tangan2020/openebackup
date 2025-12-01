@@ -51,9 +51,11 @@
         *ngIf="
           [
             dataMap.Resource_Type.HCIHost.value,
-            dataMap.Resource_Type.HCIHostPool.value
+            dataMap.Resource_Type.HCIHostPool.value,
+            dataMap.Resource_Type.SmartXHost.value,
+            dataMap.Resource_Type.SmartXCluster.value,
           ].includes(resourceType) ||
-          ([resourceParentType.HCI].includes(resourceData.sourceType) &&
+          ([resourceParentType.HCI, resourceParentType.SmartX].includes(resourceData.sourceType) &&
             resourceType === dataMap.Resource_Type.vmGroup.value)
         "
       >
