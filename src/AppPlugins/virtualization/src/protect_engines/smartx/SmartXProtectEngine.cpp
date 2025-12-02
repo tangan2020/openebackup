@@ -3836,7 +3836,7 @@ int32_t SmartXProtectEngine::DoPowerOnMachine(const VMInfo &vmInfo)
 {
     SmartXRequest req;
     SetCommonInfo(req);
-    req.SetDomainId(vmInfo.m_uuid);
+    req.SetResourceId(vmInfo.m_uuid);
     std::shared_ptr<AsyncVMTaskResponse> response = m_smartxClient->PowerOnVM(req);
     if (response == nullptr || !CheckTaskStatus(response->GetTaskId())) {
         if (response != nullptr) {

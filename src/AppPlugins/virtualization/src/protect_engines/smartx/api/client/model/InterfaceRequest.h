@@ -19,20 +19,27 @@
 
 namespace SmartXPlugin {
 struct InterfaceReq {
-    struct WHERE{
+    struct WHERE
+    {
         std::string id;
         BEGIN_SERIAL_MEMEBER
         SERIAL_MEMEBER(id)
         END_SERIAL_MEMEBER
-    };
-    int32_t nic_index;
-    bool enabled;
-    WHERE where;
+    } where;
 
+    struct DATA
+    {
+        int32_t nic_index;
+        bool enabled;
+
+        BEGIN_SERIAL_MEMEBER
+        SERIAL_MEMEBER(nic_index)
+        SERIAL_MEMEBER(enabled)
+        END_SERIAL_MEMEBER
+    } data;
     BEGIN_SERIAL_MEMEBER
-    SERIAL_MEMEBER(nic_index)
-    SERIAL_MEMEBER(enabled)
     SERIAL_MEMEBER(where)
+    SERIAL_MEMEBER(data)
     END_SERIAL_MEMEBER
 };
 
@@ -43,8 +50,8 @@ public:
 
     void SetInterfaceReq(const std::string &vmId, const int32_t &nicIndex, const bool &isEnabled)
     {
-        m_interface.nic_index = nicIndex;
-        m_interface.enabled = isEnabled;
+        m_interface.data.nic_index = nicIndex;
+        m_interface.data.enabled = isEnabled;
         m_interface.where.id = vmId;
     }
 

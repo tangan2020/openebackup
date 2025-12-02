@@ -1565,7 +1565,7 @@ std::shared_ptr<DeleteTaskResponse> SmartXClient::DeleteVM(SmartXRequest &req)
     req.url = "/v2/api/delete-vm";
     RequestInfo requestInfo;
     requestInfo.m_method = "POST";
-    req.BuildBody(req.GetResourceId());
+    req.BuildBody(BUILD_ID_BODY(req.GetResourceId()));
     requestInfo.m_body = req.GetBody();
     std::string errorDes;
     int64_t errorCode = 0;
@@ -1597,8 +1597,7 @@ std::shared_ptr<AsyncVMTaskResponse> SmartXClient::PowerOnVM(SmartXRequest &req)
     req.url = "/v2/api/start-vm";
     RequestInfo requestInfo;
     requestInfo.m_method = "POST";
-    req.BuildBody(req.GetResourceId());
-    requestInfo.m_body = req.GetBody();
+    req.BuildBody(BUILD_ID_BODY(req.GetResourceId()));
  
     std::string errorDes;
     int64_t errorCode = 0;
