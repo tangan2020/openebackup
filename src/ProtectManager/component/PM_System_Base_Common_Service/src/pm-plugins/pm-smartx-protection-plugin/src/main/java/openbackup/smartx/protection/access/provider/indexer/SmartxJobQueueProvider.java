@@ -19,6 +19,8 @@ import lombok.extern.slf4j.Slf4j;
 import openbackup.data.protection.access.provider.sdk.resource.ProtectedObject;
 import openbackup.data.protection.access.provider.sdk.resource.ProtectedResource;
 import openbackup.data.protection.access.provider.sdk.resource.ResourceService;
+import openbackup.data.protection.access.provider.sdk.resourcegroup.resp.ResourceGroupDetailVo;
+import openbackup.data.protection.access.provider.sdk.resourcegroup.resp.ResourceGroupProtectedObjectVo;
 import openbackup.data.protection.access.provider.sdk.resourcegroup.service.ResourceGroupService;
 import openbackup.system.base.common.constants.CommonErrorCode;
 import openbackup.system.base.common.exception.LegoCheckedException;
@@ -34,6 +36,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 
 /**
@@ -92,14 +95,19 @@ public class SmartxJobQueueProvider implements JobQueueProvider {
                     "Protected Resource is not exists. uuid: " + resourceId));
             ProtectedObject protectedObject=resource.getProtectedObject();
 
-            Optional.ofNullable(resource.getResourceGroupId()).ifPresent(x->{
-                Optional.ofNullable(resourceGroupService.queryResourceGroupDetail(resource.getResourceGroupId())).ifPresent(
-                        resourceGroupDetailVo -> {
-
-                        }
-                );
-
-            });
+            AtomicBoolean hasGroupSlaId = new AtomicBoolean(false);
+            Optional.ofNullable(resource.getResourceGroupId())
+                    .map(resourceGroupService::queryResourceGroupDetail)
+                    .map(ResourceGroupDetailVo::getProtectedObject)
+                    .map(ResourceGroupProtectedObjectVo::getSlaId)
+                    .ifPresent(slaId -> {
+                        hasGroupSlaId.set(Boolean.TRUE);
+                        log.info("current vm has group slaId:{}",slaId);
+                    });
+            if(Objects.nonNull(resource.getResourceGroupId())&&!hasGroupSlaId.get()){
+                //虚拟机属于资源组，且已经继承了 组里的sla
+                return ;
+            }
             Map<String, Object> stringObjectMap= Optional.ofNullable(protectedObject.getExtParameters()).orElse(new HashMap<>());
             log.info("stringObjectMap with nulls: {}", JSON.toJSONString(stringObjectMap, SerializerFeature.WriteMapNullValue));
             String concurrentRequests = Optional.ofNullable(stringObjectMap.get("concurrent_requests"))
