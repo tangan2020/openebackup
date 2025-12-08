@@ -244,7 +244,8 @@ export class ProtectionAdvancedComponent implements OnInit {
       slaPolicy: extParameters.binding_policy || [
         'APPLY_TO_ALL',
         'APPLY_TO_NEW'
-      ]
+      ],
+      concurrent: extParameters.concurrent_requests || "",
     });
     // 索引
     this.extParams = extParameters;

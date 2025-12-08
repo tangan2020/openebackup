@@ -1412,6 +1412,7 @@
   "virtual_plugin_smartx_storagepool_notavailable_label": "检查卷（{0}）恢复的目标存储池（{1}）和客户端的连通性失败。",
   "virtual_plugin_smartx_storagepool_failed_label": "检查目标存储池连通性失败。",
   "virtual_plugin_smartx_create_machine_label": "在主机（{0}）上创建虚拟机（{1}）。",
+  "virtual_plugin_smartx_create_machine_to_cluster_label":"在主机上创建虚拟机。",
   "virtual_plugin_smartx_create_machine_failed_label": "在主机（{0}）上创建虚拟机（{1}）失败。",
   "virtual_plugin_smartx_poweroff_machine_label": "关闭虚拟机（{0}）电源。",
   "virtual_plugin_smartx_poweroff_machine_failed_label": "关闭虚拟机（{0}）电源失败。",

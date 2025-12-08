@@ -204,17 +204,6 @@ export class SmartxRestoreComponent implements OnInit, OnDestroy {
     console.log(this.rowCopy, 'this.rowCopy');
     this.isNutanix =
       this.rowCopy?.resource_type === DataMap.Resource_Type.nutanix.value;
-    if (this.isNutanix) {
-      this.nameMaxLength = 80;
-      this.nameErrorTip.invalidMaxLength = this.i18n.get(
-        'common_valid_maxlength_label',
-        [80]
-      );
-      this.networkHelpLabel = this.i18n.get(
-        'protection_cnware_restore_network_help_label',
-        [ResourceType.NUTANIX]
-      );
-    }
     this.initConfig();
     this.initForm();
     defer(() => this.getOriginalVmDisk());
@@ -346,7 +335,7 @@ export class SmartxRestoreComponent implements OnInit, OnDestroy {
         name: this.i18n.get('common_bus_type_label'),
         cellRender: {
           type: 'status',
-          config: this.dataMapService.toArray('cnwareDiskType')
+          config: this.dataMapService.toArray('smartXDiskType')
         }
       },
       {
@@ -380,7 +369,6 @@ export class SmartxRestoreComponent implements OnInit, OnDestroy {
             data: selection,
             total: size(selection)
           };
-
           if (!isEmpty(this.targetDisksOptions)) {
             each(this.recoveryDiskTableData.data, item => {
               assign(item, {
@@ -388,7 +376,7 @@ export class SmartxRestoreComponent implements OnInit, OnDestroy {
                   this.targetDisksOptions,
                   value =>
                     value.uuid === item.recoveryDisk ||
-                    this.fiterDisk(value, item)
+                    this.filterDisk(value, item)
                 )
               });
             });
@@ -421,7 +409,7 @@ export class SmartxRestoreComponent implements OnInit, OnDestroy {
           },
           {
             key: 'recoveryDisk',
-            width: this.isDiskRestore ? 460 : 360,
+            width: 360,
             name: this.isDiskRestore
               ? this.i18n.get('common_target_disk_label')
               : this.i18n.get('protection_tagert_database_label'),
@@ -977,18 +965,20 @@ export class SmartxRestoreComponent implements OnInit, OnDestroy {
     );
   }
 
-  fiterDisk(value, item) {
+  filterDisk(value, item) {
+    // item recoveryDiskTableData.data 原始磁盘
+    // value targetDisksOptions 目标磁盘
     // 数据盘不能恢复到系统盘
-    if (item.bootable !== '1') {
-      return (
-        !includes(this.cacheSelectedDisk, value.uuid) &&
-        value.bootOrder !== '1' &&
-        +value.size >= +item.volSizeInBytes
-      );
-    }
+    // if (item.bootable !== '1') {
+    //   return (
+    //     !includes(this.cacheSelectedDisk, value.uuid) &&
+    //     value.bootOrder !== '1' &&
+    //     +value.size >= +item.size
+    //   );
+    // }
     return (
       !includes(this.cacheSelectedDisk, value.uuid) &&
-      +value.size >= +item.volSizeInBytes
+      +value.volsizeInBytes >= +item.volSizeInBytes
     );
   }
 
@@ -998,7 +988,7 @@ export class SmartxRestoreComponent implements OnInit, OnDestroy {
     });
     this.targetDisksOptions = map(recordsTemp, item => {
       return assign(item, {
-        label: item.name,
+        label: item?.name,
         isLeaf: true
       });
     });
@@ -1008,7 +998,7 @@ export class SmartxRestoreComponent implements OnInit, OnDestroy {
         item.recoveryDisk = '';
         assign(item, {
           diskOptions: filter(cloneDeep(this.targetDisksOptions), val => {
-            return this.fiterDisk(val, item);
+            return this.filterDisk(val, item);
           })
         });
       });
@@ -1152,9 +1142,10 @@ export class SmartxRestoreComponent implements OnInit, OnDestroy {
           !isEmpty(this.recoveryDiskTableData?.data) &&
           every(this.recoveryDiskTableData?.data, item => {
             return item.recoveryDiskType === this.NEW_DISK
-              ? !isEmpty(item.targetDiskName) &&
-                  !item.nameInvalid &&
-                  !isEmpty(item.recoveryDatastore)
+              ? true
+              // !isEmpty(item.targetDiskName) &&
+                  // !item.nameInvalid &&
+                  // !isEmpty(item.recoveryDatastore)
               : !isEmpty(item.recoveryDisk);
           })
       );
@@ -1186,7 +1177,7 @@ export class SmartxRestoreComponent implements OnInit, OnDestroy {
         //     this.recoveryDiskTableData?.data,
         //     item => !isEmpty(item.recoveryDatastore)
         //   );
-        const validStorage = true
+        const validStorage = true;
         this.valid$.next(
           this.formGroup.value.restoreTo === RestoreV2LocationType.NEW
             ? this.formGroup.valid && validStorage && validPortGroup
@@ -1302,7 +1293,8 @@ export class SmartxRestoreComponent implements OnInit, OnDestroy {
       }
       item.diskOptions = filter(
         this.targetDisksOptions,
-        value => value.uuid === item.recoveryDisk || this.fiterDisk(value, item)
+        value =>
+          value.uuid === item.recoveryDisk || this.filterDisk(value, item)
       );
     });
     this.disableOkBtn();
@@ -1385,17 +1377,17 @@ export class SmartxRestoreComponent implements OnInit, OnDestroy {
             isNewDisk: 'false'
           };
         } else {
-          const targetDatastore = find(this.targetDatastoreOptions, {
-            value: item.recoveryDatastore
-          });
+          // const targetDatastore = find(this.targetDatastoreOptions, {
+          //   value: item.recoveryDatastore
+          // });
           targetVolume = {
             name: item.targetDiskName,
             uuid: '',
-            datastore: {
-              poolId: item.recoveryDatastore,
-              name: targetDatastore.name,
-              details: targetDatastore?.extendInfo?.details
-            },
+            // datastore: {
+            //   poolId: item.recoveryDatastore,
+            //   name: targetDatastore.name,
+            //   details: targetDatastore?.extendInfo?.details
+            // },
             isNewDisk: 'true'
           };
         }
@@ -1438,7 +1430,6 @@ export class SmartxRestoreComponent implements OnInit, OnDestroy {
         });
       });
     } else {
-      console.log(this.recoveryDiskTableData?.data, 'item')
       return map(this.recoveryDiskTableData?.data, item => {
         const newDatastore = find(this.targetDatastoreOptions, {
           value: item.recoveryDatastore
@@ -1480,7 +1471,7 @@ export class SmartxRestoreComponent implements OnInit, OnDestroy {
     if (this.formGroup.value.restoreTo === RestoreV2LocationType.ORIGIN) {
       return null;
     }
-    return this.formGroup.value.targetServer[0]?.subType
+    return this.formGroup.value.targetServer[0]?.subType;
   }
 
   getRestoreLocation(): string {
@@ -1552,8 +1543,8 @@ export class SmartxRestoreComponent implements OnInit, OnDestroy {
   queryVMInfoById(agentId, vm) {
     const params = {
       agentId: agentId,
-      envId: vm.rootUuid, // 顶层CNWareID
-      resourceIds: [vm.parentUuid], // CNWare主机ID
+      envId: vm.rootUuid, // 顶层SmartXID
+      resourceIds: [vm.parentUuid], // SmartX主机ID
       pageNo: CommonConsts.PAGE_START_EXTRA,
       pageSize: CommonConsts.PAGE_SIZE_MAX,
       conditions: JSON.stringify({
@@ -1593,6 +1584,7 @@ export class SmartxRestoreComponent implements OnInit, OnDestroy {
         ? RestoreV2Type.FileRestore
         : this.restoreType,
       targetLocation: this.formGroup.value.restoreTo,
+      // 虚拟机磁盘文件
       subObjects: this.getSubObjects(),
       // 计算位置/目标位置的 uuid
       targetObject: this.getTargetObject(),
@@ -1604,7 +1596,10 @@ export class SmartxRestoreComponent implements OnInit, OnDestroy {
         resourceLockId: this.rowCopy.resource_id,
         // 计算位置/目标位置的类型
         restoreLocationType: this.getRestoreLocationType(),
-        restoreLocationUuid: this.formGroup.value.restoreTo === RestoreV2LocationType.ORIGIN ? null : this.getTargetObject()
+        restoreLocationUuid:
+          this.formGroup.value.restoreTo === RestoreV2LocationType.ORIGIN
+            ? null
+            : this.getTargetObject()
       }
     };
 

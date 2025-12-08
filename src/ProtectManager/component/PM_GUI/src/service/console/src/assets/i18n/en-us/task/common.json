@@ -1412,6 +1412,7 @@
   "virtual_plugin_smartx_storagepool_notavailable_label": "Failed to check the connectivity between target storage pool ({1}) to which volume ({0}) is to be restored and the client.",
   "virtual_plugin_smartx_storagepool_failed_label": "Failed to check the connectivity of the target storage pool.",
   "virtual_plugin_smartx_create_machine_label": "Creating VM ({1}) on host ({0})",
+  "virtual_plugin_smartx_create_machine_to_cluster_label":"Creating VM on host",
   "virtual_plugin_smartx_create_machine_failed_label": "Failed to create VM ({1}) on host ({0}).",
   "virtual_plugin_smartx_poweroff_machine_label": "Powering off VM ({0})",
   "virtual_plugin_smartx_poweroff_machine_failed_label": "Failed to power off VM ({0}).",
