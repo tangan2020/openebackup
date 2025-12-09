@@ -67,17 +67,13 @@ public:
 class SmartXVolumeHandler : public VolumeHandler {
 public:
     SmartXVolumeHandler() = delete;
-    SmartXVolumeHandler(std::shared_ptr<JobHandle> jobHandle, const VolInfo &volInfo, std::string jobId,
-        std::string subJobId) : VolumeHandler(jobHandle, volInfo, jobId, subJobId)
-    {
-        m_volumeAvailableStatus = SMARTX_DISK_STATUS_NORMAL;
-        m_volId = volInfo.m_uuid;
-    }
+    SmartXVolumeHandler(std::shared_ptr<JobHandle> jobHandle, const VolInfo &volInfo, std::string jobId, std::string subJobId);
     virtual ~SmartXVolumeHandler() {
         Close();
     }
     bool CheckAndAttachVolume();
     bool InitClient(const std::string &zbshosts);
+    int32_t InitializeVolumeInfo();
     bool IsClientInitialized(){
         return m_clientInitialized;
     }
@@ -147,6 +143,11 @@ private:
     //std::shared_ptr<SmartXClient> m_SmartXClient = nullptr;
     std::shared_ptr<CertManger> m_certMgr = nullptr;
     //SnapshotDiskInfo m_newCreateVolInfo;
+    bool m_isBackup = false;
+    uint64_t m_volSizeInBytes {0};
+    std::string m_serverId = "";
+    AppProtect::ApplicationEnvironment m_appEnv;
+    AppProtect::Application m_application;
     std::string m_taskId;
     SnapshotInfo m_snapshotInfo;
     std::string m_bus = "";

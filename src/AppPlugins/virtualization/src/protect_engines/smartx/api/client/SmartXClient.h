@@ -75,17 +75,6 @@ using AppProtect::ApplicationEnvironment;
 
 namespace SmartXPlugin {
 
-/* Error response body format:
- {
-  "code": "ResourceLocked",
-  "props": null,
-  "stack": "string",
-  "message": "string",
-  "status": 0,
-  "operationName": "string",
-  "path": "string"
-}
- */
 struct ResponseErrorMsg {
     std::string code;
     std::string props;
@@ -125,7 +114,6 @@ public:
     ~SmartXClient()
     {
         if (m_smartxSessionCache != nullptr) {
-            //DBGLOG("SmartXclient m_smartxSessionCache have ptr!");
             m_smartxSessionCache->DecreaseRegistreCnt();
         }
         this->Loginout();
@@ -137,7 +125,6 @@ public:
     int32_t GetSessionAndlogin(SmartXRequest &req, RequestInfo &requestInfo,
         int64_t &errorCode, std::string &errorDes, const bool &checkFlag = false);
     int32_t Loginout();
-    void ForceLogOut(const SmartXRequest &request);
     int32_t GetVersionInfo(SmartXRequest& req, ApplicationEnvironment& returnEnv);
     std::shared_ptr<ResponseModel> GetVersionInfo(SmartXRequest &req);
     int32_t GetResource(SmartXRequest &req, std::shared_ptr<ResponseModel> response, const QueryByPage &pageInfo,
@@ -153,31 +140,24 @@ public:
     std::shared_ptr<DeleteTaskResponse> UninstallOrDeleteDiskVolId(UninstallOrDeleteDiskRequest &req);
     std::shared_ptr<ResponseModel> DeleteSnapshotVolume(SmartXRequest &req);
     std::shared_ptr<CreateVMTaskResponse> BuildNewVm(BuildNewVMRequest &req);
-    //std::shared_ptr<MigrateHostsResponse> MigrateHosts(MigrateHostsRequest &req);
     std::shared_ptr<AttachvolumeSnapshotResponse> AttachVolumeSnapshot(AttachVolumeSnapshotRequest &req);
     std::shared_ptr<AsyncVMTaskResponse> AddDisk(AddDiskRequest &req);
-    //std::shared_ptr<AssociateHostResponse> AssociateHost(AssociateHostRequest &req);
-    //std::shared_ptr<RemoveAssociateHostResponse> RemoveAssociateHost(RemoveAssociateHostRequest &req);
     std::shared_ptr<GetVMDiskInfoResponse> GetVMDiskInfo(GetVMDiskInfoRequest &req);
     std::shared_ptr<GetVMVolumeInfoResponse> GetVMVolumeInfo(SmartXRequest &req);
     std::shared_ptr<GetDiskInfoOnStorageResponse> GetDiskInfoOnStorage(GetDiskInfoOnStorageRequest &req);
     std::shared_ptr<SmartXResponse> DetachDiskOnVM(DetachDiskOnVMRequest &req);
     std::shared_ptr<QueryTaskResponse> QueryTask(SmartXRequest &req);
-    //std::shared_ptr<QueryVMTaskResponse> QueryVMTasks(SmartXRequest &req, const std::string &domainId,        const std::string &status, const int32_t &start = 1, const int32_t &size = 500);
-    //std::shared_ptr<DeleteDiskOnStorageResponse> DeleteDiskOnStorage(DelDiskOnStorageRequest &req);
     std::shared_ptr<OrganizationResponse> GetOrganizationInfo(SmartXRequest &req);
     std::shared_ptr<DatacenterResponse> GetDatacenterInfo(SmartXRequest &req);
     std::shared_ptr<ClusterResponse> GetClusterInfo(SmartXRequest &req);
     std::shared_ptr<HostResponse> GetHostInfo(SmartXRequest &req);
     std::shared_ptr<GetIscsiLunSnapshotsResponse> GetIscsiLunSnapshots(SmartXRequest &req);
     std::shared_ptr<GetZBSVolumeIDbyLunIDResponse> GetZBSVolumeIDbyLunID(SmartXRequest &req);
-    //std::shared_ptr<GetVMInfoResponse> GetVmInfo(SmartXRequest &req);
-    //std::shared_ptr<StoragePoolResponse> SearchStoragePool(SmartXRequest &req,        const std::string &hostId, const std::string &nameLike, const NameType &nameType);
-    //std::shared_ptr<PortGroupResponse> GetPortGroupInfo(SmartXRequest &req,        const std::string &hostId);
+    std::shared_ptr<AsyncVMTaskResponse> DeleteVolume(SmartXRequest &req);
     std::shared_ptr<DeleteTaskResponse> DeleteVM(SmartXRequest &req);
     std::shared_ptr<DeleteTaskResponse> DeleteVMSnapshot(SmartXRequest &req);
-    std::shared_ptr<AsyncVMTaskResponse> PowerOnVM(SmartXRequest &req);
-    std::shared_ptr<AsyncVMTaskResponse> PowerOffVM(SmartXRequest &req);
+    std::shared_ptr<AsyncVMTaskResponse> PowerOnVM(SmartXRequest &req, bool &bAlreadyOn);
+    std::shared_ptr<AsyncVMTaskResponse> PowerOffVM(SmartXRequest &req, bool &bAlreadyOff);
     std::shared_ptr<AsyncVMTaskResponse> UpdateVM(UpdateVMRequest &req);
     std::shared_ptr<CreateVolumeResponse> CreateVolume(CreateVolumeRequest &req);
     std::shared_ptr<GetVMNicInfoResponse> GetVMInterfaceInfo(SmartXRequest &req);
@@ -206,13 +186,12 @@ protected:
     bool SetSession(const SmartXRequest &request, RequestInfo &requestInfo);
     bool BuildLoginBody(std::string &body);
     int32_t SendRequest(std::shared_ptr<ResponseModel> response, SmartXRequest &req, RequestInfo &requestInfo,
-        std::string &errorDes, int64_t &errorCode);
+        std::string &errorDes, int64_t &errorCode, int32_t retryNum = 0);
     int32_t DoSendRequest(std::shared_ptr<ResponseModel> response,
         SmartXRequest &req, RequestInfo &requestInfo, std::string &errorDes, int64_t &errorCode);
     int32_t ResponseSuccessHandle(SmartXRequest &req, RequestInfo &requestInfo,
         std::shared_ptr<ResponseModel> &response, std::string &errorDes, int64_t &errorCode);
     void DelayTimeSendRequest();
-    void SetResourceParams(RequestInfo &requestInfo, SmartXRequest &req, SmartXType &parentType);
     int32_t ParseErrorBody(const std::shared_ptr<ResponseModel> &response, int64_t &errorCode, std::string &errorDes);
     bool NeedRetry(std::shared_ptr<ResponseModel> response, SmartXRequest &req,
         RequestInfo &requestInfo, std::string &errorDes, int64_t &errorCode);

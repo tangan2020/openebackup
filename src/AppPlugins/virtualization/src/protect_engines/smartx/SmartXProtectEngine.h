@@ -66,15 +66,12 @@ public:
     int32_t ReplaceVolume(const VolInfo &volObj) override;
     // machine
     int32_t CreateMachine(VMInfo &vmInfo) override;
-    //int32_t DoCreateMachine(VMInfo &vmInfo,        const AddDomainRequest &addDomainInfo, BuildNewVMRequest &createVmReq);
     int32_t DeleteMachine(const VMInfo &vmInfo) override;
     int32_t RenameMachine(const VMInfo &vmInfo, const std::string &newName) override;
     int32_t PowerOnMachine(const VMInfo &vmInfo) override;
     int32_t DoPowerOnMachine(const VMInfo &vmInfo);
     int32_t PowerOffMachine(const VMInfo &vmInfo) override;
-    int32_t DoPowerOffMachine(const VMInfo &vmInfo);
-    //int32_t AddBridgeInterface(const std::string &vmId, std::vector<AddBridgeInterfaceRequest> &InterfaceList);
-    //int32_t DoAddNetworkCard(const std::string vmId, const AddBridgeInterfaceRequest &req);
+    int32_t DoPowerOffMachine(const VMInfo &vmInfo);    
 
     // scheduler
     int32_t AllowBackupInLocalNode(const AppProtect::BackupJob& job, int32_t &errorCode) override;
@@ -106,27 +103,18 @@ public:
     // cluster
     void DiscoverHostCluster(ApplicationEnvironment& returnEnv, const ApplicationEnvironment& appEnv) override;
     void DiscoverAppCluster(ApplicationEnvironment& returnEnv, const ApplicationEnvironment& appEnv,
-        const Application& application) override;
-    bool IfDeleteLatestSnapShot() override;
+        const Application& application) override;    
 
     bool InitClient(int64_t& errorCode, std::string &errorDes);
     bool AppInitClient(int64_t& errorCode, std::string &errorDes);
     int32_t FindSourceVol(const std::string &id, VolInfo &volInfo);
-    int32_t FindTargetVol(const std::string &id, const VMInfo &vmInfo, VolInfo &targetVol);
     int32_t RestoreVolMetadata(VolMatchPairInfo &volPairs, const VMInfo &vmInfo) override;
 
 protected:
     void SetAppEnv(const ApplicationEnvironment &appEnv);
     void SetCommonInfo(SmartXRequest &req);
     bool CheckTaskStatus(const std::string &taskId, bool cache = false/*, std::string &errMsg=""*/);
-    int32_t PrepareStorage(std::string &storeId, std::string &storageId);
-    int32_t PrepareStorageDevice(std::string &storeId);
-    int32_t PrepareStoragePool(const std::string &storeId, std::string &resourceId,
-        std::string &storageId, std::string &liveStorageName);
-    int32_t DoCreateLiveMount(const VMInfo &copyVm, VMInfo &newVm,
-        std::string &storeId, std::string &storageId);
     int32_t DoCreateMachine(VMInfo &vmInfo, BuildNewVMRequest &createVmReq);
-    int32_t AddBridgeInterface(const std::string &vmId, std::vector<VMInfoResponseItem::VmNic> &InterfaceList);
     // preHook
     bool InitJobPara();
     bool InitCancelLiveMountJobPara(const std::shared_ptr<ThriftDataBase> &jobInfo);
@@ -136,13 +124,10 @@ protected:
     void FormVolumeInfo(const Json::Value &targetVolume, VolInfo &volObj, DatastoreInfo &storage);
     int32_t LoadCopyVolumeMatadata(const std::string &volId, VolInfo &volInfo);
     int32_t InitParaAndGetTargetVolume(const ApplicationResource &targetVol, Json::Value &targetVolume);
-    int32_t GetDiskFromVMInfo(const std::string &volName, VolInfo &newVol);
     int32_t FormatDomainDiskDev(VMInfo &vmInfo, CreateNewVMRequestItem &reqInfo);
     int32_t FormatDomainInterface(VMInfo &vmInfo, CreateNewVMRequestItem &reqInfo);
-    //bool ParseStorage(const Json::Value &targetVolume, DatastoreInfo &storage, StoragePool &pool);
     void FinishLastTaskCache();
-    bool FinishLastMigrate();
-
+    
     // common
     template<typename T>
     bool CommonCheckResponse(const T &response)
@@ -159,28 +144,15 @@ protected:
     }
     bool CheckSmartXVersion();
     int32_t GetSmartXVersion(std::string &version);
-    //void SetOsVersion(AddDomainRequest &domainInfo);
     int32_t ConnectToEnv(const AppProtect::ApplicationEnvironment &env);
     int32_t CheckStorageConnectionBackup(const VolInfo &volInfo, int32_t &erroCode);
     void CheckCertIsExist(int32_t &errorCode);
-    int32_t CheckProtectEnvConn(const AppProtect::ApplicationEnvironment &env,
-        const std::string &vmId, int32_t &errorCode);
     bool CheckVolIsInStorage(const std::string &volName);
     int32_t GetWhiteListForLivemount(std::string &ipStr) override;
-    int32_t GetIpStrForLivemount();
     int32_t GetNewVMMachineInfo();
-    //int32_t FormatLiveDiskDev(VMInfo vmInfo, AddDomainRequest &domainInfo);
-    bool CheckStore(const std::string &nfsIp, std::string &storeId);
-    bool CheckDiskStatus(const DomainDiskInfoResponse &diskInfo);
-    bool CheckLunDisk(const DomainDiskInfoResponse &diskInfo);
-    bool CheckDisk();
     std::string GetNameFromSourcefile(std::string sourceName);
-    //int32_t QueryVmInfoByName(const std::string &name, DomainListResponse &dInfo);
     bool CheckHostStatus(int32_t &statusFlag, const std::string &hostId);
     bool CheckHostBeforeRecover(const VMInfo &vmObj);
-    //bool CheckCpuLimit(const uint32_t &coresNum);
-    //void SetConfigInfo(AddDomainRequest &domainInfo);
-    int32_t HealthDomain(const std::string &domainId);
     int32_t ProcessBridgeInterface(const VMInfo &vmInfo);
     int32_t ShutDownBridgeInterface(const VMInfo &vmInfo);
     bool DoShutDownBridgeInterface(const VMInfo &vmInfo);
@@ -189,13 +161,10 @@ protected:
     bool GetNewAttachDev(const std::vector<std::string> &beforeDevList);
     std::string GetAppHostId();
     std::string GetAppHostName();
-    std::string GetHostName();
     int32_t GetStorageDriverType(const int32_t &poolType, const int32_t &originType);
     std::string GetStoragePreallocation(const int32_t &poolType,
         const std::string &originAlloc, const std::string &diskName = "");
-    //void ConfigDomainInfo(const SmartXVMInfo &cwVmInfo, AddDomainRequest &domainInfo);    
-    bool CheckVMNotMigrate(const std::string &domainId);
-
+    
     // volume
     bool GetVolInfoOnStorage(const std::string &volId, SmartXDiskInfo &volumeDetail);
     std::string GetBusDevStr(const std::string &volId, const DomainDiskInfoResponse &disksInfo);
@@ -208,26 +177,15 @@ protected:
     bool QueryCreateSnapshotTask(const std::string &snapShotTaskId, const std::string snapshotId,
         std::vector<VMDiskInfo> &snapshotInfoList);
     bool SetVolSnapInfo(const VMDiskInfo &disk, VolSnapInfo &volSnap, const std::string &vmSnapShotId);
-    //void FillTargetDisksToSnapshotMsg(CustomDomainSnapshotReq &reqCustom);
     bool GetSnapshotResult(const std::string &snapShotTaskId, SnapshotInfo &snapshot, std::string &errCode);
-    bool DelVolumeByVolId(const std::string &volId);
     int32_t DeleteCommonSnapshot(const SnapshotInfo &snapshot);
-    int32_t DeleteCephSnapshot(const std::string &cephSnapFlag);
     bool GetVolDevOnVm(const std::string &volId, const std::string &vmId, std::string &dev);
     bool GetSnapshotOriginVolInfo(const std::string &volId, DomainDiskDevicesResp &deviceInfo);
-    //int32_t DoGetDiskFromVMInfo(const DomainDiskInfoResponse &disksInfo,        const std::string &volName, VolInfo &newVol);
-    bool FormLiveVolumeMap(const VMInfo &liveVm, const std::string &storageId,
-        const std::string &storageName);
-    //int32_t FormatLiveInterface(AddDomainRequest &domainInfo);
     int32_t CreateStoragePool(std::string &name,
         const std::string &hostId, const std::string &resourceId, std::string &storageId);
     int32_t DoCreateStoragePool(const std::string &name,
         const std::string &hostId, const std::string &resourceId);
     int32_t ScanNfsStorage(const std::string &storeId);
-    //int32_t GetStorageId(const std::string &hostId, const std::string &resourceId,
-    //    const std::string &name, const NameType &nameType, std::string &storageId);
-    //int32_t GetResStoragePool(const std::string &hostId, const std::string &resourceId, const std::string &name,
-    //    const NameType &nameType, StoragePool &storagePool);
     int32_t GetResourceId(const std::string &name, const std::string &storeId, std::string &resourceId);
     int32_t GetResourceIdRetry(const std::string &storeId, std::string &resourceId);
     int32_t AddNfs(const std::string &name, const std::string &hostId, const std::string &nfsIp);
@@ -241,12 +199,7 @@ protected:
     bool CheckVolPreSnapshotValidity(const DomainDiskDevicesResp &currVol, const VolSnapInfo &snapshotVol);
     bool CheckPreSnapShotValidity(const AppProtect::BackupJob &job, const std::vector<VolSnapInfo> &lastVolList);
     int32_t CreateDiskByCopy(const VolInfo &copyVol, VolInfo &dstVolInfo, DatastoreInfo &storage);
-    //bool AddLiveVolMigReq(const DomainDiskInfoResponse &liveVols,
-    //    const ApplicationResource &sub, MigrationRequest &migReq);
     int32_t DoMigrateLiveVolume(const VMInfo &liveVm);
-    //int32_t PutInMigrateParams(MigrationRequest &migReq, const std::string &domainId,
-    //    std::shared_ptr<GetVMDiskInfoResponse> &diskResponse);
-    //bool GetStorageName(const std::string &poolId, std::string &poolName);
     bool GetHostName(const std::string &hostId, std::string &hostName);
     std::shared_ptr<GetIscsiLunSnapshotsResponse> GetIscsiLunSnapshotID(const std::string &lunId, std::string &snapId);
     std::string GetZBSVolumeIDbyVolID(const std::string &lunId);
@@ -259,39 +212,32 @@ protected:
     bool SetVolListInfo2VMInfo(const SmartXVMInfoList &sxVmInfo, VMInfo &vmInfo);
     bool DoGetMachineMetadata(const std::string &vmId);
     bool CheckVMStatus();
-    //bool ModifyDevBoots(const string &vmId, const UpdateDomainBootRequest &UpdateReq);
-    //bool ModifyVMDevBoots(const DomainListResponse &domainInfo, VMInfo vmInfo);
     bool ModifyVMDevBootsForDiskRestore();
-    //bool ModifyLiveDevBoots(const DomainListResponse &domainInfo, VMInfo vmInfo);
     bool ModifyBootDisk(const VolInfo &volObj, const std::string &vmId);
     void WaitVMTaskEmpty(const std::string &domainId);
 
     int32_t PostProcessCreateMachine(VMInfo &vmInfo);
-    //int32_t FormatLiveMachineParam(const VMInfo &vmInfo, AddDomainRequest &domainInfo);
     int32_t BuildLiveVm(const VMInfo &liveVm, VMInfo &newVm,
         const std::string &storageId, const std::string &storageName);
-    //int32_t PostOperationLiveMount(const VMInfo &liveVm, VMInfo &newVm,
-    //    const DomainListResponse &dInfo);
     int32_t DoBuildLiveVm(const VMInfo &liveVm, VMInfo &newVm,
         const std::string &storageId, const std::string &storageName);
-    int32_t GetTargetDomainId(std::string &domainId);
     int32_t FormatCreateMachineParam(VMInfo &vmInfo, CreateNewVMRequestItem &domainInfo);
     int32_t GetNewVMMachineName(std::string &vmName);
     int32_t GetNewVMLocationInfo(NewLocation &location);
     int32_t GenVolPairLocationNew(
         VMInfo &vmObj, const VolInfo &copyVol, const std::string &dstVolId, VolMatchPairInfo &volPairs);
     int32_t GenVolPairLocationOriginal(
-        VMInfo &vmObj, const VolInfo &copyVol, const ApplicationResource &targetVol, VolMatchPairInfo &volPairs);
+        VMInfo &vmObj, const VolInfo &copyVol, const std::string &dstVolId, VolMatchPairInfo &volPairs);
     int32_t DoGenVolPairForDiskRestore(
         VMInfo &vmObj, const VolInfo &copyVol, const ApplicationResource &targetVol, VolMatchPairInfo &volPairs);
     bool CheckIsNewDisk(const VolInfo &copyVol, Json::Value &targetVolume, VolMatchPairInfo &volPairs);
     bool CheckVMNameValidity(const std::string &vmName);
     int32_t CheckVMNameUnique(const std::string &vmName);
     int32_t CheckHostArchitectures(const VMInfo &vmObj, std::string &copyArch, std::string &targetArch);
-    int32_t GetCopyHostArch(const VMInfo &vmObj, uint32_t &iCopyArch, std::string &copyArch);
-    int32_t GetTargetHostArch(uint32_t &iTargetHostArch, std::string &targetArch);
+    int32_t GetCopyHostArch(const VMInfo &vmObj, std::string &copyArch);
+    int32_t GetTargetHostArch(std::string &targetArch);
+    std::string GetHostArch(std::string hostId);
     int32_t CheckStoragePoolRestore(const std::vector<ApplicationResource> &restoreSubObjects);
-    //int32_t FindTargetPool(const std::string &volName, const std::string &poolId, const StoragePoolInfo &poolInfo);
     int32_t GetTargetPoolIDList(const ApplicationResource &targetVol,
         std::set<std::tuple<std::string, std::string, std::string>> &poolList);
     bool GetReserveCopyOption(bool &isReserved);
@@ -304,7 +250,6 @@ protected:
     bool GetStoragePoolOfSpecifiedVol(const std::string volDev,
         std::shared_ptr<GetVMDiskInfoResponse> &resp, std::unordered_set<std::string> &poolList);
     bool GetTargetStoragePoolListBackup(std::unordered_set<std::string> &poolList);
-    //bool CheckStorageUsage(const StoragePool &pool, const int32_t &storageLimit);
     int32_t GetStorageLimit();
     bool CheckStorage();
     int32_t FillCreateNewVMRequests(const VMInfo& vmInfo, CreateNewVMRequestItem& requests);
@@ -314,7 +259,6 @@ protected:
     void SaveLiveMountStorageInfo(VMInfo &liveVm, std::string &storeId, std::string &storageId);
     bool GetLiveMountStorageInfo(const VMInfo &liveVm, std::string &storeId, std::string &storageId);
     bool RemoveStorage(const std::string &storageId);
-    //int32_t QueryAgentHostStoragePoolList(StoragePoolInfo &poolInfo, const std::string &poolId = "");
     int32_t GetTargetVolumeDatastoreParam(
         const Json::Value &targetVolume, DatastoreInfo &storage, bool existingDiskRestore);
     std::string GetPreallocation(const VolInfo &volObj, const DomainDiskDevicesResp &diskInfo);

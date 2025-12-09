@@ -846,8 +846,12 @@ struct VmDisks {
     std::vector<MountNewCreateDisksParams> m_mountNewCreateDisks;
 
     BEGIN_SERIAL_MEMEBER
-    SERIAL_MEMBER_TO_SPECIFIED_NAME(m_mountDisks, mount_disks)
-    SERIAL_MEMBER_TO_SPECIFIED_NAME(m_mountNewCreateDisks, mount_new_create_disks)
+    if (!m_mountDisks.empty()){
+            SERIAL_MEMBER_TO_SPECIFIED_NAME(m_mountDisks, mount_disks)
+    }
+    if (!m_mountNewCreateDisks.empty()){
+            SERIAL_MEMBER_TO_SPECIFIED_NAME(m_mountNewCreateDisks, mount_new_create_disks)
+    }
     END_SERIAL_MEMEBER
 };
 

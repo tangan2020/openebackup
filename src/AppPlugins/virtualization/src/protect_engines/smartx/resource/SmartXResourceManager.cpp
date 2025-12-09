@@ -344,7 +344,7 @@ int32_t SmartXResourceManager::GetHost(ResourceResultByPage &page, SmartXRequest
             Json::Value hostDetails;
             hostDetails["isMaintain"] = (host.m_host_state.m_state == "MAINTENANCE_MODE") ? "1" : "0";
             hostDetails["status"] = (host.m_host_state.m_state == "IN_USE") ? "RUNNING" : "UNKNOWN";
-            hostDetails["cpuArchitecture"] = host.m_compatible_cpu_models.empty() ? "" : host.m_compatible_cpu_models.front();
+            hostDetails["cpuArchitecture"] = GetClusterArch(req, host.m_cluster.m_id);
             hostDetails["remark"] = host.m_data_ip;
             hostDetails["ip"] = host.m_management_ip;
             Json::FastWriter jsonWriter;
@@ -525,6 +525,7 @@ int32_t SmartXResourceManager::GetDisks(ResourceResultByPage &page, SmartXReques
                 hostDetails["bootOrder"] = std::to_string(diskInfo.m_boot);
                 hostDetails["status"] = volInfo.m_mounting ? "1" : "0";
                 hostDetails["size"] = volInfo.m_used_size;
+                hostDetails["volsizeInBytes"] = volInfo.m_size;
                 hostDetails["bus"] = diskInfo.m_bus;
                 hostDetails["storage"] = volInfo.m_local_id;
                 hostExtendInfo["storageId"] = volInfo.m_lun.m_id;
@@ -626,356 +627,22 @@ bool SmartXResourceManager::GetResourceType(std::string &subType)
     }    
 }
 
-
-/*int32_t SmartXResourceManager::SetResourceUrl(SmartXRequest &req, const std::string &subType)
+std::string SmartXResourceManager::GetClusterArch(SmartXRequest &req, std::string clusterId)
 {
-    if (urlMap.find(subType) == urlMap.end()) {
-        ERRLOG("Type not find! Str: %s", subType.c_str());
-        return FAILED;
+    req.SetResourceId(clusterId);
+    std::shared_ptr<ClusterResponse> responsec = m_smartxClient->GetClusterInfo(req);
+    if (responsec == nullptr)
+    {
+        ERRLOG("GetCluster failed.");
+        return "UNKNOWN";
     }
-    req.SetResourceId(m_vmId);
-    if (subType == "SmartXDisk") {
-        req.url = req.url + "/v2/api/get-vm-disks";
-    } else {
-        req.url = req.url + "/v2/api/get-" + urlMap[subType];
+    auto clusterInfo = responsec->GetClusterInfo();
+    if (clusterInfo.m_responses.empty())
+    {
+        ERRLOG("Empty Cluster response.");
+        return "UNKNOWN";
     }
-    if (subType == "SmartXVm") {
-        req.url = m_vmId.empty() ? req.url : req.url + "/" + m_vmId;
-        Json::Value extendJson;
-        if (!Module::JsonHelper::JsonStringToJsonValue(m_appEnv.extendInfo, extendJson)) {
-            ERRLOG("SetResourceUrl JsonStringToJsonValue error, str: %s", m_appEnv.extendInfo.c_str());
-            return false;
-        }
-        std::string domain = extendJson.isMember("nameLike") ? extendJson["nameLike"].asString() : "";
-        req.SetDomain(domain);
-    }
-    INFOLOG("Get Type url: %s", req.url.c_str());
-    return SUCCESS;
+    return clusterInfo.m_responses.front().m_architecture;
 }
 
-int32_t SmartXResourceManager::ParseResponse(ResourceResultByPage &page, std::shared_ptr<ResponseModel> response,
-    const std::string &subType)
-{
-    Json::Value jsonValue;
-    std::vector<ApplicationResource> resourceResults;
-    if (!Module::JsonHelper::JsonStringToJsonValue(response->GetBody(), jsonValue)) {
-        ERRLOG("JsonStringToJsonValue response Body error.");
-        return FAILED;
-    }
-    Json::Value conditionJson;
-    if (!Module::JsonHelper::JsonStringToJsonValue(m_condition.conditions, conditionJson)) {
-        ERRLOG("JsonStringToJsonValue error, str: %s", m_condition.conditions.c_str());
-        return FAILED;
-    }
-    ParseJsonValue(jsonValue, conditionJson, resourceResults, subType);
-    page.__set_items(resourceResults);
-    if (jsonValue.isMember("start") && jsonValue.isMember("total") && jsonValue.isMember("size")) {
-        page.__set_pageNo(jsonValue["start"].asInt());
-        page.__set_total(jsonValue["total"].asInt());
-        page.__set_pageSize(jsonValue["size"].asInt());
-    }
-    return SUCCESS;
-}
-
-void SmartXResourceManager::ParseJsonValue(const Json::Value &jsonValue, const Json::Value &conditionJson,
-    std::vector<ApplicationResource> &resourceResults, const std::string &subType)
-{
-    if (jsonValue.isMember("data") && jsonValue["data"].isArray()) {
-        for (auto &items : jsonValue["data"]) {
-            if (!items.isObject()) {
-                ERRLOG("Get data item error, item str: %s", WIPE_SENSITIVE(items.toStyledString()).c_str());
-            }
-            if (conditionJson.isMember("isTree") && (conditionJson["isTree"].asString() == "1") && items.isMember(
-                "clusterId") && (!items["clusterId"].asString().empty())) {
-                continue;
-            }
-            ApplicationResource result;
-            if (SetResourceResult(result, items, subType) != SUCCESS) {
-                ERRLOG("Set resource result error, item str: %s",
-                    WIPE_SENSITIVE(items.toStyledString()).c_str());
-            } else {
-                resourceResults.emplace_back(result);
-            }
-        }
-    } else if (subType == "SmartXDisk" && jsonValue.isMember("diskDevices") && jsonValue["diskDevices"].isArray()) {
-        for (auto &items : jsonValue["diskDevices"]) {
-            if (!items.isObject()) {
-                ERRLOG("Get data item error, item str: %s",
-                    WIPE_SENSITIVE(items.toStyledString()).c_str());
-            }
-            ApplicationResource result;
-            if (SetResourceResult(result, items, subType) != SUCCESS) {
-                ERRLOG("Set resource result error, item str: %s",
-                    WIPE_SENSITIVE(items.toStyledString()).c_str());
-            } else {
-                resourceResults.emplace_back(result);
-            }
-        }
-    } else if (subType == "SmartXVm" && !m_vmId.empty()) {
-        ApplicationResource result;
-        SetUuidVm(result, jsonValue);
-        resourceResults.emplace_back(result);
-        return;
-    }
-}
-
-int32_t SmartXResourceManager::SetResourceResult(ApplicationResource &result, const Json::Value &items,
-    const std::string &subType)
-{
-    result.__set_type("SmartX");
-    if (m_resourceFuncMap.find(subType) == m_resourceFuncMap.end()) {
-        ERRLOG("Subtype not find! Str: %s", subType.c_str());
-        return FAILED;
-    }
-    auto func = m_resourceFuncMap[subType];
-    if (func(result, items) != SUCCESS) {
-        ERRLOG("Set resource failed! subType: %s, Items: %s",
-            subType.c_str(), WIPE_SENSITIVE(items.toStyledString()).c_str());
-        return FAILED;
-    }
-    return SUCCESS;
-}
-
-int32_t SmartXResourceManager::SetOrganization(ApplicationResource &result, const Json::Value &items)
-{
-    result.__set_subType("SmartXOrganization");
-    INFOLOG("Set resource Items: %s, %s", items["name"].asString().c_str(), items["id"].asString().c_str());
-    if (items.isMember("name") && items.isMember("id") && items.isMember("remark")) {
-        INFOLOG("Set resource Items: %s, %s", items["name"].asString().c_str(), items["id"].asString().c_str());
-        result.__set_name(items["name"].asString());
-        result.__set_id(items["id"].asString());
-        result.__set_parentId(m_appEnv.id);
-        result.__set_parentName(m_appEnv.name);
-        Json::Value hostExtendInfo;
-        Json::Value hostDetails;
-        hostDetails["remark"] = items["remark"].asString();
-        Json::FastWriter jsonWriter;
-        std::string detail = jsonWriter.write(hostDetails);
-        Utils::RemoveSpecialSymbols(detail);
-        hostExtendInfo["details"] = detail;
-        hostExtendInfo["remark"] = items["remark"].asString();
-        result.__set_extendInfo(jsonWriter.write(hostExtendInfo));
-        return SUCCESS;
-    }
-    return FAILED;
-}
-
-int32_t SmartXResourceManager::SetDatacenter(ApplicationResource &result, const Json::Value &items)
-{
-    result.__set_subType("SmartXHostPool");
-    INFOLOG("Set resource Items: %s, %s", items["name"].asString().c_str(), items["id"].asString().c_str());
-    if (items.isMember("name") && items.isMember("id") && items.isMember("remark")) {
-        INFOLOG("Set resource Items: %s, %s", items["name"].asString().c_str(), items["id"].asString().c_str());
-        result.__set_name(items["name"].asString());
-        result.__set_id(items["id"].asString());
-        result.__set_parentId(m_appEnv.id);
-        result.__set_parentName(m_appEnv.name);
-        Json::Value hostExtendInfo;
-        Json::Value hostDetails;
-        hostDetails["remark"] = items["remark"].asString();
-        Json::FastWriter jsonWriter;
-        std::string detail = jsonWriter.write(hostDetails);
-        Utils::RemoveSpecialSymbols(detail);
-        hostExtendInfo["details"] = detail;
-        hostExtendInfo["remark"] = items["remark"].asString();
-        result.__set_extendInfo(jsonWriter.write(hostExtendInfo));
-        return SUCCESS;
-    }
-    return FAILED;
-}
-
-int32_t SmartXResourceManager::SetHost(ApplicationResource &result, const Json::Value &items)
-{
-    result.__set_subType("SmartXHost");
-    if (items.isMember("name") && items.isMember("id")) {
-        result.__set_name(items["name"].asString());
-        result.__set_id(items["id"].asString());
-    }
-    if (items.isMember("isMaintain") && items.isMember("isConnected") && items.isMember("cpuArchitecture")
-        && items.isMember("remark") && items.isMember("ip")) {
-        Json::Value hostExtendInfo;
-        Json::Value hostDetails;
-        hostDetails["isMaintain"] = items["isMaintain"].asBool() ? "1" : "0";
-        hostDetails["status"] = items["isConnected"].asBool() ? "1" : "0";
-        hostDetails["cpuArchitecture"] = items["cpuArchitecture"];
-        hostDetails["remark"] = items["remark"].asString();
-        hostDetails["ip"] = items["ip"].asString();
-        Json::FastWriter jsonWriter;
-        std::string detail = jsonWriter.write(hostDetails);
-        Utils::RemoveSpecialSymbols(detail);
-        hostExtendInfo["details"] = detail;
-        hostExtendInfo["remark"] = items["remark"].asString();
-        hostExtendInfo["status"] = items["isConnected"].asBool() ? "1" : "0";
-        result.__set_extendInfo(jsonWriter.write(hostExtendInfo));
-    }
-    if (items.isMember("clusterName") && items.isMember("clusterId") && !items["clusterId"].empty()) {
-        result.__set_parentId(items["clusterId"].asString());
-        result.__set_parentName(items["clusterName"].asString());
-        return SUCCESS;
-    }
-    if (items.isMember("poolName") && items.isMember("poolId")) {
-        result.__set_parentId(items["poolId"].asString());
-        result.__set_parentName(items["poolName"].asString());
-        return SUCCESS;
-    }
-    return FAILED;
-}
-
-int32_t SmartXResourceManager::SetCluster(ApplicationResource &result, const Json::Value &items)
-{
-    result.__set_subType("SmartXCluster");
-    if (items.isMember("name") && items.isMember("id")) {
-        result.__set_name(items["name"].asString());
-        result.__set_id(items["id"].asString());
-    }
-    if (items.isMember("poolName") && items.isMember("poolId") && items.isMember("remark")) {
-        result.__set_parentId(items["poolId"].asString());
-        result.__set_parentName(items["poolName"].asString());
-        Json::Value hostExtendInfo;
-        Json::Value hostDetails;
-        hostDetails["remark"] = items["remark"].asString();
-        Json::FastWriter jsonWriter;
-        std::string detail = jsonWriter.write(hostDetails);
-        Utils::RemoveSpecialSymbols(detail);
-        hostExtendInfo["details"] = detail;
-        hostExtendInfo["remark"] = items["remark"].asString();
-        result.__set_extendInfo(jsonWriter.write(hostExtendInfo));
-        return SUCCESS;
-    }
-    return FAILED;
-}
-
-int32_t SmartXResourceManager::SetVm(ApplicationResource &result, const Json::Value &items)
-{
-    result.__set_subType("SmartXVm");
-    if (items.isMember("name") && items.isMember("id")) {
-        result.__set_name(items["name"].asString());
-        result.__set_id(items["id"].asString());
-    }
-    if (items.isMember("status") && items.isMember("remark") && items.isMember("osType")
-        && items.isMember("osVersion") && items.isMember("bridgeInterfaces")) {
-        Json::Value hostExtendInfo;
-        Json::Value hostDetails;
-        if (items["remark"].asString() == MGM_NODE_REMARK) {
-            WARNLOG("Find MGM node %s, skip!", items["name"].asString().c_str());
-            return FAILED;
-        }
-        hostDetails["status"] = items["status"].asString();
-        hostDetails["remark"] = items["remark"].asString();
-        hostDetails["osVersion"] = items["osVersion"].asString();
-        hostDetails["osType"] = items["osType"].asInt();
-        std::string ip = "";
-        for (const auto &inter : items["bridgeInterfaces"]) {
-            if (inter.isMember("ip") && !inter["ip"].asString().empty()) {
-                ip = ip + inter["ip"].asString() + ",";
-            }
-        }
-        if (!ip.empty()) {
-            ip.pop_back();
-        }
-        hostDetails["ip"] = ip;
-        Json::FastWriter jsonWriter;
-        std::string detail = jsonWriter.write(hostDetails);
-        Utils::RemoveSpecialSymbols(detail);
-        hostExtendInfo["os_type"] = "other";
-        hostExtendInfo["remark"] = items["remark"].asString();
-        hostExtendInfo["status"] = items["status"].asString();
-        if (osTypeMap.count(items["osType"].asInt()) != 0) {
-            hostExtendInfo["os_type"] = osTypeMap[items["osType"].asInt()];
-        }
-        hostExtendInfo["details"] = detail;
-        result.__set_extendInfo(jsonWriter.write(hostExtendInfo));
-    }
-    if (items.isMember("hostName") && items.isMember("hostId")) {
-        result.__set_parentId(items["hostId"].asString());
-        result.__set_parentName(items["hostName"].asString());
-        return SUCCESS;
-    }
-    return FAILED;
-}
-
-int32_t SmartXResourceManager::SetUuidVm(ApplicationResource &result, const Json::Value &items)
-{
-    result.__set_subType("SmartXVm");
-    if (items.isMember("name") && items.isMember("id")) {
-        result.__set_name(items["name"].asString());
-        result.__set_id(items["id"].asString());
-    }
-    if (items.isMember("status") && items.isMember("remark") && items.isMember("osType")
-        && items.isMember("osVersion") && items.isMember("bootType")) {
-        Json::Value hostExtendInfo;
-        Json::Value hostDetails;
-        hostDetails["status"] = items["status"].asString();
-        hostDetails["remark"] = items["remark"].asString();
-        hostDetails["osVersion"] = items["osVersion"].asString();
-        hostDetails["osType"] = items["osType"].asInt();
-        hostDetails["bootType"] = std::to_string(items["bootType"].asInt());
-        Json::FastWriter jsonWriter;
-        std::string detail = jsonWriter.write(hostDetails);
-        Utils::RemoveSpecialSymbols(detail);
-        hostExtendInfo["os_type"] = "other";
-        hostExtendInfo["remark"] = items["remark"].asString();
-        hostExtendInfo["status"] = items["status"].asString();
-        if (osTypeMap.count(items["osType"].asInt()) != 0) {
-            hostExtendInfo["os_type"] = osTypeMap[items["osType"].asInt()];
-        }
-        hostExtendInfo["details"] = detail;
-        result.__set_extendInfo(jsonWriter.write(hostExtendInfo));
-    }
-    if (items.isMember("hostName") && items.isMember("hostId")) {
-        result.__set_parentId(items["hostId"].asString());
-        result.__set_parentName(items["hostName"].asString());
-        return SUCCESS;
-    }
-    return SUCCESS;
-}
-int32_t SmartXResourceManager::SetDisk(ApplicationResource &result, const Json::Value &items)
-{
-    result.__set_subType("SmartXDisk");
-    result.__set_parentId(m_appEnv.id);
-    result.__set_parentName(m_appEnv.name);
-    if (items.isMember("volId") && items.isMember("dev")) {
-        result.__set_name(items["dev"].asString());
-        result.__set_id(items["volId"].asString());
-    }
-    if (!items["status"]) {
-        ERRLOG("Disk status failed! Status: %s", items["status"].asString().c_str());
-        return FAILED;
-    }
-    if (items.isMember("bootOrder") && items.isMember("capacity") && items.isMember("storagePoolId")
-        && items.isMember("bus") && items.isMember("storagePoolName") && items.isMember("dev"),
-        items.isMember("sourceFile") && items.isMember("preallocation")) {
-        std::vector<std::string> sourceFileSpliteStrs;
-        (void)boost::split(sourceFileSpliteStrs, items["sourceFile"].asString(),
-            boost::is_any_of("/"));
-        if (sourceFileSpliteStrs.back().empty()) {
-            WARNLOG("Get empty sourceFileSpliteStrs sourcefile: %s",
-                items["sourceFile"].asString());
-            return FAILED;
-        }
-        Json::Value hostExtendInfo;
-        Json::Value hostDetails;
-        hostDetails["name"] = sourceFileSpliteStrs.back();
-        hostDetails["bootOrder"] = items["bootOrder"].asString();
-        hostDetails["status"] = items["status"].asBool() ? "1" : "0";
-        hostDetails["size"] = items["capacity"];
-        hostDetails["storageId"] = items["storagePoolId"].asString();
-        hostDetails["storage"] = items["storagePoolName"].asString();
-        hostDetails["bus"] = items["bus"].asString();
-        hostDetails["dev"] = items["dev"].asString();
-        hostDetails["preallocation"] = items["preallocation"].asString();
-        hostDetails["sourceFile"] = items["sourceFile"].asString();
-        Json::FastWriter jsonWriter;
-        std::string detail = jsonWriter.write(hostDetails);
-        Utils::RemoveSpecialSymbols(detail);
-        hostExtendInfo["details"] = detail;
-        hostExtendInfo["bus"] = items["bus"].asString();
-        hostExtendInfo["storage"] = items["storagePoolName"].asString();
-        hostExtendInfo["storageId"] = items["storagePoolId"].asString();
-        hostExtendInfo["status"] = items["status"].asBool() ? "1" : "0";
-        result.__set_extendInfo(jsonWriter.write(hostExtendInfo));
-        return SUCCESS;
-    }
-    return FAILED;
-}*/
 }

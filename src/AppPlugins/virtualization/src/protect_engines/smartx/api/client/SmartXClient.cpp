@@ -344,29 +344,6 @@ int32_t SmartXClient::RefreshSession(const std::shared_ptr<LoginSuccessResponse>
     return FAILED;
 }
 
-void SmartXClient::ForceLogOut(const SmartXRequest &request)
-{
-    /*std::lock_guard<std::mutex> slock(g_mutexSession);
-    if (m_smartxSessionCache == nullptr) {
-        WARNLOG("Pointer m_smartxSessionCache nullptr!");
-        return;
-    }
-    m_smartxSessionPtr = m_smartxSessionCache->GetSmartXSession(
-        std::make_tuple(request.GetEndpoint(), request.GetUserInfo().name));
-    // try to get the last session that this smartx client used
-    if (m_smartxSessionPtr != nullptr) {
-        INFOLOG("The last client using session, trigger loginOut");
-        if (!LoginoutSmartX()) {
-            WARNLOG("Login out SmartX failed! Ip:%s", m_smartxSessionPtr->m_ip.c_str());
-        }
-        m_smartxSessionCache->EraseSession(std::make_tuple(m_smartxSessionPtr->m_ip.c_str(),
-            m_smartxSessionPtr->m_userId.c_str()));
-    } else {
-        INFOLOG("Session is nullptr, skip loginOut");
-    }*/
-    return;
-}
-
 int32_t SmartXClient::Loginout()
 {
     std::lock_guard<std::mutex> slock(g_mutexSession);
@@ -397,43 +374,8 @@ int32_t SmartXClient::Loginout()
 }
 
 bool SmartXClient::LoginoutSmartX()
-{   //SmartX不支持logout接口
-    /*int64_t errorCode;
-    std::string errorDes;
-    for (int retryTimes = RETRY_TIME; retryTimes > 0;) {
-        if (m_smartxSessionPtr == nullptr) {
-            ERRLOG("m_smartxSessionPtr nullptr.");
-            return false;
-        }
-        retryTimes--;
-        SmartXRequest req;
-        RequestInfo requestInfo;
-        requestInfo.m_method = "POST";
-        requestInfo.m_resourcePath = "https://{smartxAddr}/v2/api/logout";
-        requestInfo.m_pathParams["smartxAddr"] = Utils::CheckIpv6Valid(m_smartxSessionPtr->m_ip) ? "[" +
-            m_smartxSessionPtr->m_ip + "]" : m_smartxSessionPtr->m_ip;
-        requestInfo.m_pathParams["port"] = m_smartxSessionPtr->m_port;
-        requestInfo.m_headerParams["Content-Type"] = "application/json";
-        requestInfo.m_queryParams = {};
-        requestInfo.m_auth = req.GetUserInfo();
-        requestInfo.m_headerParams["Cookie"] = m_smartxSessionPtr->m_cookie;
-        std::shared_ptr<ResponseModel> response = std::make_shared<ResponseModel>();
-        if (CallApi(requestInfo, response, req) != SUCCESS) {
-            WARNLOG("Failed to send request. Ip: %s", m_smartxSessionPtr->m_ip.c_str());
-            continue;       // cert error, CallApi will return FALSE, this scene need judge err code.
-        }
-        if (response.get() == nullptr) {
-            ERRLOG("Return response is empty.Task id: %s", m_taskId.c_str());
-            return false;
-        }
-        int32_t iRet = ParseResonse(response, errorCode, errorDes, req);
-        if (iRet == SUCCESS) {
-            INFOLOG("Unlogin. Ip: %s", m_smartxSessionPtr->m_ip.c_str());
-            return true;
-        }
-    }
-    ERRLOG("Failed to unlogin. Ip: %s", m_smartxSessionPtr->m_ip.c_str());
-    return false;*/
+{   
+    //SmartX不支持logout接口    
     return true;
 }
 
@@ -468,7 +410,6 @@ std::shared_ptr<ResponseModel> SmartXClient::GetVersionInfo(SmartXRequest &req)
     requestInfo.m_headerParams["Content-Type"] = "text/html";
     requestInfo.m_headerParams["accept"] = "application/json";
     requestInfo.m_queryParams = {};
-    //requestInfo.m_auth = req.GetUserInfo();
     std::shared_ptr<ResponseModel> response = std::make_shared<ResponseModel>();
     std::string errorDes;
     int64_t errorCode;   
@@ -492,17 +433,7 @@ int32_t SmartXClient::GetResource(SmartXRequest &req, std::shared_ptr<ResponseMo
     INFOLOG("GetResource url: %s", req.url.c_str());
     RequestInfo requestInfo;
     requestInfo.m_method = "POST";
-    /*requestInfo.m_queryParams["needPoolName"] = "True";
-    requestInfo.m_queryParams["needClusterName"] = "True";
-    requestInfo.m_queryParams["needHostName"] = "True";
-    requestInfo.m_queryParams["needDiskInfo"] = "True";
-    requestInfo.m_queryParams["needInterface"] = "True";
-    requestInfo.m_queryParams["size"] = std::to_string(pageInfo.pageSize);
-    requestInfo.m_queryParams["start"] = std::to_string(pageInfo.pageNo);
-    if (!req.GetDomain().empty()) {
-        requestInfo.m_queryParams["nameLike"] = req.GetDomain();
-    }
-    SetResourceParams(requestInfo, req, parentType);*/
+
     std::string errorDes;
     int64_t errorCode;
     if (SendRequest(response, req, requestInfo, errorDes, errorCode) != SUCCESS) {
@@ -513,48 +444,6 @@ int32_t SmartXClient::GetResource(SmartXRequest &req, std::shared_ptr<ResponseMo
     INFOLOG("GetResource success. response: %s", response->GetBody().c_str());
     return SUCCESS;
 }
-
-/*std::shared_ptr<AssociateResponse> SmartXClient::PostVMTagsInfo(SmartXRequest &req, const QueryByPage &pageInfo)
-{
-    
-    if (!CheckParams(req)) {
-        ERRLOG("Failed to check PostVMTagsInfo param. Ip: %s", req.GetEndpoint().c_str());
-        return nullptr;
-    }
-    req.url = "/v2/api/tag/tags/associate";
-    RequestInfo requestInfo;
-    requestInfo.m_method = "POST";
-    Json::Value tagJson;
-    tagJson["size"] = pageInfo.pageSize;
-    tagJson["start"] = pageInfo.pageNo;
-    tagJson["sort"] = "";
-    tagJson["order"] = "asc";
-    Json::FastWriter writer;
-    if (!req.BuildBody(writer.write(tagJson))) {
-        ERRLOG("Struct of snap info to Json body failed!");
-        return nullptr;
-    }
-    std::string errorDes;
-    int64_t errorCode;
-    std::shared_ptr<AssociateResponse> response = std::make_shared<AssociateResponse>();
-    if (response == nullptr) {
-        ERRLOG("Create PostVMTagsInfo pointer failed.");
-        return nullptr;
-    }
-    if (SendRequest(response, req, requestInfo, errorDes, errorCode) != SUCCESS) {
-        ERRLOG("Failed to send PostVMTagsInfo request. errorCode is %lld, errorDes is %s.",
-            errorCode, errorDes.c_str());
-        return nullptr;
-    }
-
-    if (!response->Serial()) {
-        ERRLOG("Get SmartX PostVMTagsInfo taskId fail");
-        return nullptr;
-    }
-    DBGLOG("Get SmartX PostVMTagsInfo success, domainId is: %s!", req.GetDomainId().c_str());
-    return response;
-    return nullptr;
-}*/
 
 std::shared_ptr<CreateSnapshotResponse> SmartXClient::CreateSnapshot(CreateSnapshotRequest &req)
 {
@@ -716,7 +605,7 @@ std::shared_ptr<CreateVolumeResponse> SmartXClient::CreateVolume(CreateVolumeReq
         ERRLOG("CreateVolumeResponse pointer failed.");
         return nullptr;
     }
-    if (SendRequest(response, req, requestInfo, errorDes, errorCode) != SUCCESS) {
+    if (SendRequest(response, req, requestInfo, errorDes, errorCode, RETRY_TIME-1) != SUCCESS) {//新建卷不重试，避免冲突 
         ERRLOG("Failed to send CreateVolume request. errorCode is %lld, errorDes is %s.",
             errorCode, errorDes.c_str());
         return nullptr;
@@ -729,79 +618,36 @@ std::shared_ptr<CreateVolumeResponse> SmartXClient::CreateVolume(CreateVolumeReq
     return response;
 }
 
-/*std::shared_ptr<AssociateHostResponse> SmartXClient::AssociateHost(AssociateHostRequest &req)
+
+std::shared_ptr<AsyncVMTaskResponse> SmartXClient::DeleteVolume(SmartXRequest &req)
 {
     if (!CheckParams(req)) {
         ERRLOG("Failed to check param. Ip: %s", req.GetEndpoint().c_str());
         return nullptr;
     }
-    req.url = "/v2/api/storage/stores/{storeId}/hosts/rel";
+    req.url = "/v2/api/delete-vm-volume";
     RequestInfo requestInfo;
     requestInfo.m_method = "POST";
-    requestInfo.m_pathParams["storeId"] = req.GetStoreId();
-    if (req.AssociateHostRequestToJson() != SUCCESS) {
-        ERRLOG("Struct of Associate Host to json body failed!");
-        return nullptr;
-    }
-
+    req.BuildBody(BUILD_ID_BODY(req.GetResourceId()));
     std::string errorDes;
     int64_t errorCode;
-    std::shared_ptr<AssociateHostResponse> response = std::make_shared<AssociateHostResponse>();
+    std::shared_ptr<AsyncVMTaskResponse> response = std::make_shared<AsyncVMTaskResponse>();
     if (response == nullptr) {
-        ERRLOG("AssociateHostResponse pointer failed. ");
+        ERRLOG("DeleteVolumeResponse pointer failed.");
         return nullptr;
     }
     if (SendRequest(response, req, requestInfo, errorDes, errorCode) != SUCCESS) {
-        ERRLOG("Failed to send AssociateHost request. errorCode is %lld, errorDes is %s.",
+        ERRLOG("Failed to send DeleteVolume request. errorCode is %lld, errorDes is %s.",
             errorCode, errorDes.c_str());
         return nullptr;
     }
-
     if (!response->Serial()) {
-        ERRLOG("Get SmartX AssociateHost hostIdList fail");
+        ERRLOG("Get SmartX DeleteVolume taskId fail");
         return nullptr;
     }
-    DBGLOG("Get SmartX AssociateHost hostId success, hostIdList is: %s!", req.GetStoreId().c_str());
+    DBGLOG("Get SmartX DeleteVolume taskId success, domainId is: %s!", req.GetDomainId().c_str());
     return response;
-    return nullptr;
-}*/
-
-/*std::shared_ptr<RemoveAssociateHostResponse> SmartXClient::RemoveAssociateHost(RemoveAssociateHostRequest &req)
-{
-    if (!CheckParams(req)) {
-        ERRLOG("Failed to check param. Ip: %s", req.GetEndpoint().c_str());
-        return nullptr;
-    }
-    req.url = "/v2/api/storage/stores/{storeId}/hosts/rel/remove";
-    RequestInfo requestInfo;
-    requestInfo.m_method = "POST";
-    requestInfo.m_pathParams["storeId"] = req.GetStoreId();
-    if (req.RemoveAssociateHostRequestToJson() != SUCCESS) {
-        ERRLOG("Struct of RemoveAssociate Host to json body failed!");
-        return nullptr;
-    }
-    requestInfo.m_body = req.GetReqBody();
-    std::string errorDes;
-    int64_t errorCode;
-    std::shared_ptr<RemoveAssociateHostResponse> response = std::make_shared<RemoveAssociateHostResponse>();
-    if (response == nullptr) {
-        ERRLOG("RemoveAssociateHostResponse pointer failed.");
-        return nullptr;
-    }
-    if (SendRequest(response, req, requestInfo, errorDes, errorCode) != SUCCESS) {
-        ERRLOG("Failed to send RemoveAssociateHost request. errorCode is %lld, errorDes is %s.",
-            errorCode, errorDes.c_str());
-        return nullptr;
-    }
-
-    if (!response->Serial()) {
-        ERRLOG("Get SmartX RemoveAssociateHost hostIdList fail");
-        return nullptr;
-    }
-    DBGLOG("Get SmartX RemoveAssociateHost hostId success, hostIdList is: %s!", req.GetStoreId().c_str());
-    return response;
-    return nullptr;
-}*/
+}
 
 std::shared_ptr<OrganizationResponse> SmartXClient::GetOrganizationInfo(SmartXRequest &req)
 {
@@ -968,99 +814,8 @@ std::shared_ptr<HostResponse> SmartXClient::GetHostInfo(SmartXRequest &req)
     return response;
 }
 
-
-
-
-/*std::shared_ptr<StoragePoolResponse> SmartXClient::SearchStoragePool(SmartXRequest &req,
-    const std::string &hostId, const std::string &nameLike, const NameType &nameType)
-{
-    if (!CheckParams(req)) {
-        ERRLOG("Failed to check param. Ip: %s", req.GetEndpoint().c_str());
-        return nullptr;
-    }
-    req.url = "/v2/api/storage/storagePools";
-    RequestInfo requestInfo;
-    requestInfo.m_method = "GET";
-    requestInfo.m_queryParams["hostId"] = hostId;
-    requestInfo.m_queryParams["order"] = "desc";
-    requestInfo.m_queryParams["nameType"] = std::to_string(static_cast<int32_t>(nameType));
-    requestInfo.m_queryParams["nameLike"] = nameLike;
-    requestInfo.m_queryParams["isPaginate"] = false;
-    std::string errorDes;
-    int64_t errorCode = 0;
-    std::shared_ptr<StoragePoolResponse> response = std::make_shared<StoragePoolResponse>();
-    if (response == nullptr) {
-        ERRLOG("StoragePoolResponse pointer failed.");
-        return nullptr;
-    }
-    if (SendRequest(response, req, requestInfo, errorDes, errorCode) != SUCCESS) {
-        ERRLOG("Failed to send StoragePoolResponse request. errorCode is %lld, errorDes is %s.",
-            errorCode, errorDes.c_str());
-        return nullptr;
-    }
-    if (!response->Serial()) {
-        ERRLOG("Serial SmartX StoragePoolResponse fail");
-        return nullptr;
-    }
-    DBGLOG("Get SmartX StoragePoolResponse success, hostIdList is: %s!", hostId.c_str());
-    return response;
-    return nullptr;
-}*/
-
-/*std::shared_ptr<PortGroupResponse> SmartXClient::GetPortGroupInfo(SmartXRequest &req,
-    const std::string &hostId)
-{
-    if (!CheckParams(req)) {
-        ERRLOG("Failed to check param. Ip: %s", req.GetEndpoint().c_str());
-        return nullptr;
-    }
-    req.url = "/v2/api/compute/hosts/{hostId}/portGroups";
-    RequestInfo requestInfo;
-    requestInfo.m_method = "GET";
-    requestInfo.m_pathParams["hostId"] = hostId;
-    std::string errorDes;
-    int64_t errorCode = 0;
-    std::shared_ptr<PortGroupResponse> response = std::make_shared<PortGroupResponse>();
-    if (response == nullptr) {
-        ERRLOG("PortGroupResponse pointer failed.");
-        return nullptr;
-    }
-    if (SendRequest(response, req, requestInfo, errorDes, errorCode) != SUCCESS) {
-        ERRLOG("Failed to send PortGroupResponse request. errorCode is %lld, errorDes is %s.",
-            errorCode, errorDes.c_str());
-        return nullptr;
-    }
-    if (!response->Serial()) {
-        ERRLOG("Serial SmartX PortGroupResponse fail");
-        return nullptr;
-    }
-    DBGLOG("Get SmartX PortGroupResponse success, hostIdList is: %s!", hostId.c_str());
-    return response;
-    return nullptr;
-}*/
-
-void SmartXClient::SetResourceParams(RequestInfo &requestInfo, SmartXRequest &req, SmartXType &parentType)
-{
-    /*switch (parentType) {
-        case SmartXType::All:
-            break;
-        case SmartXType::Pool:
-            requestInfo.m_queryParams["poolId"] = req.GetResourceId();
-            break;
-        case SmartXType::Cluster:
-            requestInfo.m_queryParams["clusterId"] = req.GetResourceId();
-            break;
-        case SmartXType::Host:
-            requestInfo.m_queryParams["hostId"] = req.GetResourceId();
-            break;
-        default:
-            WARNLOG("No such resource type %d", parentType);
-            return;
-    }*/
-}
-
 int32_t SmartXClient::SendRequest(std::shared_ptr<ResponseModel> response, SmartXRequest &req,
-    RequestInfo &requestInfo, std::string &errorDes, int64_t &errorCode)
+    RequestInfo &requestInfo, std::string &errorDes, int64_t &errorCode, int32_t retryNum)
 {
     requestInfo.m_resourcePath = "https://{smartxAddr}" + req.url;
     std::string address = req.GetEndpoint();
@@ -1070,8 +825,7 @@ int32_t SmartXClient::SendRequest(std::shared_ptr<ResponseModel> response, Smart
     requestInfo.m_headerParams["Content-Type"] = "application/json";
     requestInfo.m_headerParams["Content-Language"] = "en-US";
     requestInfo.m_body = req.GetBody();
-    requestInfo.m_auth = req.GetUserInfo();
-    int32_t retryNum = 0;
+    requestInfo.m_auth = req.GetUserInfo();    
     if (GetSessionAndlogin(req, requestInfo, errorCode, errorDes) != SUCCESS) {
         ERRLOG("Retry login and set session failed. Ip: %s", req.GetEndpoint().c_str());
         return FAILED;
@@ -1243,43 +997,6 @@ std::string SmartXClient::UrlEncode(const std::string& str)
 
     return escaped.str();
 }
-
-
-/*std::shared_ptr<VolExistResponse> SmartXClient::StorageVolumesExist(SmartXRequest &request,
-    const std::string &volname)
-{
-    if (!CheckParams(request)) {
-        ERRLOG("Failed to check param. Ip: %s", request.GetEndpoint().c_str());
-        return nullptr;
-    }
-    INFOLOG("StorageVolumesExist SmartX client ip: %s", request.GetEndpoint().c_str());
-    request.url = "/v2/api/storage/storagePools/{storagePoolId}/volName/exist";
-    RequestInfo requestInfo;
-    requestInfo.m_method = "GET";
-    requestInfo.m_pathParams["storagePoolId"] = request.GetDomain();
-    requestInfo.m_queryParams["name"] = UrlEncode(volname);
-
-    std::shared_ptr<VolExistResponse> response = std::make_shared<VolExistResponse>();
-    if (response == nullptr) {
-        ERRLOG("Create VolExistResponse pointer failed.");
-        return nullptr;
-    }
-    std::string errorDes;
-    int64_t errorCode;
-    if (SendRequest(response, request, requestInfo, errorDes, errorCode) != SUCCESS) {
-        ERRLOG("Failed to send request. errorCode is %lld, errorDes is %s.",
-            errorCode, errorDes.c_str());
-        response = nullptr;
-        return nullptr;
-    }
-    if (!response->Serial()) {
-        ERRLOG("Serialize response body failed!");
-        response = nullptr;
-        return nullptr;
-    }
-    DBGLOG("Check name unique success!");
-    return response;
-}*/
 
 std::shared_ptr<GetVMInfoResponse> SmartXClient::GetVMInfo(SmartXRequest &req)
 {
@@ -1586,8 +1303,9 @@ std::shared_ptr<DeleteTaskResponse> SmartXClient::DeleteVM(SmartXRequest &req)
     return response;
 }
 
-std::shared_ptr<AsyncVMTaskResponse> SmartXClient::PowerOnVM(SmartXRequest &req)
+std::shared_ptr<AsyncVMTaskResponse> SmartXClient::PowerOnVM(SmartXRequest &req, bool &balreadyon)
 {
+    balreadyon = false;
     if (!CheckParams(req)) {
         ERRLOG("Failed to check param. Ip: %s", req.GetEndpoint().c_str());
         return nullptr;
@@ -1607,6 +1325,12 @@ std::shared_ptr<AsyncVMTaskResponse> SmartXClient::PowerOnVM(SmartXRequest &req)
         return nullptr;
     }
     if (SendRequest(response, req, requestInfo, errorDes, errorCode) != SUCCESS) {
+        if (errorDes == "Some vms is not allowed to start")
+        {
+            WARNLOG("VM already powered on");
+            balreadyon = true;
+            return response;
+        }
         ERRLOG("Failed to send request. errorCode: %lld, errorDes: %s", errorCode, errorDes.c_str());
         return nullptr;
     }
@@ -1618,8 +1342,9 @@ std::shared_ptr<AsyncVMTaskResponse> SmartXClient::PowerOnVM(SmartXRequest &req)
     return response;
 }
 
-std::shared_ptr<AsyncVMTaskResponse> SmartXClient::PowerOffVM(SmartXRequest &req)
+std::shared_ptr<AsyncVMTaskResponse> SmartXClient::PowerOffVM(SmartXRequest &req, bool &bAlreadyOff)
 {
+    bAlreadyOff = false;
     if (!CheckParams(req)) {
         ERRLOG("Failed to check param. Ip: %s", req.GetEndpoint().c_str());
         return nullptr;
@@ -1629,8 +1354,7 @@ std::shared_ptr<AsyncVMTaskResponse> SmartXClient::PowerOffVM(SmartXRequest &req
     req.url = "/v2/api/shutdown-vm";
     RequestInfo requestInfo;
     requestInfo.m_method = "POST";
-    req.BuildBody(req.GetResourceId());
-    requestInfo.m_body = req.GetBody();
+    req.BuildBody(BUILD_ID_BODY(req.GetResourceId()));
 
     std::string errorDes;
     int64_t errorCode = 0;
@@ -1640,6 +1364,12 @@ std::shared_ptr<AsyncVMTaskResponse> SmartXClient::PowerOffVM(SmartXRequest &req
         return nullptr;
     }
     if (SendRequest(response, req, requestInfo, errorDes, errorCode) != SUCCESS) {
+        if (errorDes == "Some vms is not allowed to shutdown")
+        {
+            WARNLOG("VM already powered off");
+            bAlreadyOff = true;
+            return response;
+        }
         ERRLOG("Failed to send request. errorCode: %lld, errorDes: %s", errorCode, errorDes.c_str());
         return nullptr;
     }

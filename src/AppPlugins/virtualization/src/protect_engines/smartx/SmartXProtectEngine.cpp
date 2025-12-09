@@ -29,8 +29,6 @@ const std::string MODULE = "SmartXProtectEngine";
 const int64_t INIT_FAILED = 200;
 const int64_t UNAUTH_ERROR_CODE = 1007;
 const int64_t UNAUTH_LOCKED_CODE = 1008;
-const int64_t UNAUTH_931ERROR_CODE = 1877; // 931版本登录失败错误码
-const int64_t UNAUTH_CERT_CODE = 1869;   // 931版本验证码失败错误码
 const int64_t CERT_ERROR_CODE = 60;
 const int CN_COLOUM_LENTH = 3;
 const int RETRY_TIMES = 3;
@@ -57,6 +55,7 @@ const int32_t PROTOCAL_NFS_CIFS = 3;
 const std::string RESTORE_LOCATION_ORIGINAL = "original";
 const std::string RESTORE_LOCATION_NEW = "new";
 const std::string CURRENT_BOOT_DISK = "YES";
+const std::string UNKNOWN_HOST_ARCH = "UNKNOWN";
 const std::string STATUS_BEGINNING_RUNNING = "0\%2C1";
 const std::string VERSION_KYLIN_CHANGED = "9.3.0";
 const std::string KYLIN_OS_VERSION_9_3 = "银河麒麟高级服务器版V10（aarch64）";
@@ -269,7 +268,6 @@ void SmartXProtectEngine::DiscoverAppCluster(ApplicationEnvironment& returnEnv,
     SmartXRequest request;
     SetCommonInfo(request);
     RequestInfo requestInfo;
-    m_smartxClient->ForceLogOut(request);
     if (m_smartxClient->GetSessionAndlogin(request, requestInfo, errorCode, errorDes) != SUCCESS) {
         ERRLOG("Login client failed! Taskid: %s", m_appEnv.id.c_str());
         ThrowPluginException(errorCode);
@@ -532,9 +530,6 @@ bool SmartXProtectEngine::InitRestoreJobPara(std::shared_ptr<ThriftDataBase> &jo
         DBGLOG("Get restoreLocationType from m_jobAdvPara :%s", m_targetLocationType.c_str());        
     }
     
-    if (GetIpStrForLivemount() != SUCCESS) {
-        WARNLOG("Get IpStr For Livemount failed. %s", m_jobId.c_str());
-    }
     return true;
 }
 
@@ -566,10 +561,6 @@ bool SmartXProtectEngine::InitLiveMountJobPara()
         m_jobAdvPara = jobAdvancePara;
         if (jobAdvancePara.isMember("livemountType")) {
             m_livemountType = LivemountType(std::stoi(jobAdvancePara["livemountType"].asString()));
-        }
-        if (GetIpStrForLivemount() != SUCCESS) {
-            ERRLOG("Get IpStr For Livemount failed. %s", m_jobId.c_str());
-            return false;
         }
         m_taskId = GetTaskId();
         m_initialized = true;
@@ -793,10 +784,10 @@ bool SmartXProtectEngine::DetachVolumeHandle(const SmartXDiskInfo &volumeDetail)
 
 bool SmartXProtectEngine::DoDeleteVolume(const std::string &volId)
 {
-    /*DelDiskOnStorageRequest req;
-    req.SetVolId(volId);
+    SmartXRequest req;
+    req.SetResourceId(volId);
     SetCommonInfo(req);
-    std::shared_ptr<DeleteDiskOnStorageResponse> response = m_smartxClient->DeleteDiskOnStorage(req);
+    std::shared_ptr<AsyncVMTaskResponse> response = m_smartxClient->DeleteVolume(req);
     if (!CommonCheckResponse(response)) {
         ERRLOG("Send delete volume %s on storage request failed, %s", volId.c_str(), m_taskId.c_str());
         return false;
@@ -805,7 +796,7 @@ bool SmartXProtectEngine::DoDeleteVolume(const std::string &volId)
         ERRLOG("Delete volume %s on storage failed, %s", volId.c_str(), m_taskId.c_str());
         return false;
     }
-    INFOLOG("Delete disk %s success, %s", volId.c_str(), m_taskId.c_str());*/
+    INFOLOG("Delete disk %s success, %s", volId.c_str(), m_taskId.c_str());
     return true;
 }
 
@@ -860,28 +851,7 @@ int SmartXProtectEngine::PreHook(const ExecHookParam &para)
 }
 
 int SmartXProtectEngine::PostHook(const ExecHookParam &para)
-{
-    if (para.stage != JobStage::POST_JOB) {
-        return SUCCESS;
-    }
-    if (m_backupPara != nullptr) {
-        if (HealthDomain(m_backupPara->protectObject.id) != SUCCESS) {
-            ERRLOG("Health domain(%s) failed, %s", m_backupPara->protectObject.id.c_str(),
-                m_taskId.c_str());
-            return FAILED;
-        }
-    }
-    if (m_restorePara != nullptr) {
-        if (m_restoreLevel == RestoreLevel::RESTORE_TYPE_VM) {
-            INFOLOG("Create new server, dont health vm status.");
-            return SUCCESS;
-        }
-        if (HealthDomain(m_restorePara->targetObject.id) != SUCCESS) {
-            ERRLOG("Health domain(%s) failed, %s", m_restorePara->targetObject.id.c_str(),
-                m_taskId.c_str());
-            return FAILED;
-        }
-    }
+{    
     return SUCCESS;
 }
 
@@ -892,13 +862,7 @@ std::string SmartXProtectEngine::GetTaskId() const
 
 void SmartXProtectEngine::SetSmartXVMNicInfo2VMInfo(const SmartXVMInfoList &sxVmInfo, VMInfo &vmInfo)
 {   //保存NIC信息到VMInfo
-    DBGLOG("SetSmartXVMInfo2VMInfo start, vmId:%s", sxVmInfo.m_responses.front().m_id.c_str());
-    vmInfo.m_moRef = sxVmInfo.m_responses.front().m_id;
-    vmInfo.m_uuid = sxVmInfo.m_responses.front().m_id;
-    vmInfo.m_name = sxVmInfo.m_responses.front().m_name;
-    vmInfo.m_location = sxVmInfo.m_responses.front().m_host.m_id;
-    //vmInfo.m_bootType = std::to_string(sxVmInfo.m_responses[0]);
-    vmInfo.m_locationName = sxVmInfo.m_responses.front().m_hostname;
+    DBGLOG("SetSmartXVMInfo2VMInfo start, vmId:%s", sxVmInfo.m_responses.front().m_id.c_str());    
     
     for(auto &nic : sxVmInfo.m_responses.front().m_vmNics)
     {        
@@ -1048,9 +1012,21 @@ bool SmartXProtectEngine::DoGetMachineMetadata(const std::string &vmId)
         return false;
     }
 
-    VMInfo protectVmInfo;//获取虚拟机网卡信息
+    if (smartxVmInfo.m_responses.empty())
+    {
+        ERRLOG("Get VM info empty, %s", m_taskId.c_str());
+        return false;
+    }
+    VMInfo protectVmInfo;
+    protectVmInfo.m_moRef = smartxVmInfo.m_responses.front().m_id;
+    protectVmInfo.m_uuid = smartxVmInfo.m_responses.front().m_id;
+    protectVmInfo.m_name = smartxVmInfo.m_responses.front().m_name;
+    protectVmInfo.m_location = smartxVmInfo.m_responses.front().m_host.m_id;
+    protectVmInfo.m_locationName = smartxVmInfo.m_responses.front().m_hostname;
+    
+    //获取虚拟机网卡信息
     SetSmartXVMNicInfo2VMInfo(smartxVmInfo, protectVmInfo);
-
+    //获取虚拟机磁盘信息
     SetVolListInfo2VMInfo(smartxVmInfo, protectVmInfo);
 
     m_vmInfo = protectVmInfo;
@@ -1251,7 +1227,7 @@ int32_t SmartXProtectEngine::CreateSnapshot(SnapshotInfo &snapshot, std::string 
     return SUCCESS;
 }
 
-bool SmartXProtectEngine::DelVolumeByVolId(const std::string &volId)
+/*bool SmartXProtectEngine::DelVolumeByVolId(const std::string &volId)
 {
     SmartXDiskInfo volumeDetail;
     INFOLOG("Begin to delete snap volume(%s).", volId.c_str());
@@ -1276,7 +1252,7 @@ bool SmartXProtectEngine::DelVolumeByVolId(const std::string &volId)
     }
     INFOLOG("Delete volume(%s) success.", volId.c_str());
     return true;
-}
+}*/
 
 int32_t SmartXProtectEngine::DeleteCommonSnapshot(const SnapshotInfo &snapshot)
 {
@@ -1310,28 +1286,6 @@ int32_t SmartXProtectEngine::DeleteCommonSnapshot(const SnapshotInfo &snapshot)
     return SUCCESS;
 }
 
-int32_t SmartXProtectEngine::DeleteCephSnapshot(const std::string &cephSnapFlag)
-{
-    /*INFOLOG("Enter");
-    SmartXRequest req;
-    SetCommonInfo(req);
-    if (m_smartxClient == nullptr) {
-        ERRLOG("GetStorage m_smartxClient pointer failed.");
-        return FAILED;
-    }
-    std::shared_ptr<ResponseModel> response = m_smartxClient->DelCephSnapshots(req, cephSnapFlag);
-    if (response == nullptr) {
-        ERRLOG("DelCephSnapshots(%s) failed.", cephSnapFlag.c_str());
-        return FAILED;
-    }
-    WARNLOG("Delete ceph snapshot %s, res:%s.", cephSnapFlag.c_str(), WIPE_SENSITIVE(response->GetBody()).c_str());
-    if (response->GetBody() == "success" || response->GetBody() == "notFound") {
-        INFOLOG("Delete ceph snapshot %s success.", cephSnapFlag.c_str());
-        return SUCCESS;
-    }*/
-    return FAILED;
-}
-
 int32_t SmartXProtectEngine::DeleteSnapshot(const SnapshotInfo &snapshot)
 {
     DBGLOG("Start to delete snapshots. id: %s", snapshot.m_moRef.c_str());
@@ -1348,26 +1302,7 @@ int32_t SmartXProtectEngine::DeleteSnapshot(const SnapshotInfo &snapshot)
     if (DeleteCommonSnapshot(snapshot) != SUCCESS) {
         ERRLOG("Start Delete common snapshot failed, %s.", m_taskId.c_str());
         iRet = FAILED;
-    }
-    std::string snapshotCephInfo = m_metaRepoPath + VIRT_PLUGIN_CEPH_SNAPSHOT_INFO;
-    std::string cephSnapFlag = "";
-    if (m_metaRepoHandler->Exists(snapshotCephInfo)) {
-        int res = Utils::RetryOpWithT<int>(std::bind(&Utils::ReadFile, m_metaRepoHandler, snapshotCephInfo,
-            std::ref(cephSnapFlag)), SUCCESS, "ReadFile");
-        if (res != SUCCESS) {
-            ERRLOG("Failed to read file %s, %s", snapshotCephInfo.c_str(), m_taskId.c_str());
-            return FAILED;
-        }
-    }
-    if (!cephSnapFlag.empty() && DeleteCephSnapshot(cephSnapFlag) != SUCCESS) {
-        ERRLOG("Delete ceph snapshot %s failed, %s", cephSnapFlag.c_str(), m_taskId.c_str());
-        iRet = FAILED;
-    }
-    if (!snapshot.m_snapFlag.empty() && DeleteCephSnapshot(snapshot.m_snapFlag) != SUCCESS) {
-        ERRLOG("Delete ceph snapshot %s failed, %s", snapshot.m_snapFlag.c_str(), m_taskId.c_str());
-        iRet = FAILED;
-    }
-    INFOLOG("Delete snapshot & ceph(%s) finished, %s.", cephSnapFlag.c_str(), m_taskId.c_str());
+    }    
     return iRet;
 }
 
@@ -1495,7 +1430,7 @@ int32_t SmartXProtectEngine::GetVolumeHandler(const VolInfo &volInfo, std::share
         }
     }
     DBGLOG("GetVolumeHandler success. zbs_hosts: %s", m_zbs_hosts.c_str());
-    if (!m_zbs_hosts.empty() && !smartXVolHandler->InitClient(m_zbs_hosts)) {
+    if (m_zbs_hosts.empty() || (smartXVolHandler->InitializeVolumeInfo() != SUCCESS) || (!smartXVolHandler->InitClient(m_zbs_hosts))) {
         WARNLOG("Initialize volume info failed.");
         return FAILED;
     }
@@ -1531,7 +1466,7 @@ int32_t SmartXProtectEngine::CreateVolume(const VolInfo &backupVol, const std::s
         ERRLOG("Get CreateVolume VolumeDev failed after.");
         return FAILED;
     }*/
-    INFOLOG("Create volume %s success, %s.", newVol.m_uuid.c_str(), m_taskId.c_str());
+    INFOLOG("Create volume %s success, %s.", newVol.m_moRef.c_str(), m_taskId.c_str());
     return SUCCESS;
 }
 
@@ -1548,7 +1483,7 @@ int32_t SmartXProtectEngine::DoCreateVolume(const VolInfo &backupVol, const std:
     }
     DiskInfo diskInfo;
     if (!Module::JsonHelper::JsonStringToStruct(volInfo.m_location, diskInfo)) {
-        ERRLOG("Get new domain info failed.");
+        ERRLOG("Get new disk info failed.");
         return FAILED;
     }
     VolumeInfo vInfo;
@@ -1561,7 +1496,7 @@ int32_t SmartXProtectEngine::DoCreateVolume(const VolInfo &backupVol, const std:
     CreateVolumeParams para;
     para.m_name = newVol.m_name;
     para.m_size = volInfo.m_volSizeInBytes;
-    if (m_targetLocation == "original")
+    if (m_targetLocation == RESTORE_LOCATION_ORIGINAL)
     {
         para.m_cluster_id = storage.m_poolId;
     }
@@ -1572,10 +1507,34 @@ int32_t SmartXProtectEngine::DoCreateVolume(const VolInfo &backupVol, const std:
             ERRLOG("Get new vm machine name failed. %s", m_jobId.c_str());
             return FAILED;
         }
-        para.m_cluster_id = (location.m_type == "SmartXCluster") ? location.m_id : m_application.parentId; 
-        DBGLOG("NewLocation: type:%s, clusterId:%s", m_targetLocation.c_str(), location.m_id.c_str());     
+        if (location.m_type == "SmartXCluster")
+        {
+            para.m_cluster_id = location.m_id; 
+        }
+        else if (location.m_type == "SmartXHost")
+        {
+            para.m_cluster_id = m_application.parentId;
+        }
+        else if (location.m_type == "SmartXVm")
+        {
+            SmartXRequest req;
+            SetCommonInfo(req);
+            req.SetResourceId(location.m_id);
+            auto response = m_smartxClient->GetVMInfo(req);
+            if (response == nullptr) {
+                ERRLOG("GetVmInfo response nullptr , %s", m_jobId.c_str());
+                return FAILED;
+            }
+            auto vminfo = response->GetVmInfo();
+            if (vminfo.m_responses.empty())
+            {
+                ERRLOG("GetVmInfo response empty, VM ID:%s", location.m_id.c_str());
+                return FAILED;
+            }
+            para.m_cluster_id = vminfo.m_responses.front().m_cluster.m_id;
+        }
+        DBGLOG("NewLocation: type:%s, clusterId:%s", m_targetLocation.c_str(), location.m_id.c_str());               
     }
-    
     para.m_sharing = vInfo.m_sharing;
     para.m_elf_storage_policy = storage.m_details;
     req.AddVolume(para);
@@ -1606,109 +1565,6 @@ int32_t SmartXProtectEngine::DoCreateVolume(const VolInfo &backupVol, const std:
     return SUCCESS;
 }
 
-int32_t SmartXProtectEngine::GetStorageDriverType(const int32_t &poolType,
-    const int32_t &originType)
-{
-    DBGLOG("Get poolType: %d, originType: %d", poolType, originType);
-    /*if (poolType == static_cast<int32_t>(PoolType::Distribute)) {
-        WARNLOG("The storage pool type is NAS, the DriverType setting is ignored and set to OFF. %s",
-            m_taskId.c_str());
-        return static_cast<int32_t>(DriverType::RAW);
-    }*/
-    return originType;
-}
-
-std::string SmartXProtectEngine::GetStoragePreallocation(const int32_t &poolType,
-    const std::string &originAlloc, const std::string &diskName)
-{
-    /*if ((poolType == static_cast<int32_t>(PoolType::NAS) ||
-        poolType == static_cast<int32_t>(PoolType::Distribute)) && (originAlloc != PREALLOCATION_OFF)) {
-        WARNLOG("The storage pool type is NAS, the preallocation setting is ignored and set to OFF. %s",
-            m_taskId.c_str());
-        ApplicationLabelType labelParam;
-        labelParam.label = SMARTX_NAS_PREALLOCATION_WARNING_LABEL;
-        labelParam.level = JobLogLevel::TASK_LOG_WARNING;
-        labelParam.params = std::vector<std::string>{diskName};
-        if (!diskName.empty()) {
-            WARNLOG("Disk name empty! %s.", m_taskId.c_str());
-            ReportJobDetail(labelParam);
-        }
-        return PREALLOCATION_OFF;
-    }*/
-    return originAlloc;
-}
-
-int32_t SmartXProtectEngine::GetDiskFromVMInfo(const std::string &volName, VolInfo &newVol)
-{
-    /*GetVMDiskInfoRequest req;
-    SetCommonInfo(req);
-    req.SetDomainId(m_domainId);
-    std::shared_ptr<GetVMDiskInfoResponse> response = m_smartxClient->GetVMDiskInfo(req);
-    if (response == nullptr) {
-        ERRLOG("GetVMDiskInfoResponse failed! domain: %s", m_domainId.c_str());
-        return FAILED;
-    }
-    if (DoGetDiskFromVMInfo(response->GetInfo(), volName, newVol) == SUCCESS) {
-        return SUCCESS;
-    }
-    ERRLOG("Create volume not find! Task id:%s", m_jobId.c_str());*/
-    return FAILED;
-}
-
-/*int32_t SmartXProtectEngine::DoGetDiskFromVMInfo(const DomainDiskInfoResponse &disksInfo,
-    const std::string &volName, VolInfo &newVol)
-{
-    DBGLOG("Enter");
-    for (const DomainDiskDevicesResp &item : disksInfo.m_diskDevices) {
-        if (!ParseVolume(item, newVol, volName)) {
-            continue;
-        }
-        return SUCCESS;
-    }
-    return FAILED;
-}
-
-bool SmartXProtectEngine::ParseVolume(const DomainDiskDevicesResp &item, VolInfo &newVol,
-    const std::string &volName)
-{
-    DBGLOG("Enter");
-    std::vector<std::string> sourceFileSpliteStrs;
-    (void)boost::split(sourceFileSpliteStrs, item.m_sourceFile,
-        boost::is_any_of("/"));
-    if (sourceFileSpliteStrs.back().empty()) {
-        WARNLOG("Get empty sourceFileSpliteStrs sourcefile: %s",
-            item.m_sourceFile.c_str());
-        return false;
-    }
-    if (sourceFileSpliteStrs.back() != volName) {
-        DBGLOG("Get non assiciated sourceFileSpliteStrs vol: %s",
-            sourceFileSpliteStrs.back().c_str());
-        return false;
-    }
-    DBGLOG("Get assiciated sourceFileSpliteStrs vol: %s", sourceFileSpliteStrs.back().c_str());
-    newVol.m_name = volName;
-    newVol.m_uuid = item.m_volId;
-    newVol.m_slotId = item.m_dev;
-    newVol.m_datastore.m_name = item.m_storagePoolName;
-    newVol.m_datastore.m_poolId = item.m_storagePoolId;
-    newVol.m_datastore.m_type = std::to_string(item.m_storagePoolType);
-    newVol.m_bootable = std::to_string(item.m_bootOrder);
-    newVol.m_type = item.m_bus;
-    newVol.m_volSizeInBytes = item.m_capacity;
-    newVol.m_volumeType = std::to_string(item.m_cache);
-    newVol.m_location = item.m_sourceFile;
-    newVol.m_provisionType = item.m_preallocation;
-    newVol.m_format = item.m_driverType;
-    newVol.m_vmMoRef = m_domainId;
-    newVol.m_newCreate = true;
-    DomainDiskDevicesResp tmp = item;
-    if (!Module::JsonHelper::StructToJsonString(tmp, newVol.m_metadata)) {
-        ERRLOG("Convert DomainDiskDevicesResp to json string failed, %s", m_taskId.c_str());
-        return false;
-    }
-    return true;
-}*/
-
 int32_t SmartXProtectEngine::DetachVolume(const VolInfo &volObj)
 {
     INFOLOG("Enter");
@@ -1727,79 +1583,23 @@ int32_t SmartXProtectEngine::DetachVolume(const VolInfo &volObj)
 }
 
 int32_t SmartXProtectEngine::DoDetachVolume(const VolInfo &volObj)
-{
-    /*INFOLOG("Enter");
-    std::string volObjStr;
-    VolInfo tmp = volObj;
-    if (!Module::JsonHelper::StructToJsonString(tmp, volObjStr)) {
-        ERRLOG("Convert volume info to json string failed, %s", m_taskId.c_str());
-        return FAILED;
-    }
-    if (volObj.m_newCreate) {
-        WARNLOG("New created vol: %s (id: %s), have been detached before.%s",
-            volObj.m_name.c_str(), volObj.m_uuid.c_str(), m_jobId.c_str());
-        return SUCCESS;
-    }
-    SmartXVMInfo smtxVmInfo;
-    if (!GetVMInfoById(volObj.m_vmMoRef, smtxVmInfo)) {
-        ERRLOG("Get VM info failed when do detach volume(%s), %s", volObj.m_uuid.c_str(), m_taskId.c_str());
-        return false;
-    }
-    ApplicationLabelType labelParam;
-    labelParam.label = SMARTX_DETACH_VOLUME_LABEL;
-    labelParam.params = std::vector<std::string>{smtxVmInfo.m_name, volObj.m_name};
-    ReportJobDetail(labelParam);
-    DBGLOG("Volume info: %s, Volume vm moref: %s", volObjStr.c_str(), volObj.m_vmMoRef.c_str());
-    {
-        std::lock_guard<std::mutex> lock(g_attachVolumeMutex);
-        if (!DoDetachVolumeOnVm(volObj.m_uuid, volObj.m_vmMoRef)) {
-            ERRLOG("Detach volume on vm failed, %s", m_jobId.c_str());
-            labelParam.label = SMARTX_DETACH_VOLUME_FAILED_LABEL;
-            labelParam.level = JobLogLevel::TASK_LOG_ERROR;
-            ReportJobDetail(labelParam);
-            return FAILED;
-        }
-    }
-    INFOLOG("Detach volume %s(id: %s) on vm %s success, %s",
-        volObj.m_name.c_str(), volObj.m_uuid.c_str(), volObj.m_vmMoRef.c_str(), m_jobId.c_str());*/
+{    
     return SUCCESS;
 }
 
 bool SmartXProtectEngine::ModifyBootDisk(const VolInfo &volObj, const std::string &vmId)
-{
-    /*DomainDiskDevicesResp diskDevice;
-    if (!Module::JsonHelper::JsonStringToStruct(volObj.m_metadata, diskDevice)) {
-        ERRLOG("Volume metadata trans to diskDevice failed.");
-        return FAILED;
-    }
-    Json::Value volExtendInfo;
-    if (!Module::JsonHelper::JsonStringToJsonValue(volObj.m_extendInfo, volExtendInfo)) {
-        ERRLOG("JsonStringToJsonValue failed. volObj's extendInfo, %s", m_taskId.c_str());
-        return FAILED;
-    }
-    UpdateDomainBootRequest UpdateReq;
-    try {
-        UpdateReq.bootType = volExtendInfo["bootType"].asInt();
-    } catch (std::exception &e) {
-        ERRLOG("Set bootType failed. Exception is %s.", e.what());
-        return FAILED;
-    }
-    BootItem bootItem;
-    bootItem.bus = diskDevice.m_bus;
-    bootItem.dev = diskDevice.m_dev;
-    UpdateReq.boots.emplace_back(bootItem);
-
-    if (!ModifyDevBoots(vmId, UpdateReq)) {
-        ERRLOG("Fail to modify vm(%s) dev boots, %s", vmId.c_str(), m_jobId.c_str());
-    }
-
-    INFOLOG("Modify vm boot order success, first boot device(%s)", volObj.m_uuid.c_str());*/
+{    
     return true;
 }
 
 int32_t SmartXProtectEngine::AttachVolume(const VolInfo &volObj)
 {
     DBGLOG("Enter AttachVolume. volObj: %s, size: %llu", volObj.m_name.c_str(), volObj.m_volSizeInBytes);
+    if (!volObj.m_newCreate)
+    {
+        INFOLOG("Restore volume to Original disk, no need attach volume.");
+        return SUCCESS;
+    }
     InitRepoHandler();
     std::string newVMMetaDataPath = m_cacheRepoPath + VirtPlugin::VIRT_PLUGIN_CACHE_ROOT + "new_vm.info";
     // 整机恢复，新建虚拟机不需要挂载磁盘到新虚拟机
@@ -1832,10 +1632,10 @@ int32_t SmartXProtectEngine::AttachVolume(const VolInfo &volObj)
 int32_t SmartXProtectEngine::DoAttachVolume(const VolInfo &volObj)
 {
     INFOLOG("***Enter DoAttachVolume***");
-    std::string domainId = m_jobHandle->GetApp().id;
+    std::string vmId = m_jobHandle->GetApp().id;
     AddDiskRequest req;
     SetCommonInfo(req);
-    req.SetVmId(domainId);
+    req.SetVmId(vmId);
     
 
     VolInfo srcVolInfo;
@@ -1853,7 +1653,7 @@ int32_t SmartXProtectEngine::DoAttachVolume(const VolInfo &volObj)
         ERRLOG("Get new domain info failed.");
         return FAILED;
     }
-    req.AddMountDiskReq(volObj.m_uuid, diskInfo.m_bus, diskInfo.m_boot);
+    req.AddMountDiskReq(volObj.m_moRef, diskInfo.m_bus, diskInfo.m_boot);
     DBGLOG("AddDiskRequest: [%s]", req.GetAddDiskReqString());
     std::shared_ptr<AsyncVMTaskResponse> response = m_smartxClient->AddDisk(req);
     if (response == nullptr) {
@@ -1861,11 +1661,11 @@ int32_t SmartXProtectEngine::DoAttachVolume(const VolInfo &volObj)
         return FAILED;
     }
     if (!CheckTaskStatus(response->GetTaskId())) {
-        ERRLOG("Attach volume %s on storage failed, %s", volObj.m_uuid.c_str(), m_jobId.c_str());
+        ERRLOG("Attach volume %s on storage failed, %s", volObj.m_moRef.c_str(), m_jobId.c_str());
         return FAILED;
     }
     INFOLOG("Attach volume success, %s", m_jobId.c_str());
-    if (volObj.m_bootable == CURRENT_BOOT_DISK && !ModifyBootDisk(volObj, domainId)) {
+    if (volObj.m_bootable == CURRENT_BOOT_DISK && !ModifyBootDisk(volObj, vmId)) {
         WARNLOG("Fail to set boot disk, %s", m_jobId.c_str());
     }
     return SUCCESS;
@@ -1989,7 +1789,7 @@ int32_t SmartXProtectEngine::FormatCreateMachineParam(VMInfo &vmInfo, CreateNewV
     reqInfo.m_cpu_sockets = info.m_cpu.m_sockets;
     
     
-    if (m_targetLocation == "original")
+    if (m_targetLocation == RESTORE_LOCATION_ORIGINAL)
     { // 原位置
         reqInfo.m_cluster_id = info.m_cluster.m_id;
         if (m_application.subType == "SmartXHost") {
@@ -2155,12 +1955,7 @@ int32_t SmartXProtectEngine::PostProcessCreateMachine(VMInfo &vmInfo)
     }
         
     sleep(COMMON_WAIT_TIME_3S);
-    /*WaitVMTaskEmpty(dInfo.id);
-    if (!ModifyVMDevBoots(dInfo, vmInfo)) {
-        ERRLOG("Modify VM(%s) dev boots failed. %s", dInfo.id.c_str(), m_jobId.c_str());
-        return FAILED;
-    }
-    vmInfo.m_uuid = dInfo.id;*/
+
     // 清除卷信息，查询新创建的卷重新赋值
     vmInfo.m_volList.clear();
 
@@ -2418,20 +2213,6 @@ std::string SmartXProtectEngine::GetZBSVolumeIDbyVolID(const std::string &volId)
     return zbsVolId;
 }
 
-/*int32_t SmartXProtectEngine::FindTargetPool(
-    const std::string &volName, const std::string &poolId, const StoragePoolInfo &poolInfo)
-{
-    for (const StoragePool &pool : poolInfo.m_data) {
-        if (pool.m_id == poolId) {
-            INFOLOG("Check volume %s storage pool %s connection success, %s",
-                volName.c_str(), poolId.c_str(), m_jobId.c_str());
-            return SUCCESS;
-        }
-    }
-    ERRLOG("Cannot find target storage pool. %s", m_jobId.c_str());
-    return FAILED;
-}*/
-
 int32_t SmartXProtectEngine::GetTargetPoolIDList(const ApplicationResource &targetVol,
     std::set<std::tuple<std::string, std::string, std::string>> &poolList)
 {
@@ -2556,21 +2337,6 @@ bool SmartXProtectEngine::GetTargetStoragePoolListBackup(std::unordered_set<std:
     return true;
 }
 
-/*bool SmartXProtectEngine::CheckStorageUsage(const StoragePool &pool, const int32_t &storageLimit)
-{
-    if ((double(pool.m_available) / double(pool.m_capacity)) * NUM_100 <
-        (double(storageLimit))) {
-        ERRLOG("storage pool(%s) usage is over limit(%d).", pool.m_name.c_str(), storageLimit);
-        ApplicationLabelType resourceCheckLabel;
-        resourceCheckLabel.level = JobLogLevel::TASK_LOG_ERROR;
-        resourceCheckLabel.label = SMARTX_CHECK_STORAGE_USAGE_FAILED_LABEL;
-        resourceCheckLabel.params = std::vector<std::string>{pool.m_name, std::to_string(storageLimit)};
-        ReportJobDetail(resourceCheckLabel);
-        return false;
-    }
-    return true;
-}*/
-
 int32_t SmartXProtectEngine::GetStorageLimit()
 {
     int32_t defaultStorageLimit = Module::ConfigReader::getInt("SmartXConfig", "StorageLimit");
@@ -2639,11 +2405,7 @@ int32_t SmartXProtectEngine::CheckBeforeBackup()
     if (!CheckVMStatus()) {
         ERRLOG("Check VM Status Failed, %s", m_taskId.c_str());
         return FAILED;
-    }
-    if (!CheckDisk()) {
-        ERRLOG("Check disk type Failed, %s", m_taskId.c_str());
-        return FAILED;
-    }
+    }    
     if (CheckResourceUsage(hostId) != SUCCESS) {
         ERRLOG("Check resouce usage Failed, %s", m_taskId.c_str());
         return FAILED;
@@ -2696,15 +2458,19 @@ int32_t SmartXProtectEngine::DeleteMachine(const VMInfo &vmInfo)
 }
 int32_t SmartXProtectEngine::PowerOffMachine(const VMInfo &vmInfo)
 {
-    DoPowerOffMachine(vmInfo);
-    return SUCCESS;
+    return DoPowerOffMachine(vmInfo);     
 }
 int32_t SmartXProtectEngine::DoPowerOffMachine(const VMInfo &vmInfo)
 {
     SmartXRequest req;
     SetCommonInfo(req);
     req.SetResourceId(vmInfo.m_uuid);
-    auto response = m_smartxClient->PowerOffVM(req);    
+    bool alreadyPowerOff = false;
+    auto response = m_smartxClient->PowerOffVM(req, alreadyPowerOff);
+    if  (alreadyPowerOff)    
+    {
+        return SUCCESS;
+    }
     std::string errMsg;
     if (response == nullptr || !CheckTaskStatus(response->GetTaskId())) {
         if (!errMsg.empty()) {
@@ -2724,88 +2490,39 @@ int32_t SmartXProtectEngine::DoPowerOffMachine(const VMInfo &vmInfo)
 int32_t SmartXProtectEngine::CheckBackupJobType(const VirtPlugin::JobTypeParam& jobTypeParam, bool& checkRet) 
 {
     DBGLOG("Enter CheckBackupJobType");
-    // 实现逻辑：根据传入的 jobTypeParam 参数判断当前备份任务是否支持
-    // 将结果存储在 checkRet 中
-    checkRet = true; // 示例值，实际应基于具体条件判断
-    
+    checkRet = true;
     return SUCCESS; // 成功时返回0
 }
 
 int32_t SmartXProtectEngine::CheckBeforeMount() 
 {
-    DBGLOG("Enter CheckBeforeMount");
-    // 实现逻辑：执行挂载操作前的各种必要检查
-    // 如资源可用性、权限验证等
-    //livemountJob
+    DBGLOG("Enter CheckBeforeMount");    
     return SUCCESS; // 成功时返回0
 }
 
 int32_t SmartXProtectEngine::CheckBeforeUnmount() 
 {
     DBGLOG("Enter CheckBeforeUnmount");
-    // 实现逻辑：执行卸载操作前的检查工作
-    // 包括但不限于状态确认、依赖关系检查等
     
     return SUCCESS; // 成功时返回0
 }
 
 int32_t SmartXProtectEngine::CancelLiveMount(const VMInfo &liveVm) 
 {
-    std::string storeId = "";
-    std::string storageId = "";
-    if (!GetLiveMountStorageInfo(liveVm, storeId, storageId)) {
-        ERRLOG("Get live mount storage info failed.");
-        return FAILED;
-    }
-
-    // 移除临时存储
-    if (!RemoveStorage(storageId)) {
-        ERRLOG("Remove tmp storage failed.");
-        return FAILED;
-    }
-    
     return SUCCESS; // 成功时返回0
 }
 
 int32_t SmartXProtectEngine::CreateLiveMount(const VMInfo &copyVm, VMInfo &newVm) 
-{
-    m_reportParam.label = "";
-    m_reportArgs = std::vector<std::string>{};
-    if (m_smartxClient == nullptr || m_application.id.empty()) {
-        ERRLOG("CreateLiveMount ptr nullptr. %s", m_jobId.c_str());
-        return FAILED;
-    }
-
-    if (GetNewVMMachineInfo() != SUCCESS) {
-        ERRLOG("Get new vm machine name failed.");
-        return FAILED;
-    }
-    m_tempLiveName = SMARTX_LIVEMOUNT_PREFIX + m_jobId;
-    std::string storeId;
-    std::string storageId;
-    if (PrepareStorage(storeId, storageId) != SUCCESS) {
-        ERRLOG("Get new vm machine name failed.");
-        return FAILED;
-    }
-    int32_t iRet = DoCreateLiveMount(copyVm, newVm, storeId, storageId);
-    SaveLiveMountStorageInfo(newVm, storeId, storageId);
-    
+{    
     return SUCCESS; // 成功时返回0
 }
 
 int32_t SmartXProtectEngine::MigrateLiveVolume(const VMInfo &liveVm) 
 {
-    // 实现逻辑：迁移正在运行的虚拟机(liveVm)上的卷数据
-    // 确保业务不中断的前提下完成数据迁移
     DBGLOG("Enter MigrateLiveVolume");
     return SUCCESS; // 成功时返回0
 }
 
-bool SmartXProtectEngine::IfDeleteLatestSnapShot()
-{
-    DBGLOG("Enter");
-    return true;
-}
 
 int32_t SmartXProtectEngine::FindSourceVol(const std::string &id, VolInfo &volInfo)
 {
@@ -2824,62 +2541,10 @@ int32_t SmartXProtectEngine::FindSourceVol(const std::string &id, VolInfo &volIn
     }
     return FAILED;    
 }
-int32_t SmartXProtectEngine::FindTargetVol(const std::string &id, const VMInfo &vmInfo, VolInfo &targetVol)
-{
-    DBGLOG("Enter");
-    return SUCCESS;
-}
+
 int32_t SmartXProtectEngine::RestoreVolMetadata(VolMatchPairInfo &volPairs, const VMInfo &vmInfo)
 {
     DBGLOG("Enter");
-    return SUCCESS;
-}
-
-
-int32_t SmartXProtectEngine::PrepareStorage(std::string &storeId, std::string &storageId)
-{
-    // TODO: 实现存储准备逻辑
-    DBGLOG("Enter");
-    return SUCCESS;
-}
-
-int32_t SmartXProtectEngine::PrepareStorageDevice(std::string &storeId)
-{
-    // TODO: 实现存储设备准备逻辑
-    DBGLOG("Enter");
-    return SUCCESS;
-}
-
-int32_t SmartXProtectEngine::PrepareStoragePool(const std::string &storeId, std::string &resourceId,
-    std::string &storageId, std::string &liveStorageName)
-{
-    // TODO: 实现存储池准备逻辑
-    DBGLOG("Enter");
-    return SUCCESS;
-}
-
-int32_t SmartXProtectEngine::DoCreateLiveMount(const VMInfo &copyVm, VMInfo &newVm,
-    std::string &storeId, std::string &storageId)
-{
-    DBGLOG("Enter");
-    std::string hostId = GetAppHostId();
-    std::string hostName = GetAppHostName();
-    newVm.m_location = hostId;
-    newVm.m_locationName = hostName;
-    // 根据磁盘创建即时挂载临时虚拟机
-    ApplicationLabelType labelParam;
-    labelParam.label = SmartXErrorCode::SMARTX_CREATE_MACHINE_LABEL;
-    labelParam.params = std::vector<std::string>{hostName, m_config.m_name};
-    ReportJobDetail(labelParam);
-    if (BuildLiveVm(copyVm, newVm, storageId, m_livemountStoreName) != SUCCESS) {
-        ERRLOG("BuildLiveVm(%s) from storage(%s). %s", m_tempLiveName.c_str(),
-            storageId.c_str(), m_jobId.c_str());
-        labelParam.label = SmartXErrorCode::SMARTX_CREATE_MACHINE_FAILED_LABEL;
-        labelParam.level = JobLogLevel::TASK_LOG_ERROR;
-        ReportJobDetail(labelParam);
-        RemoveStorage(storageId);
-        return FAILED;
-    }
     return SUCCESS;
 }
 
@@ -2965,28 +2630,6 @@ int32_t SmartXProtectEngine::InitParaAndGetTargetVolume(const ApplicationResourc
     return SUCCESS;
 }
 
-/*bool SmartXProtectEngine::ParseStorage(const Json::Value &targetVolume, DatastoreInfo &storage, StoragePool &pool)
-{
-    // TODO: 实现存储信息解析逻辑
-    DBGLOG("Enter");
-    return true;
-}*/
-
-bool SmartXProtectEngine::FinishLastMigrate()
-{
-    // TODO: 实现最后迁移完成逻辑
-    DBGLOG("Enter");
-    return true;
-}
-
-int32_t SmartXProtectEngine::CheckProtectEnvConn(const AppProtect::ApplicationEnvironment &env,
-    const std::string &vmId, int32_t &errorCode)
-{
-    // TODO: 实现保护环境连接检查逻辑
-    DBGLOG("Enter");
-    return SUCCESS;
-}
-
 bool SmartXProtectEngine::CheckVolIsInStorage(const std::string &volName)
 {
     // TODO: 实现卷是否在存储中的检查逻辑
@@ -3013,44 +2656,8 @@ bool SmartXProtectEngine::CheckVolIsInStorage(const std::string &volName)
 
 int32_t SmartXProtectEngine::GetWhiteListForLivemount(std::string &ipStr)
 {
-    // TODO: 实现获取实时挂载白名单逻辑
     DBGLOG("Enter");
     return SUCCESS;
-}
-
-int32_t SmartXProtectEngine::GetIpStrForLivemount()
-{
-    // TODO: 实现获取实时挂载IP字符串逻辑
-    DBGLOG("Enter");
-    return SUCCESS;
-}
-
-bool SmartXProtectEngine::CheckStore(const std::string &nfsIp, std::string &storeId)
-{
-    // TODO: 实现存储检查逻辑
-    DBGLOG("Enter");
-    return true;
-}
-
-bool SmartXProtectEngine::CheckDiskStatus(const DomainDiskInfoResponse &diskInfo)
-{
-    // TODO: 实现磁盘状态检查逻辑
-    DBGLOG("Enter");
-    return true;
-}
-
-bool SmartXProtectEngine::CheckLunDisk(const DomainDiskInfoResponse &diskInfo)
-{
-    // TODO: 实现LUN磁盘检查逻辑
-    DBGLOG("Enter");
-    return true;
-}
-
-bool SmartXProtectEngine::CheckDisk()
-{
-    // TODO: 实现磁盘检查逻辑
-    DBGLOG("Enter");
-    return true;
 }
 
 bool SmartXProtectEngine::CheckHostStatus(int32_t &statusFlag, const std::string &hostId)
@@ -3082,14 +2689,6 @@ bool SmartXProtectEngine::CheckHostStatus(int32_t &statusFlag, const std::string
         return false;
     }
     return true;
-}
-
-
-int32_t SmartXProtectEngine::HealthDomain(const std::string &domainId)
-{
-    // TODO: 实现域健康检查逻辑
-    DBGLOG("Enter");
-    return SUCCESS;
 }
 
 int32_t SmartXProtectEngine::ProcessBridgeInterface(const VMInfo &vmInfo)
@@ -3138,9 +2737,6 @@ int32_t SmartXProtectEngine::ShutDownBridgeInterface(const VMInfo &vmInfo)
     INFOLOG("ShutDownBridgeInterface SUCCESS");
     return SUCCESS;
 }
-
-
-
 
 bool SmartXProtectEngine::DoShutDownBridgeInterface(const VMInfo &vmInfo)
 {    
@@ -3206,33 +2802,11 @@ std::string SmartXProtectEngine::GetAppHostName()
     return hostName;
 }
 
-std::string SmartXProtectEngine::GetHostName()
-{
-    // TODO: 实现获取主机名逻辑
-    DBGLOG("Enter");
-    return "";
-}
-
-bool SmartXProtectEngine::CheckVMNotMigrate(const std::string &domainId)
-{
-    // TODO: 实现检查虚拟机未迁移逻辑
-    DBGLOG("Enter");
-    return true;
-}
-
 void SmartXProtectEngine::DeleteVolumes()
 {
     // TODO: 实现卷删除逻辑
     DBGLOG("Enter");
     return;
-}
-
-bool SmartXProtectEngine::FormLiveVolumeMap(const VMInfo &liveVm, const std::string &storageId,
-    const std::string &storageName)
-{
-    DBGLOG("Enter FormLiveVolumeMap");
-    
-    return true;
 }
 
 int32_t SmartXProtectEngine::CreateStoragePool(std::string &name,
@@ -3353,10 +2927,10 @@ int32_t SmartXProtectEngine::CreateDiskByCopy(const VolInfo &copyVol, VolInfo &d
         }
         INFOLOG("Create disk %s success.", dstVolInfo.m_uuid.c_str());
         // 卸载避免创建磁盘堆积导致代理磁盘数量达到上限，同时支持调度其他代理执行该盘的恢复子任务
-        if (!DoDetachVolumeOnVm(dstVolInfo.m_uuid, m_domainId)) {
+        /*if (!DoDetachVolumeOnVm(dstVolInfo.m_uuid, m_domainId)) {
             ERRLOG("Detach new create vol on agent Failed");
             return FAILED;
-        }
+        }*/
     }
     return SUCCESS;
 }
@@ -3416,7 +2990,7 @@ bool SmartXProtectEngine::CheckVMStatus()
         return false;
     }
 
-    DBGLOG("Check vm state: %s. %s", smtxVmInfo.m_responses.front().m_status, m_taskId.c_str());
+    DBGLOG("Check vm state: %s. %s", smtxVmInfo.m_responses.front().m_status.c_str(), m_taskId.c_str());
     return true;
 }
 
@@ -3427,91 +3001,18 @@ int32_t SmartXProtectEngine::BuildLiveVm(const VMInfo &liveVm, VMInfo &newVm,
     return SUCCESS;
 }
 
-int32_t SmartXProtectEngine::FillCreateNewVMRequests(const VMInfo& vmInfo, CreateNewVMRequestItem& requestItem) {
-    
-    // 设置基本虚拟机信息
-    requestItem.m_name = vmInfo.m_name;
-    
-    //----TODO: 解析元数据中的SmartXVMInfo信息-----------------
-    /*
-    SmartXVMInfo smartxVMInfo;
-    if (!Module::JsonHelper::JsonStringToStruct(vmInfo.m_metadata, smartxVMInfo)) {
-        ERRLOG("Failed to parse SmartXVMInfo from VM metadata");
-        return FAILED;
-    }
-    
-    // 设置固件类型
-    requestItem.m_firmware = smartxVMInfo.m_bootType;
-    
-    // 设置CPU信息
-    requestItem.m_cpuCores = std::stoi(smartxVMInfo.m_cpu.m_numCoresPerVirtual);
-    requestItem.m_cpuSockets = std::stoi(smartxVMInfo.m_cpu.m_numVirtualSockets);
-    
-    // 设置内存信息（转换为字节）
-    requestItem.m_memory = std::stoll(smartxVMInfo.m_memory.m_memorySize) * 1024 * 1024; // 假设原始单位是MB
-    
-    // 设置高可用性
-    requestItem.m_ha = (smartxVMInfo.m_ha == "true"); // 根据实际字符串值调整比较
-    
-    // 处理网卡信息
-    requestItem.m_vmNics.clear();
-    */
-
-    /*网卡信息不是必选项，先忽略 
-    for (const auto& interface : vmInfo.m_interfaceList) {
-        CreateNewVMRequestItem::VMNic nic;
-        // 根据BridgeInterfaceInfo填充网卡信息
-        // 注意：需要根据实际需求填充具体字段
-        requestItem.m_vmNics.push_back(nic);
-    }*/
-
-    //-----调用客户端执行新建虚拟机操作，及时挂载需要原虚拟机磁盘信息-----------
-    /*
-    int32_t border = 0;
-    for (const VolInfo &vol : vmInfo.m_volList)
-    {
-        DBGLOG("Find volume %s. %s.", vol.m_uuid.c_str(), m_jobId.c_str());
-        CreateNewVMRequestItem::MountDiskItem mvol;
-        mvol.m_vm_volume_id = vol.m_uuid;
-        mvol.m_bus = DISK_BUS_MAP[vol.m_type];
-        mvol.m_boot = border++;
-        requestItem.m_vmDisks.m_mountDiskspush_back(mvol);
-    }*/
-
+int32_t SmartXProtectEngine::FillCreateNewVMRequests(const VMInfo& vmInfo, CreateNewVMRequestItem& requestItem) 
+{    
     return SUCCESS;
 }
 
 int32_t SmartXProtectEngine::DoBuildLiveVm(const VMInfo &liveVm, VMInfo &newVm,
     const std::string &storageId, const std::string &storageName)
 {
-    // 入参为副本虚拟机信息，将id置零，防止创建失败后，误删原虚拟机
-    if (!FormLiveVolumeMap(liveVm, storageId, storageName)) {
-        return FAILED;
-    }
-    BuildNewVMRequest createVmReq;
-    SetCommonInfo(createVmReq);
-    CreateNewVMRequestItem req;
-    //-----根据原虚拟机填写新建虚拟机信息------
-    if (FillCreateNewVMRequests(liveVm, req) != SUCCESS) {
-        ERRLOG("Fill create machine param failed.");
-        return FAILED;
-    }
-    createVmReq.AddRequest(req);
-    
-    std::shared_ptr<CreateVMTaskResponse> response = m_smartxClient->BuildNewVm(createVmReq);
-    if (response == nullptr || !CheckTaskStatus(response->GetTaskId(), true)) {
-        ERRLOG("Create vm failed.");
-        return FAILED;
-    }
     return SUCCESS;
 }
 
-int32_t SmartXProtectEngine::GetTargetDomainId(std::string &domainId)
-{
-    // TODO: 实现获取目标域ID逻辑
-    DBGLOG("Enter");
-    return SUCCESS;
-}
+
 int SmartXProtectEngine::GenVolPair(VMInfo &vmObj, const VolInfo &copyVol, const ApplicationResource &targetVol,
                                     VolMatchPairInfo &volPairs)
 {
@@ -3550,7 +3051,7 @@ int32_t SmartXProtectEngine::GenVolPairLocationNew(
             return FAILED;
         }
         // 新位置磁盘恢复：在目标虚拟机上找到和参数下发(用户选择)的目标盘id相同的盘，则添加对应关系
-        if (vol.m_uuid == dstVolId) {
+        if (vol.m_moRef == dstVolId) {
             volPairs.AddVolPair(copyVol, vol);
             INFOLOG("Disk restore(new location) - Restore disk %s to (VM: %s, Disk: %s), %s",
                 copyVol.m_uuid.c_str(), vmObj.m_name.c_str(), dstVolId.c_str(), m_taskId.c_str());
@@ -3564,10 +3065,27 @@ int32_t SmartXProtectEngine::GenVolPairLocationNew(
 }
 
 int32_t SmartXProtectEngine::GenVolPairLocationOriginal(
-    VMInfo &vmObj, const VolInfo &copyVol, const ApplicationResource &targetVol, VolMatchPairInfo &volPairs)
+    VMInfo &vmObj, const VolInfo &copyVol, const std::string &dstVolId, VolMatchPairInfo &volPairs)
 {
-    // TODO: 实现生成原始位置卷对逻辑
     DBGLOG("Enter");
+    for (VolInfo &vol : vmObj.m_volList) {
+        if (dstVolId.empty()) {
+            ERRLOG("No target volume provided.");
+            return FAILED;
+        }
+        // 新位置磁盘恢复：在目标虚拟机上找到和参数下发(用户选择)的目标盘id相同的盘，则添加对应关系
+        DBGLOG("*-*-*Checking volume match, uuID[%s], moRef[%s]*-*-*", vol.m_uuid.c_str(), vol.m_moRef.c_str());
+        if (vol.m_moRef == dstVolId) {
+            vol.m_uuid = GetZBSVolumeIDbyVolID(dstVolId);
+            volPairs.AddVolPair(copyVol, vol);
+            INFOLOG("Disk restore(original location) - Restore disk %s to (VM: %s, Disk: %s, zbsVolumeId:%s), %s",
+                copyVol.m_uuid.c_str(), vmObj.m_name.c_str(), dstVolId.c_str(), vol.m_uuid.c_str(), m_taskId.c_str());
+        }
+        // 按照盘符顺序升序排序
+        std::sort(volPairs.m_volPairList.begin(), volPairs.m_volPairList.end(), [](auto volX, auto volY)->bool {
+            return (volX.m_targetVol.m_slotId < volY.m_targetVol.m_slotId);
+        });
+    }
     return SUCCESS;
 }
 
@@ -3611,9 +3129,9 @@ int32_t SmartXProtectEngine::DoGenVolPairForDiskRestore(
         vmObj.m_volList.size(), targetVolume["uuid"].asString().c_str());
 
     if (m_targetLocation == RESTORE_LOCATION_NEW) {
-        return GenVolPairLocationNew(vmObj, copyVol, targetVolume["uuid"].asString(), volPairs);
+        return GenVolPairLocationOriginal(vmObj, copyVol, targetVolume["uuid"].asString(), volPairs);
     } else if (m_targetLocation == RESTORE_LOCATION_ORIGINAL) {
-        return GenVolPairLocationNew(vmObj, copyVol, targetVolume["uuid"].asString(), volPairs);
+        return GenVolPairLocationOriginal(vmObj, copyVol, targetVolume["uuid"].asString(), volPairs);
     } else {
         ERRLOG("Bad restore location %s", m_targetLocation.c_str());
         return FAILED;
@@ -3622,30 +3140,106 @@ int32_t SmartXProtectEngine::DoGenVolPairForDiskRestore(
 
 bool SmartXProtectEngine::CheckIsNewDisk(const VolInfo &copyVol, Json::Value &targetVolume, VolMatchPairInfo &volPairs)
 {
-    // TODO: 实现检查是否为新磁盘逻辑
     DBGLOG("Enter");
-    return true;
+    VolInfo dstVolInfo;
+    dstVolInfo.m_newCreate = true;
+    uint64_t curTimeStamp = std::chrono::system_clock::now().time_since_epoch().count() / std::chrono::system_clock::period::den;
+    dstVolInfo.m_name = copyVol.m_name + "_diskrestore_" + std::to_string(curTimeStamp);
+    INFOLOG("New created disk restore metadata:%s", copyVol.m_location.c_str());
+    {
+        std::lock_guard<std::mutex> lock(g_attachVolumeMutex);
+        if (CreateVolume(copyVol, "", "", copyVol.m_datastore, dstVolInfo) == FAILED) {
+            ERRLOG("Create volume failed.");
+            return false;
+        }        
+    }
+    volPairs.AddVolPair(copyVol, dstVolInfo);
+    INFOLOG("New created disk restore - Copy vol(%s, %s), target vol(%s, %s), %s",
+        copyVol.m_name.c_str(), copyVol.m_uuid.c_str(),
+        dstVolInfo.m_name.c_str(), dstVolInfo.m_uuid.c_str(), m_taskId.c_str());
+    return true;    
 }
 
 int32_t SmartXProtectEngine::CheckHostArchitectures(const VMInfo &vmObj, std::string &copyArch, std::string &targetArch)
 {
-    // TODO: 实现检查主机架构逻辑
     DBGLOG("Enter");
+    if (GetCopyHostArch(vmObj, copyArch) != SUCCESS) {
+        ERRLOG("Get copy host arch failed.");
+        return FAILED;
+    }
+    if (GetTargetHostArch(targetArch) != SUCCESS) {
+        ERRLOG("Get target host arch failed.");
+        return FAILED;
+    }
+    if (copyArch != targetArch || copyArch == UNKNOWN_HOST_ARCH || targetArch == UNKNOWN_HOST_ARCH) {
+        ERRLOG("Copy host arch %s is not equal to target host arch %s.", copyArch.c_str(), targetArch.c_str());
+        return FAILED;
+    }
     return SUCCESS;
 }
 
-int32_t SmartXProtectEngine::GetCopyHostArch(const VMInfo &vmObj, uint32_t &iCopyArch, std::string &copyArch)
-{
-    // TODO: 实现获取复制主机架构逻辑
-    DBGLOG("Enter");
+int32_t SmartXProtectEngine::GetCopyHostArch(const VMInfo &vmObj, std::string &copyArch)
+{    
+    copyArch = GetHostArch(vmObj.m_location);
+    if (copyArch == UNKNOWN_HOST_ARCH) {
+        ERRLOG("Get target host arch failed.");
+        return FAILED;
+    }
     return SUCCESS;
 }
 
-int32_t SmartXProtectEngine::GetTargetHostArch(uint32_t &iTargetHostArch, std::string &targetArch)
+int32_t SmartXProtectEngine::GetTargetHostArch(std::string &targetArch)
 {
-    // TODO: 实现获取目标主机架构逻辑
     DBGLOG("Enter");
+    std::string targetHostId;
+    if (m_application.subType == "SmartXHost") {
+        targetHostId = m_application.id;
+    } else if (m_application.subType == "SmartXVm") {
+        targetHostId = m_application.parentId;
+    } else {
+        ERRLOG("Invalid application subType %s, %s", m_application.subType.c_str(), m_jobId.c_str());
+        return FAILED;
+    }
+    
+    targetArch = GetHostArch(targetHostId);
+    if (targetArch == UNKNOWN_HOST_ARCH) {
+        ERRLOG("Get target host arch failed.");
+        return FAILED;
+    }
     return SUCCESS;
+}
+
+std::string SmartXProtectEngine::GetHostArch(std::string hostId)
+{    
+    SmartXRequest req;
+    SetCommonInfo(req);
+    req.SetResourceId(hostId);
+    std::shared_ptr<HostResponse> responseh = m_smartxClient->GetHostInfo(req);
+    if (responseh == nullptr)
+    {
+        ERRLOG("GetHost failed.");
+        return UNKNOWN_HOST_ARCH;
+    }
+    auto hostInfo = responseh->GetHostInfo();
+    if (hostInfo.m_responses.empty())
+    {
+        ERRLOG("Empty Host response.");
+        return UNKNOWN_HOST_ARCH;
+    }
+    req.SetResourceId(hostInfo.m_responses.front().m_cluster.m_id);
+    std::shared_ptr<ClusterResponse> responsec = m_smartxClient->GetClusterInfo(req);
+    if (responsec == nullptr)
+    {
+        ERRLOG("GetCluster failed.");
+        return UNKNOWN_HOST_ARCH;
+    }
+    auto clusterInfo = responsec->GetClusterInfo();
+    if (clusterInfo.m_responses.empty())
+    {
+        ERRLOG("Empty Cluster response.");
+        return UNKNOWN_HOST_ARCH;
+    }
+    return clusterInfo.m_responses.front().m_architecture;
 }
 
 int32_t SmartXProtectEngine::RestoreSrcToDstDiskMetadata(const VolInfo &srcVol, const VolInfo &dstVol, const VMInfo &vmInfo,
@@ -3837,7 +3431,12 @@ int32_t SmartXProtectEngine::DoPowerOnMachine(const VMInfo &vmInfo)
     SmartXRequest req;
     SetCommonInfo(req);
     req.SetResourceId(vmInfo.m_uuid);
-    std::shared_ptr<AsyncVMTaskResponse> response = m_smartxClient->PowerOnVM(req);
+    bool alreadyon = false;
+    std::shared_ptr<AsyncVMTaskResponse> response = m_smartxClient->PowerOnVM(req, alreadyon);
+    if (alreadyon)
+    {
+        return SUCCESS;
+    }
     if (response == nullptr || !CheckTaskStatus(response->GetTaskId())) {
         if (response != nullptr) {
             m_reportArgs = { req.GetResourceId() };
@@ -3855,7 +3454,7 @@ int32_t SmartXProtectEngine::DoPowerOnMachine(const VMInfo &vmInfo)
 
 int32_t SmartXProtectEngine::AllowBackupInLocalNode(const AppProtect::BackupJob &job, int32_t &errorCode)
 {
-    return CheckProtectEnvConn(job.protectEnv, job.protectObject.id, errorCode);
+    return SUCCESS;
 }
 
 int32_t SmartXProtectEngine::ConnectToEnv(const AppProtect::ApplicationEnvironment &env)
@@ -3885,12 +3484,6 @@ int32_t SmartXProtectEngine::CheckStorageConnectionBackup(const VolInfo &volInfo
 int32_t SmartXProtectEngine::AllowBackupSubJobInLocalNode(const AppProtect::BackupJob &job,
     const AppProtect::SubJob &subJob, int32_t &errorCode)
 {
-    if (CheckProtectEnvConn(job.protectEnv, job.protectObject.id, errorCode) != SUCCESS) {
-        ERRLOG("Failed to check protect environment, taskId: %s", m_taskId.c_str());
-        errorCode = CHECK_SMARTX_CONNECT_FAILED;
-        CheckCertIsExist(errorCode);
-        return FAILED;
-    }
     if (subJob.jobName == REPORT_COPY_SUB_JOB) {
         return SUCCESS;
     }
@@ -3913,12 +3506,6 @@ int32_t SmartXProtectEngine::AllowBackupSubJobInLocalNode(const AppProtect::Back
 int32_t SmartXProtectEngine::AllowRestoreInLocalNode(const RestoreJob &job, int32_t &errorCode)
 {
     m_checkErrorCode = SmartXErrorCode::ALLOW_COMMON_ERROR;
-    if (CheckProtectEnvConn(job.targetEnv, job.targetObject.id, errorCode) != SUCCESS) {
-        ERRLOG("Failed to check protect environment, taskId: %s", m_taskId.c_str());
-        errorCode = CHECK_SMARTX_CONNECT_FAILED;
-        CheckCertIsExist(errorCode);
-        return FAILED;
-    }
     m_requestId = job.requestId;
     m_appEnv = job.targetEnv;
     m_application = job.targetObject;
@@ -3944,13 +3531,7 @@ int32_t SmartXProtectEngine::AllowRestoreInLocalNode(const RestoreJob &job, int3
 
 int32_t SmartXProtectEngine::AllowRestoreSubJobInLocalNode(const RestoreJob &job, const SubJob &subJob,
     int32_t &errorCode)
-{
-    if (CheckProtectEnvConn(job.targetEnv, job.targetObject.id, errorCode) != SUCCESS) {
-        ERRLOG("Failed to check protect environment, taskId: %s", m_taskId.c_str());
-        errorCode = CHECK_SMARTX_CONNECT_FAILED;
-        CheckCertIsExist(errorCode);
-        return FAILED;
-    }
+{    
     if (subJob.jobType == SubJobType::type::POST_SUB_JOB) {
         return SUCCESS;
     }

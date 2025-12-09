@@ -44,6 +44,13 @@ namespace SmartXPlugin
     std::condition_variable g_attachCntCv;
     std::mutex g_attachVolumeMutex;
 
+    SmartXVolumeHandler::SmartXVolumeHandler(std::shared_ptr<JobHandle> jobHandle, const VolInfo &volInfo, std::string jobId,
+        std::string subJobId) : VolumeHandler(jobHandle, volInfo, jobId, subJobId)
+    {
+        m_volumeAvailableStatus = SMARTX_DISK_STATUS_NORMAL;
+        m_volId = volInfo.m_uuid;
+        DBGLOG("SmartXVolumeHandler constructor, m_moRef: %s, uuid:%s", volInfo.m_moRef.c_str(), volInfo.m_uuid.c_str());
+    }
     std::string SmartXVolumeHandler::GetProxyHostId()
     {
         return Utils::GetProxyHostId(true);
@@ -535,7 +542,7 @@ namespace SmartXPlugin
 
     int32_t SmartXVolumeHandler::Open(const VolOpenMode &mode)
     {
-        LOGGUARD("Enter Open Volume for restore");
+        LOGGUARD("Enter Open Volume for restore, volId: %s", m_volId.c_str());
         if (zbs_volume_get_by_id(m_zbs_context, m_volId.c_str(), &m_volume) != 0)
         {
             ERRLOG("Get Volume object failed.");
@@ -843,7 +850,7 @@ namespace SmartXPlugin
 
     int32_t SmartXVolumeHandler::WriteData(zbs_t zbs, const char *volume_id, uint64_t offsetInBytes, uint64_t &bufferSizeInBytes, std::shared_ptr<uint8_t[]> &buffer)
     {
-        DBGLOG("***Write at offset %llu, size %d***", offsetInBytes, bufferSizeInBytes);
+        //DBGLOG("***Write at offset %llu, size %d***", offsetInBytes, bufferSizeInBytes);
         // 将数据写入volume
         int res = WriteDataExtended(zbs, volume_id, buffer, bufferSizeInBytes, offsetInBytes);
         if (res != 0)
@@ -903,6 +910,33 @@ namespace SmartXPlugin
         return SUCCESS;
     }
 
+    int32_t SmartXVolumeHandler::InitializeVolumeInfo()
+    {
+        if (m_jobHandle == nullptr)
+        {
+            ERRLOG("Job handle is null.");
+            return FAILED;
+        }
+        m_isBackup = m_jobHandle->GetJobType() == JobType::BACKUP;
+        m_volSizeInBytes = m_volInfo.m_volSizeInBytes; // 卷大小
+        m_taskId = m_jobHandle->GetTaskId();
+        InitRepoHandler();
+        if (m_isBackup && BackupInitBaseInfo() != SUCCESS)
+        {
+            return FAILED;
+        }
+        m_serverId = GetProxyHostId();
+        if (m_serverId.empty())
+        {
+            ERRLOG("Get server id failed, %s.", m_taskId.c_str());
+            return FAILED;
+        }
+
+        m_appEnv = m_jobHandle->GetAppEnv();
+        m_application = m_jobHandle->GetApp();
+        return SUCCESS;
+    }
+
     int32_t SmartXVolumeHandler::BackupInitBaseInfo()
     {
         if (m_metaRepoHandler == nullptr || m_volumeInfoRepoHandler == nullptr)
@@ -956,18 +990,32 @@ namespace SmartXPlugin
             return FAILED;
         }
         zbs_diff_t diff;
-        if(zbs_get_written_area(m_zbs_context, curVolSnapshot.m_storageSnapId.c_str(), startOffset>>30, endOffset>>30, &diff) != 0)
+        DBGLOG("Backup Type:[%d].preSnapshotId: [%s], curSnapshotId:[%s]", m_backupType, preVolSnapshot.m_storageSnapId.c_str(), curVolSnapshot.m_storageSnapId.c_str());
+                
+        if (m_backupType == AppProtect::BackupJobType::FULL_BACKUP)
         {
-            ERRLOG("Get volume diff failed.SnapshotId: %s", curVolSnapshot.m_snapshotId.c_str());
-            return FAILED;
+            if (zbs_get_written_area(m_zbs_context, curVolSnapshot.m_storageSnapId.c_str(), startOffset >> 30, endOffset >> 30, &diff) != 0)
+            {
+                ERRLOG("FULL: Get volume diff failed.SnapshotId: %s", curVolSnapshot.m_snapshotId.c_str());
+                return FAILED;
+            }
         }
+        else
+        {
+            if (zbs_get_volume_diff(m_zbs_context, preVolSnapshot.m_storageSnapId.c_str(), curVolSnapshot.m_storageSnapId.c_str(), startOffset >> 30, endOffset >> 30, &diff) != 0)
+            {
+                ERRLOG("INRC: Get volume diff failed.preSnapshotId: [%s], curSnapshotId:[%s]", preVolSnapshot.m_storageSnapId.c_str(), curVolSnapshot.m_storageSnapId.c_str());
+                return FAILED;
+            } 
+        }
+        
 
         zbs_diff_iter_t iter = zbs_diff_iter_begin(diff, snapshot.block_size);
 
         while (iter != zbs_diff_iter_end(diff))
         {
             diff_range_t range = zbs_diff_iter_deref(iter);
-            DBGLOG("Range start [%u], size [%d]", range.start, range.length);
+            //DBGLOG("Range start [%u], size [%d]", range.start, range.length);
             DirtyRange dr(range.start, range.length);
             dirtyRanges.AddRange(dr);
             iter = zbs_diff_iter_next(iter);
