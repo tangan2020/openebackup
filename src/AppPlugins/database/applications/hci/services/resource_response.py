@@ -28,6 +28,9 @@ class ListResRespApi:
     def build_host_resp(az_list:list, host_list:list, scp_info:ResourcePara, type:str, subtype:str, total):
         resource_list = list()
         for host_dict in host_list:
+            az_name = scp_info.az_id2name(host_dict.get("az_id", ""), az_list)
+            if az_name is None:
+                continue
             cpu_type = host_dict.get("cpu", {}).get("type", "")
             ip = host_dict.get("ip", "")
             status = 1 if host_dict.get("status", None) == "running" else 2

@@ -213,9 +213,9 @@ class SCPAPIClient:
         Lists all servers from the Janus API.
         """
         if page_size == 0:
-            url = f"{self.base_url}/janus/20180725/servers"
+            url = f"{self.base_url}/janus/20180725/servers?type=hci"
         else:
-            url = f"{self.base_url}/janus/20180725/servers?page_num={page_no}&page_size={page_size}"
+            url = f"{self.base_url}/janus/20180725/servers?type=hci&page_num={page_no}&page_size={page_size}"
         try:
             response = requests.get(url, headers=self._request_headers, auth=self.ec2_auth, cookies=self._cookies, verify=self.verify_ssl)
             response.raise_for_status()  # Raise exception for HTTP errors
@@ -270,9 +270,9 @@ class SCPAPIClient:
         Lists all clusters from the Janus API.
         """
         if page_size == 0:
-            url = f"{self.base_url}/janus/20180725/azs"
+            url = f"{self.base_url}/janus/20180725/azs?type=hci"
         else:
-            url = f"{self.base_url}/janus/20180725/azs?page_num={page_no}&page_size={page_size}"
+            url = f"{self.base_url}/janus/20180725/azs?type=hci&page_num={page_no}&page_size={page_size}"
         try:
             response = requests.get(url, headers=self._request_headers, auth=self.ec2_auth, cookies=self._cookies, verify=self.verify_ssl)
             response.raise_for_status()  # Raise exception for HTTP errors
