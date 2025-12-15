@@ -4474,7 +4474,7 @@ export const DataMap = {
     },
     SmartX: {
       value: 'SmartX',
-      label: 'common_hci_label'
+      label: 'common_smartx_label'
     },
     SmartXHostPool: {
       value: 'SmartXHostPool',
@@ -4691,6 +4691,10 @@ export const DataMap = {
     HCI: {
       value: ApplicationType.HCI,
       label: 'common_hci_label'
+    },
+    SmartX: {
+      value: ApplicationType.SmartX,
+      label: 'common_smartx_label'
     },
     nutanix: {
       value: ApplicationType.Nutanix,

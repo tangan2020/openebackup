@@ -63,6 +63,7 @@ export class ProtectParameterDetailComponent implements OnInit {
       ApplicationType.Vmware,
       ApplicationType.CNware,
       ApplicationType.HCI,
+      ApplicationType.SmartX,
       ApplicationType.FusionCompute,
       ApplicationType.KubernetesStatefulSet,
       ApplicationType.KubernetesDatasetCommon,

@@ -490,6 +490,7 @@ export function filterBackupType(item, resourceType, i18n) {
           DataMap.Resource_Type.virtualMachine.value,
           DataMap.Resource_Type.cNwareVm.value,
           DataMap.Resource_Type.HCIVm.value,
+          DataMap.Resource_Type.SmartXVm.value,
           DataMap.Resource_Type.APSCloudServer.value,
           DataMap.Resource_Type.APSResourceSet.value,
           DataMap.Resource_Type.APSZone.value,

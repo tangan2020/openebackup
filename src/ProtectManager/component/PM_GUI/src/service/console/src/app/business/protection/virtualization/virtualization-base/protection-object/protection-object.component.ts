@@ -239,9 +239,7 @@ export class ProtectionObjectComponent implements OnInit, AfterViewInit {
         return this.vmCountTpl;
       case DataMap.Resource_Type.hyperVHost.value:
         return this.hyperVmCountTpl;
-        ``;
       default:
-        ``;
         return this.vmCountTpl;
     }
   }

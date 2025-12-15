@@ -1,15 +1,15 @@
 /*
-* This file is a part of the open-eBackup project.
-* This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
-* If a copy of the MPL was not distributed with this file, You can obtain one at
-* http://mozilla.org/MPL/2.0/.
-*
-* Copyright (c) [2024] Huawei Technologies Co.,Ltd.
-*
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
-* EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
-* MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
-*/
+ * This file is a part of the open-eBackup project.
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * http://mozilla.org/MPL/2.0/.
+ *
+ * Copyright (c) [2024] Huawei Technologies Co.,Ltd.
+ *
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+ * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ */
 import { DatePipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup } from '@angular/forms';
@@ -902,7 +902,6 @@ export class SpecifiedBackupPolicyComponent implements OnInit {
       case ApplicationType.FusionCompute:
       case ApplicationType.FusionOne:
       case ApplicationType.CNware:
-      case ApplicationType.HCI:
       case ApplicationType.OpenStack:
         assign(
           params,
@@ -911,6 +910,13 @@ export class SpecifiedBackupPolicyComponent implements OnInit {
             'fine_grained_restore',
             'available_capacity_threshold'
           ])
+        );
+        break;
+      case ApplicationType.HCI:
+      case ApplicationType.SmartX:
+        assign(
+          params,
+          this.getApplicationExtParameters(['available_capacity_threshold'])
         );
         break;
       case ApplicationType.ApsaraStack:

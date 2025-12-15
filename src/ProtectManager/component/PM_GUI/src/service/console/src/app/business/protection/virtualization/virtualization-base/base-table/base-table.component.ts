@@ -1072,7 +1072,8 @@ export class BaseTableComponent implements OnInit, OnChanges, AfterViewInit {
         name: includes(
           [
             DataMap.Resource_Type.cNwareVm.value,
-            DataMap.Resource_Type.HCIVm.value
+            DataMap.Resource_Type.HCIVm.value,
+            DataMap.Resource_Type.SmartXVm.value
           ],
           this.subType
         )
@@ -1361,12 +1362,14 @@ export class BaseTableComponent implements OnInit, OnChanges, AfterViewInit {
 
   // cnware标签
   getCnwareTag(tags: string[]) {
-    const allTags = tags.map(v => {
+    const validTags = Array.isArray(tags) ? tags : [];
+    const allTags = validTags.map(v => {
       return {
         value: v,
         label: v
       };
     });
+
     const showTagList = allTags.slice(0, 1);
     let tagNumList = [];
     if (size(allTags) > 1) {
@@ -1389,8 +1392,7 @@ export class BaseTableComponent implements OnInit, OnChanges, AfterViewInit {
         assign(item, JSON.parse(item.extendInfo?.details));
         break;
       }
-      case DataMap.Resource_Type.cNwareVm.value:
-      case DataMap.Resource_Type.SmartXVm.value: {
+      case DataMap.Resource_Type.cNwareVm.value: {
         assign(item, JSON.parse(item.extendInfo?.details));
         const tags = isJson(item.extendInfo?.tags)
           ? JSON.parse(item.extendInfo?.tags)
@@ -1403,10 +1405,20 @@ export class BaseTableComponent implements OnInit, OnChanges, AfterViewInit {
         });
         break;
       }
-      case DataMap.Resource_Type.HCIVm.value: {
+      case DataMap.Resource_Type.HCIVm.value:{
         assign(item, JSON.parse(item.extendInfo?.details));
         const tags = item.tags.map(v => v.name);
         const { allTags, showTagList, tagNumList } = this.getCnwareTag(tags);
+        assign(item, {
+          allTags,
+          showTagList,
+          tagNumList
+        });
+        break;
+      }
+      case DataMap.Resource_Type.SmartXVm.value: {
+        assign(item, JSON.parse(item.extendInfo?.details || '{}'));
+        const { allTags, showTagList, tagNumList } = this.getCnwareTag(JSON.parse(item?.tags || '[]'));
         assign(item, {
           allTags,
           showTagList,

@@ -904,7 +904,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
                   childrenLink: [
                     RouterUrl.ExploreCopyDataVMware,
                     RouterUrl.ExploreCopyDataCNware,
-                    RouterUrl.ExploreCopyDataSmartx,
+                    RouterUrl.ExploreCopyDataSmartX,
                     RouterUrl.ExploreCopyDataHCI,
                     RouterUrl.ExploreCopyDataHyperv,
                     RouterUrl.ExploreCopyDataFusionCompute,

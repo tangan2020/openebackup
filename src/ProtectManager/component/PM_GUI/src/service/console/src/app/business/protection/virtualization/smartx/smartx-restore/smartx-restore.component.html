@@ -16,12 +16,6 @@
         {{'protection_invalid_recovery_label' | i18n }}
     </lv-alert>
 </div>
-<div
-    *ngIf="!i18n.isEn && rowCopy?.resource_type === dataMap.Resource_Type.cNware.value && restoreType === restoreV2Type.InstanceRestore">
-    <lv-alert lvType="warning" lvClosable="false">
-        {{'common_cnware_restore_or_livemount_tip_label' | i18n }}
-    </lv-alert>
-</div>
 
 <ng-container *ngIf="isDiskRestore">
     <h3 class="aui-gutter-column-md">{{'protection_recovery_selected_disk_label' | i18n}}</h3>
@@ -307,15 +301,6 @@
         (ngModelChange)='portGroupChange()' lvValueKey='uuid' lvShowClear lvShowFilter lvFilterKey='label'
         lvFilterMode='contains'>
     </lv-select>
-</ng-template>
-
-<ng-template #targetIpHeaderTpl>
-    <i style="margin-left:4px;margin-top:-2px;" lv-icon="aui-icon-help"
-        lv-tooltip="{{'protection_nutanix_target_ip_tip_label' | i18n}}"  lvColorState='true'></i>
-</ng-template>
-
-<ng-template #targetIpTpl let-item>
-    <input lv-input type="text" [(ngModel)]="item.targetIp" />
 </ng-template>
 
 <ng-template #poolContentTpl let-item>

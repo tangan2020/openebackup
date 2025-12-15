@@ -1161,7 +1161,7 @@ export class AppUtilsService {
           // 保护对应的URL
           protectionUrl: RouterUrl.ProtectionVirtualizationSmartX,
           // 副本URL
-          copyUrl: RouterUrl.ExploreCopyDataSmartx,
+          copyUrl: RouterUrl.ExploreCopyDataSmartX,
           // 即时挂载URL
           // livemountUrl: RouterUrl.ExploreLiveMountApplicationCnware,
           // 已废弃

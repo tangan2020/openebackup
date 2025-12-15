@@ -70,6 +70,7 @@ export class SpecifyDestinationLocationComponent implements OnInit {
     ApplicationType.FusionCompute,
     ApplicationType.CNware,
     ApplicationType.HCI,
+    ApplicationType.SmartX,
     ApplicationType.HCSCloudHost
   ];
 

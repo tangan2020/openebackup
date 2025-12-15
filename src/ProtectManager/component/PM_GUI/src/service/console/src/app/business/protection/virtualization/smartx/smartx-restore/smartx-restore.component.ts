@@ -171,9 +171,6 @@ export class SmartxRestoreComponent implements OnInit, OnDestroy {
     any
   >;
   @ViewChild('portGroupTpl', { static: true }) portGroupTpl: TemplateRef<any>;
-  @ViewChild('targetIpTpl', { static: true }) targetIpTpl: TemplateRef<any>;
-  @ViewChild('targetIpHeaderTpl', { static: true })
-  targetIpHeaderTpl: TemplateRef<any>;
   @ViewChild('networkNameTpl', { static: true }) networkNameTpl: TemplateRef<
     any
   >;
@@ -444,13 +441,6 @@ export class SmartxRestoreComponent implements OnInit, OnDestroy {
             key: 'port',
             name: this.i18n.get('protection_virtual_network_label'),
             cellRender: this.portGroupTpl
-          },
-          {
-            key: 'targetIp',
-            name: this.i18n.get('protection_nutanix_target_ip_label'),
-            thExtra: this.targetIpHeaderTpl,
-            cellRender: this.targetIpTpl,
-            hidden: !this.isNutanix
           }
         ],
         compareWith: 'uuid',
@@ -543,7 +533,6 @@ export class SmartxRestoreComponent implements OnInit, OnDestroy {
   clearTargetPortGroup() {
     each(this.networkTableData?.data, item => {
       item.recoveryPortGroup = '';
-      item.targetIp = '';
       assign(item, {
         portGroupOptions: []
       });
@@ -739,10 +728,7 @@ export class SmartxRestoreComponent implements OnInit, OnDestroy {
   }
 
   getOriginalPortGroupOptions() {
-    if (
-      (this.restoreToNewLocationOnly && !this.isNutanix) ||
-      this.isDiskRestore
-    ) {
+    if (this.restoreToNewLocationOnly || this.isDiskRestore) {
       return;
     }
     this.getPortGroupOptions({
@@ -776,16 +762,28 @@ export class SmartxRestoreComponent implements OnInit, OnDestroy {
   }
 
   getDefaultPortGroup(item): string {
-    // cnware原位置恢复，默认选中原端口
-    if (
-      this.rowCopy?.resource_type === DataMap.Resource_Type.SmartX.value &&
-      this.formGroup.value.restoreTo === RestoreV2LocationType.ORIGIN &&
-      isJson(item.metaData)
-    ) {
-      const metaData = JSON.parse(item.metaData);
-      if (find(this.targetPortGroupOptions, { uuid: metaData?.portGroupId })) {
-        return metaData?.portGroupId;
+    // smartx原位置恢复，默认选中原虚拟网络(回显)
+    if (this.formGroup.value.restoreTo !== RestoreV2LocationType.ORIGIN) {
+      return '';
+    }
+    try {
+      if (!isJson(item.metaData)) {
+        return '';
       }
+      const metaData = JSON.parse(item.metaData);
+      if (!Array.isArray(metaData) || !metaData?.length) {
+        return '';
+      }
+      const vlanId = metaData[0]?.vlan?.id;
+      if (!vlanId) {
+        return '';
+      }
+      const portGroup = find(this.targetPortGroupOptions, { uuid: vlanId });
+      if (portGroup) {
+        return vlanId;
+      }
+    } catch (error) {
+      console.error('获取默认端口组失败:', error);
     }
     return '';
   }
@@ -794,7 +792,6 @@ export class SmartxRestoreComponent implements OnInit, OnDestroy {
     if (!isEmpty(this.networkTableData?.data)) {
       each(this.networkTableData?.data, item => {
         item.recoveryPortGroup = this.getDefaultPortGroup(item);
-        item.targetIp = '';
         assign(item, {
           portGroupOptions: cloneDeep(this.targetPortGroupOptions)
         });
@@ -969,13 +966,13 @@ export class SmartxRestoreComponent implements OnInit, OnDestroy {
     // item recoveryDiskTableData.data 原始磁盘
     // value targetDisksOptions 目标磁盘
     // 数据盘不能恢复到系统盘
-    // if (item.bootable !== '1') {
-    //   return (
-    //     !includes(this.cacheSelectedDisk, value.uuid) &&
-    //     value.bootOrder !== '1' &&
-    //     +value.size >= +item.size
-    //   );
-    // }
+    if (item.bootable !== '1') {
+      return (
+        !includes(this.cacheSelectedDisk, value.uuid) &&
+        value.bootOrder !== '1' &&
+        +value.volsizeInBytes >= +item.volSizeInBytes
+      );
+    }
     return (
       !includes(this.cacheSelectedDisk, value.uuid) &&
       +value.volsizeInBytes >= +item.volSizeInBytes
@@ -1143,10 +1140,10 @@ export class SmartxRestoreComponent implements OnInit, OnDestroy {
           every(this.recoveryDiskTableData?.data, item => {
             return item.recoveryDiskType === this.NEW_DISK
               ? true
-              // !isEmpty(item.targetDiskName) &&
-                  // !item.nameInvalid &&
-                  // !isEmpty(item.recoveryDatastore)
-              : !isEmpty(item.recoveryDisk);
+              : // !isEmpty(item.targetDiskName) &&
+                // !item.nameInvalid &&
+                // !isEmpty(item.recoveryDatastore)
+                !isEmpty(item.recoveryDisk);
           })
       );
     } else {

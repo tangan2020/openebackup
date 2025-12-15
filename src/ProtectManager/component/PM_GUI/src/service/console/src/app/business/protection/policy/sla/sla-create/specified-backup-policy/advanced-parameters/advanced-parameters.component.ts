@@ -651,6 +651,7 @@ export class AdvancedParametersComponent implements OnInit, OnChanges {
           ApplicationType.FusionOne,
           ApplicationType.CNware,
           ApplicationType.HCI,
+          ApplicationType.SmartX,
           ApplicationType.OpenStack
         ],
         this.appType

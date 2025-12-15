@@ -99,6 +99,7 @@ export class SlaInfoComponent implements OnInit {
     ApplicationType.Vmware,
     ApplicationType.CNware,
     ApplicationType.HCI,
+    ApplicationType.SmartX,
     ApplicationType.FusionCompute,
     ApplicationType.FusionOne,
     ApplicationType.KubernetesDatasetCommon,
