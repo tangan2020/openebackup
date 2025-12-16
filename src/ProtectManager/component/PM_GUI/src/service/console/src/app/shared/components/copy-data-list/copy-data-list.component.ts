@@ -2882,7 +2882,7 @@ export class CopyDataListComponent
               data.generated_by) ||
           data.generated_by ===
             DataMap.CopyData_generatedType.tapeArchival.value ||
-          [DataMap.Resource_Type.HCIVm.value].includes(this.resType),
+          [DataMap.Resource_Type.HCIVm.value, DataMap.Resource_Type.SmartXVm.value].includes(this.resType),
         onClick: () => this.modifyRetention(data)
       },
       {

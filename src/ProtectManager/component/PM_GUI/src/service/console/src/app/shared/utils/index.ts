@@ -1041,7 +1041,12 @@ export function filterJobType(item, resourceType) {
       ],
       item.value
     );
-  } else if (includes([DataMap.Resource_Type.cNwareVm.value, DataMap.Resource_Type.HCIVm.value], resourceType)) {
+  } else if (
+    includes(
+      [DataMap.Resource_Type.cNwareVm.value, DataMap.Resource_Type.HCIVm.value],
+      resourceType
+    )
+  ) {
     return includes(
       [
         DataMap.Job_type.resource_protection.value,
@@ -2072,7 +2077,10 @@ export function getCopyStatusFilterOptions(
   // 支持即时挂载和副本校验
   if (
     !!size(
-      intersection(childResourceType, [DataMap.Resource_Type.cNwareVm.value, DataMap.Resource_Type.HCIVm.value])
+      intersection(childResourceType, [
+        DataMap.Resource_Type.cNwareVm.value,
+        DataMap.Resource_Type.HCIVm.value
+      ])
     )
   ) {
     return filter(copyStatusOptions, item =>
@@ -2191,6 +2199,17 @@ export function filterVersion(hostArray, verifyStatus, type?) {
   return hostArray;
 }
 
+// 新建开源数据源
+export const newDataSourceArray = [
+  DataMap.Resource_Type.HCIVm.value,
+  DataMap.Resource_Type.SmartXVm.value
+];
+
+// 隐藏worm相关的数据源 -- 目前索引未开源，新增数据源暂不展示
+export function isHideWormDatasource(data) {
+  return includes(newDataSourceArray, data);
+}
+
 // 判断worm相关的操作是否需要展示或调用
 export function isHideWorm(data, i18n) {
   const notSupportWorm = includes(
@@ -2217,7 +2236,11 @@ export function isHideWorm(data, i18n) {
       ],
       data.generated_by
     ) ||
-    includes([DataMap.Resource_Type.commonShare.value, DataMap.Resource_Type.HCIVm.value], data.resource_sub_type)
+    includes(
+      [DataMap.Resource_Type.commonShare.value],
+      data.resource_sub_type
+    ) ||
+    isHideWormDatasource(data.resource_sub_type)
   );
 }
 

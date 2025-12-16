@@ -62,6 +62,7 @@ import {
   isHideOracleInstanceRestore,
   isHideOracleMount,
   isHideWorm,
+  newDataSourceArray,
   isIncompleteOracleCopy,
   isIndexedFilesetCLoudArchival,
   MODAL_COMMON,
@@ -977,15 +978,23 @@ export class CopyListComponent implements OnInit, OnDestroy, AfterViewInit {
             ),
             filter: true,
             filterMap: this.dataMapService.toArray('copyDataWormStatus'),
-            show: !this.appUtilsService.isDistributed,
-            hidden: this.appUtilsService.isDistributed,
+            show:
+              !this.appUtilsService.isDistributed &&
+              !intersection(this.childResourceType, newDataSourceArray),
+            hidden:
+              this.appUtilsService.isDistributed ||
+              intersection(this.childResourceType, newDataSourceArray),
             isLeaf: true
           },
           {
             key: 'worm_expiration_time',
             label: this.i18n.get('common_worm_expiration_time_label'),
-            show: !this.appUtilsService.isDistributed,
-            hidden: this.appUtilsService.isDistributed,
+            show:
+              !this.appUtilsService.isDistributed &&
+              !intersection(this.childResourceType, newDataSourceArray),
+            hidden:
+              this.appUtilsService.isDistributed ||
+              intersection(this.childResourceType, newDataSourceArray),
             isLeaf: true
           },
           {
@@ -3295,7 +3304,10 @@ export class CopyListComponent implements OnInit, OnDestroy, AfterViewInit {
               DataMap.CopyData_generatedType.download.value) ||
           data.generated_by ===
             DataMap.CopyData_generatedType.tapeArchival.value ||
-          [DataMap.Resource_Type.HCIVm.value].includes(data.resource_sub_type),
+          [
+            DataMap.Resource_Type.HCIVm.value,
+            DataMap.Resource_Type.SmartXVm.value
+          ].includes(data.resource_sub_type),
         onClick: () => {
           this.modifyRetentionPolicy(data);
         }
