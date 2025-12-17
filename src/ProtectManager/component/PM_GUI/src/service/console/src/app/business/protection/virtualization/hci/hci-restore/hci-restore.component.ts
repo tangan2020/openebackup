@@ -1829,8 +1829,8 @@ export class HCIRestoreComponent implements OnInit, OnDestroy {
   queryVMInfoById(agentId, vm) {
     const params = {
       agentId: agentId,
-      envId: vm.rootUuid, // 顶层CNWareID
-      resourceIds: [vm.parentUuid], // CNWare主机ID
+      envId: vm.rootUuid, // 顶层HCI ID
+      resourceIds: [vm.parentUuid], // HCI主机ID
       pageNo: CommonConsts.PAGE_START_EXTRA,
       pageSize: CommonConsts.PAGE_SIZE_MAX,
       conditions: JSON.stringify({

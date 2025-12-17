@@ -835,6 +835,17 @@ export function filterGeneratedBy(item, resourceType) {
       DataMap.CopyData_generatedType.reverseReplication.value
     ].includes(item.value);
   } else if (
+    !!size(intersection([DataMap.Resource_Type.SmartXVm.value], resourceType))
+  ) {
+    return [
+      DataMap.CopyData_generatedType.backup.value,
+      DataMap.CopyData_generatedType.tapeArchival.value,
+      DataMap.CopyData_generatedType.cloudArchival.value,
+      DataMap.CopyData_generatedType.replicate.value,
+      DataMap.CopyData_generatedType.cascadedReplication.value,
+      DataMap.CopyData_generatedType.reverseReplication.value
+    ].includes(item.value);
+  } else if (
     !!size(intersection([DataMap.Resource_Type.ImportCopy.value], resourceType))
   ) {
     return [
@@ -1062,6 +1073,20 @@ export function filterJobType(item, resourceType) {
         DataMap.Job_type.delete_copy_job.value,
         DataMap.Job_type.copyExpired.value,
         DataMap.Job_type.copies_verify_job.value
+      ],
+      item.value
+    );
+  } else if (includes([DataMap.Resource_Type.SmartXVm.value], resourceType)) {
+    return includes(
+      [
+        DataMap.Job_type.resource_protection.value,
+        DataMap.Job_type.resource_protection_modify.value,
+        DataMap.Job_type.backup_job.value,
+        DataMap.Job_type.restore_job.value,
+        DataMap.Job_type.copy_data_job.value,
+        DataMap.Job_type.archive_job.value,
+        DataMap.Job_type.delete_copy_job.value,
+        DataMap.Job_type.copyExpired.value,
       ],
       item.value
     );
@@ -1564,6 +1589,7 @@ export function hiddenHcsUserFileLevelRestore(data, isHcsUser) {
         DataMap.Resource_Type.openStackCloudServer.value,
         DataMap.Resource_Type.cNwareVm.value,
         DataMap.Resource_Type.HCIVm.value,
+        DataMap.Resource_Type.SmartXVm.value,
         DataMap.Resource_Type.nutanixVm.value,
         DataMap.Resource_Type.APSCloudServer.value,
         DataMap.Resource_Type.hyperVVm.value
@@ -1782,6 +1808,7 @@ export function disableValidCopyBtn(data, properties) {
         DataMap.Resource_Type.APSCloudServer.value,
         DataMap.Resource_Type.cNwareVm.value,
         DataMap.Resource_Type.HCIVm.value,
+        DataMap.Resource_Type.SmartXVm.value,
         DataMap.Resource_Type.nutanixVm.value
       ],
       data.resource_sub_type
@@ -2079,7 +2106,7 @@ export function getCopyStatusFilterOptions(
     !!size(
       intersection(childResourceType, [
         DataMap.Resource_Type.cNwareVm.value,
-        DataMap.Resource_Type.HCIVm.value
+
       ])
     )
   ) {
@@ -2111,7 +2138,8 @@ export function getCopyStatusFilterOptions(
         DataMap.Resource_Type.MySQLDatabase.value,
         DataMap.Resource_Type.tdsqlInstance.value,
         DataMap.Resource_Type.virtualMachine.value,
-        DataMap.Resource_Type.volume.value
+        DataMap.Resource_Type.volume.value,
+        DataMap.Resource_Type.HCIVm.value,
       ])
     )
   ) {

@@ -1008,7 +1008,6 @@ export class CopyListComponent implements OnInit, OnDestroy, AfterViewInit {
               DataMap.Resource_Type.FusionComputeVM.value,
               DataMap.Resource_Type.fusionOne.value,
               DataMap.Resource_Type.cNwareVm.value,
-              DataMap.Resource_Type.HCIVm.value,
               DataMap.Resource_Type.APSCloudServer.value,
               DataMap.Resource_Type.nutanixVm.value
             ],
@@ -1034,7 +1033,6 @@ export class CopyListComponent implements OnInit, OnDestroy, AfterViewInit {
               DataMap.Resource_Type.ObjectSet.value,
               DataMap.Resource_Type.APSCloudServer.value,
               DataMap.Resource_Type.cNwareVm.value,
-              DataMap.Resource_Type.HCIVm.value,
               DataMap.Resource_Type.hyperVVm.value,
               DataMap.Resource_Type.nutanixVm.value,
               DataMap.Resource_Type.tdsqlInstance.value,
@@ -2876,6 +2874,8 @@ export class CopyListComponent implements OnInit, OnDestroy, AfterViewInit {
               DataMap.Resource_Type.ObjectSet.value,
               DataMap.Resource_Type.ndmp.value,
               DataMap.Resource_Type.nutanixVm.value,
+              DataMap.Resource_Type.HCIVm.value,
+              DataMap.Resource_Type.SmartXVm.value,
               DataMap.Resource_Type.AntDBInstance.value,
               DataMap.Resource_Type.AntDBClusterInstance.value,
               DataMap.Resource_Type.hyperVVm.value

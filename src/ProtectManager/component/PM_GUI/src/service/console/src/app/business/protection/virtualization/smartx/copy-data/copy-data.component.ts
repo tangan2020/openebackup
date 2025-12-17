@@ -13,7 +13,7 @@
 import { Component, OnInit } from '@angular/core';
 
 @Component({
-  selector: 'aui-cnware-copy-data',
+  selector: 'aui-smartx-copy-data',
   templateUrl: './copy-data.component.html',
   styleUrls: ['./copy-data.component.less']
 })
