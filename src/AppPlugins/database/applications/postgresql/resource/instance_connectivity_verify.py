@@ -33,7 +33,7 @@ from postgresql.common.const import PexpectResult, CmdRetCode
 from postgresql.common.error_code import ErrorCode
 from postgresql.common.pg_exec_sql import ExecPgSql
 from postgresql.common.util.get_sensitive_utils import get_env_variable
-from postgresql.common.util.get_version_util import get_version
+from postgresql.common.util.get_version_util import get_version, get_version2
 from postgresql.common.util.pg_common_utils import PostgreCommonUtils
 from postgresql.common.util.pg_param import JsonParam
 
@@ -107,8 +107,11 @@ class InstanceConnectivityVerify:
         LOGGER.info(
             f"Start to check connectivity os_username: {self.os_username}, client_path:{self.client_path}, "
             f"port: {self.port}, service_ip: {self.service_ip}, pid: {self.pid}")
+        
+        db_user = get_env_variable(f'application_auth_authKey_{self.pid}')
+        db_pwd = get_env_variable(f"application_auth_authPwd_{self.pid}")
         # 获取版本信息
-        get_version_res, version = get_version(self.pid, self.client_path, self.os_username, self.enable_root)
+        get_version_res, version = get_version2(self.pid, self.client_path, self.os_username, self.enable_root, db_user, db_pwd,self.port,self.extend_info.get("clientPath"))
         if not get_version_res:
             return ActionResult(code=ExecuteResultEnum.INTERNAL_ERROR, bodyErr=version,
                                 message="Get version failed!")
