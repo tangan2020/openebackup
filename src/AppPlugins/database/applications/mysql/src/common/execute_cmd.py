@@ -275,3 +275,7 @@ def get_cluster_type_from_target_env(json_param):
 
 def match_greatsql(param):
     return re.search(MySQLStrConstant.GREATSQLAPPLICTATION, param)
+
+def match_polardb_x_sql(param):
+    return re.search(MySQLStrConstant.POLARDBX_APPLICATION, param)
+

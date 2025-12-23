@@ -21,7 +21,7 @@ from common.parse_parafile import get_env_variable, ParamFileUtil
 from mysql import log
 from mysql.src.common.constant import MySQLJsonConstant, MySQLStrConstant, ExecCmdResult, MysqlPrivilege, MySQLType
 from mysql.src.common.error_code import MySQLErrorCode
-from mysql.src.common.execute_cmd import get_operating_system, match_greatsql
+from mysql.src.common.execute_cmd import get_operating_system, match_greatsql, match_polardb_x_sql
 from mysql.src.common.parse_parafile import ParseParaFile
 from mysql.src.protect_mysql_base_utils import MysqlBaseUtils, check_tool_exist
 from mysql.src.utils.common_func import validate_my_cnf, get_version_from_sql, SQLParam, exec_mysql_sql_cmd, \
@@ -86,18 +86,31 @@ class MySQLResource:
 
     def check_version(self):
         version = get_version_from_sql(self.sql_param)
+        log.info(f"mysql version:{version}")
         if not version:
             raise ErrCodeException(MySQLErrorCode.ERROR_INSTANCE_IS_NOT_RUNNING)
         self.version = version
-        code, out, err = execute_cmd("mysql --version")
+        code, out, err = execute_cmd("mysql --version", library_path=self.param.ld_library_path)
+        log.info(f"mysql11111 version:{version},mysql --version out:{out}")
         if code == ExecCmdResult.SUCCESS:
             if match_greatsql(out):
                 version = version + "-" + MySQLStrConstant.GREATSQLAPPLICTATION
+                log.info(f"greatsql version:{version}")
+            elif match_polardb_x_sql(out):
+                version = version.replace(MySQLStrConstant.POLARDBX_APPLICATION,'-PolarDB_X-')
+                log.info(f"polardb_x version 101:{version}")
+            else:
+                log.info(f"mysql version:{version}")
+        else:
+            log.error(f"Failed to get mysql version: {err}.output info:{out}")
+        log.info(f"mysql version:{version}")
         self.version = version
 
     def check_my_cnf_path(self):
         if self.param.my_cnf_path and not validate_my_cnf(self.param.my_cnf_path):
             raise ErrCodeException(MySQLErrorCode.INPUT_MY_CNF_NOT_EXIST)
+        else:
+            log.info(f"self.param.my_cnf_path={self.param.my_cnf_path}.")
 
     def check_extra_path(self):
         tool_path = get_backup_tool_name(self.version, self.param.tool_path, self.param.ld_library_path)
@@ -105,6 +118,8 @@ class MySQLResource:
         if not ret:
             log.error(f"backup tool not found")
             raise ErrCodeException(MySQLErrorCode.CHECK_BACKUP_TOOL_FAILED)
+        else:
+            log.info(f"backup tool -- {self.param.tool_path} found.")
 
     def check_application(self):
         self.check_my_cnf_path()
@@ -118,8 +133,11 @@ class MySQLResource:
         log.info(f"log_bin_result:{log_bin_result}")
         if log_bin_result and log_bin_result.lower() != "on":
             raise ErrCodeException(MySQLErrorCode.LOG_BIN_ID_OFF_ERROR)
+        else:
+            log.info("log bin is on")
 
     def check_privileges(self):
+        log.info(f"check privilege {MysqlPrivilege.PRIVILEGE_IPS}")
         for host in MysqlPrivilege.PRIVILEGE_IPS:
             privilege_lst = get_privilege_from_sql(self.sql_param, host)
             if not privilege_lst:
@@ -128,6 +146,7 @@ class MySQLResource:
                 log.info("all privileges check success")
                 return
             # 校验必要权限
+            log.info(f"necessary privilege check params - version  {self.version}")
             necessary_privilege = MysqlPrivilege.get_necessary_privilege(self.version)
             log.info(f"necessary_privilege:{necessary_privilege}")
             if not contains_all_elements(privilege_lst, necessary_privilege):
@@ -373,3 +392,4 @@ class EAPPMySQLResource(MySQLResource):
         super().check_application()
         if not MysqlUtils.eapp_is_running():
             raise ErrCodeException(MySQLErrorCode.CHECK_MYSQL_NOT_RUNNING)
+

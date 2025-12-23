@@ -1,5 +1,4 @@
-#
-# This file is a part of the open-eBackup project.
+#s file is a part of the open-eBackup project.
 # This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 # If a copy of the MPL was not distributed with this file, You can obtain one at
 # http://mozilla.org/MPL/2.0/.
@@ -27,6 +26,7 @@ import subprocess
 import time
 from functools import wraps
 from typing import List
+from typing import Tuple, Optional, Dict
 
 import psutil
 
@@ -130,29 +130,49 @@ def execute_cmd(cmd, encoding=None, timeout=None, cmd_array_flag=False, library_
     if platform.system().lower() == "windows" or not encoding:
         encoding = locale.getdefaultlocale()[1]
     if not cmd_array_flag:
+        log.info(f" cmd: {cmd}")
         cmd = shlex.split(cmd)
+        log.info(f" cmd: {cmd}")
     if library_path:
-        op_lib_path = os.environ.get('LD_LIBRARY_PATH', '')
+        #op_lib_path = os.environ.get('LD_LIBRARY_PATH', '')
+        log.info(f"传入的 library_path :{library_path}")
         os.environ['LD_LIBRARY_PATH'] = library_path
-        log.info(f"LD_LIBRARY_PATH: {os.environ.get('LD_LIBRARY_PATH', '')}")
+        #log.info(f"LD_LIBRARY_PATH: {os.environ.get('LD_LIBRARY_PATH', '')}")
         process = subprocess.Popen(cmd, stdin=None, stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding=encoding,
                                    errors='ignore', env=os.environ.copy())
-        os.environ['LD_LIBRARY_PATH'] = op_lib_path
+        #os.environ['LD_LIBRARY_PATH'] = op_lib_path
+        try:
+            std_out, std_err = process.communicate(timeout=timeout)
+        except TimeoutError as err:
+            process.kill()
+            ret_code = 1
+            std_out = ""
+            std_err = str(err)
+        else:
+            ret_code = process.returncode
+            log.info(f" ret_code: {ret_code}")
+        return str(ret_code), std_out, std_err
     else:
-        process = subprocess.Popen(cmd, stdin=None, stdout=subprocess.PIPE, env=os.environ.copy(),
+        try:
+            log.info(f"传入空的， 系统本身的 library_path:{os.environ.get('LD_LIBRARY_PATH', '')}")
+            log.info(f"Current env: {os.environ['PATH']}")
+            os.environ['LD_LIBRARY_PATH'] = ''
+            process = subprocess.Popen(cmd, stdin=None, stdout=subprocess.PIPE, env=os.environ.copy(),
                                    stderr=subprocess.PIPE, encoding=encoding, errors='ignore')
-    try:
-        std_out, std_err = process.communicate(timeout=timeout)
-    except TimeoutError as err:
-        process.kill()
-        ret_code = 1
-        std_out = ""
-        std_err = str(err)
-    else:
-        ret_code = process.returncode
-    return str(ret_code), std_out, std_err
-
-
+        except Exception as err:
+            log.error(f"execute_cmd -- Subprocess.Popen Error: {str(err)}")
+        else:
+            try:
+                std_out, std_err = process.communicate(timeout=timeout)
+            except TimeoutError as err:
+                process.kill()
+                ret_code = 1
+                std_out = ""
+                std_err = str(err)
+            else:
+                ret_code = process.returncode
+                log.info(f" ret_code: {ret_code}")
+            return str(ret_code), std_out, std_err
 def execute_cmd_with_input(cmd, encoding=None, timeout=None, cmd_array_flag=False, is_force_utf8=False):
     """
     交互式执行不包含管道符的命令
@@ -910,3 +930,4 @@ def save_progress_file(job_id, job_name, cache_area, progress_status: ProgressSt
     log.info(f"Save progress status, job_id: {job_id}, job_name: {job_name}, progress_status: {progress_status}.")
     file_path = os.path.join(cache_area, f'{job_name}_status_{job_id}.json')
     output_execution_result_ex(file_path, progress_status.dict(by_alias=True))
+

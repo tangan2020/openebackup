@@ -47,6 +47,7 @@ class ResourceAbility:
             with ResourceParam(req_id) as params_from_pm:
                 resource = build_resource(params_from_pm)
                 resource.check_application()
+                log.info(f"Success to execute check application command. pid: resource.check_application()")
                 result_param = build_body_param(0, 0, "Check connectivity!")
                 log.info(f"Success to execute check application command. pid:{req_id}")
                 exec_overwrite_file(result_path, result_param)
@@ -132,3 +133,4 @@ def write_error_param(application: dict, error_code, result_path):
     }
     log.info(f"result_param:{result_param}")
     exec_overwrite_file(result_path, result_param)
+

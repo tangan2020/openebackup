@@ -12,6 +12,7 @@
 #
 
 from enum import Enum
+from mysql import log
 from common.const import SubJobStatusEnum, ReportDBLabel
 from common.env_common import get_install_head_path
 
@@ -54,6 +55,8 @@ class MySQLStrConstant:
     GREATSQL = "greatsql"
     GREATSQLAPPLICTATION = "GreatSQL"
     GREATSQLSERVICE = "greatsql.service"
+    POLARDBX_APPLICATION = "-X-Cluster-"
+    POLARDBX_SERVICE = "polardbx.service"
 
 
 class SystemConstant:
@@ -491,6 +494,7 @@ class MysqlPrivilege:
 
     @staticmethod
     def get_necessary_privilege(version):
+        log.info("get_necessary_privilege version: %s", version)
         if not MysqlPrivilege.is_mariadb(version):
             return MysqlPrivilege.MYSQL_VERSION_PRIVILEGE.get(version[0:1])
         for maria_version in MysqlPrivilege.MARIADB_VERSION_PRIVILEGE.keys():
@@ -524,3 +528,4 @@ class SQLCMD:
     select_instant = "select name from information_schema.innodb_tables where total_row_versions > 0"
     flush_logs = "flush binary logs"
     show_tables = "show tables"
+

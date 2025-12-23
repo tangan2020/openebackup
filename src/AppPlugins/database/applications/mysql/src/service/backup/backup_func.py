@@ -17,7 +17,7 @@ import re
 import subprocess
 import time
 
-from common.common import get_host_sn, execute_cmd, execute_cmd_list, write_content_to_file, without_op_library
+from common.common import get_host_sn, execute_cmd, execute_cmd_list, write_content_to_file
 from common.common import invoke_rpc_tool_interface
 from common.const import RpcParamKey, BackupTypeEnum
 from common.file_common import delete_file
@@ -99,7 +99,7 @@ def get_apply_only(backup_tool):
 
 def exec_xtrabackup_with_pass(cmd_param_str, tool_name, pass_str, library_path=None):
     env_cmd_str = f"{tool_name} {cmd_param_str}"
-    ret_code, std_err = exec_cmd_spawn(env_cmd_str, pass_str, library_path=library_path, xtrabackup_cmd=True)
+    ret_code, std_err = exec_cmd_spawn(env_cmd_str, pass_str, library_path=library_path)
     if str(ret_code) == ExecCmdResult.SUCCESS:
         # 成功不再打印输出
         return True, std_err
@@ -132,10 +132,23 @@ def exec_xtrabackup_cmd(cmd_param_str, tool_name=MysqlBackupToolName.XTRBACKUP2,
 
 
 def time_str_convert_timestamp(time_str):
-    time_array = time.strptime(time_str, "%Y%m%d %H:%M:%S")
-    timestamp = int(time.mktime(time_array))
-    return timestamp
-
+    import re
+    # 预处理时间字符串，将单个数字的小时转换为两位数
+    # 匹配 "YYMMDD H:MM:SS" 或 "YYYYMMDD H:MM:SS" 格式并添加前导零
+    processed_time_str = re.sub(r'(\d{6}|\d{8})\s+(\d{1,2}):\d{2}:\d{2}', 
+                                lambda m: f"{m.group(1)} {int(m.group(2)):02d}:{m.group(0)[-5:]}", 
+                                time_str)
+    
+    # 现在解析标准化的时间字符串
+    try:
+        time_array = time.strptime(processed_time_str, "%Y%m%d %H:%M:%S")
+        timestamp = int(time.mktime(time_array))
+        return timestamp
+    except ValueError:
+        # 如果四位年份失败，尝试两位年份
+        time_array = time.strptime(processed_time_str, "%y%m%d %H:%M:%S")
+        timestamp = int(time.mktime(time_array))
+        return timestamp
 
 def parse_backup_lock_detail(output, backup_tool):
     # output为空，1、备份失败 2、不是执行的备份命令
@@ -257,7 +270,29 @@ def is_binlog_continuous(binlog_name: str, binlog_names: [str]):
     return binlog_index <= min_binlog_index <= binlog_index + 1
 
 
-@without_op_library()
+def optimize_tables(sql_param: SQLParam, mnt_path: str, version: str = ""):
+    if not version:
+        version = get_version_from_sql(sql_param)
+    log.info(f"version:{version}")
+    if str(version) not in SystemConstant.UNSUPPORTED_INSTANT_VERSION:
+        return True, ""
+    sql_param.sql = SQLCMD.select_instant
+    ret, output = exec_mysql_sql_cmd(sql_param)
+    if not ret or not output:
+        return True, ""
+    optimize_table_sql = os.path.join(mnt_path, "optimize.sql")
+    file_content = ""
+    for i in output:
+        table_full_name = i[0]
+        dt_table = table_full_name.split("/")
+        file_content += f"optimize table `{dt_table[0]}`.`{dt_table[1]}`"
+    write_content_to_file(optimize_table_sql, file_content)
+    ret, output = source_sql_script(sql_param, optimize_table_sql)
+    log.info(f"optimize_tables ret:{ret},output:{output}")
+    delete_file(optimize_table_sql)
+    return ret, output
+
+
 def support_parameter(cmd: str, parameter):
     try:
         ret, std_out, std_err = execute_cmd(f"{cmd} --help")
@@ -272,8 +307,6 @@ def support_parameter(cmd: str, parameter):
         log.error("is_support_parameter error:{}".format(e))
         return False
 
-
-@without_op_library()
 def get_bin_log_sql_time(binlog):
     # 该命令要使用管道，file_path是用户的本地目录，无法做特殊字符校验，加''进行防护
     command = [
@@ -284,22 +317,70 @@ def get_bin_log_sql_time(binlog):
         binlog
     ]
     try:
-        process = subprocess.Popen(command, stdout=subprocess.PIPE, text=True, errors='ignore', env=os.environ.copy())
+        process = subprocess.Popen(command, stdout=subprocess.PIPE, text=True, errors='ignore')
+        
+        # 检查 process.stdout 是否为 None
+        if process.stdout is None:
+            log.error(f"Failed to get stdout from process for binlog: {binlog}")
+            return False, 0, 0
+            
         first_line = None
         last_line = None
+        
         for line in process.stdout:
+            # 检查是否包含时间戳格式，格式为 #YYMMDD HH:MM:SS
             if "server id" not in line:
                 continue
             if not line.startswith("#"):
                 continue
+            
+            # 提取时间戳部分进行验证，格式可能是 #YYMMDD HH:MM:SS 或 #YYMMDD H:MM:SS
+            # 找到 # 后面的日期时间部分
+            line_content = line[1:].strip()  # 去掉开头的 # 并去除空格
+            
+            # 匹配时间戳模式，如 251223 15:47:54 或 251223 8:27:00
+            # 检查是否包含日期时间格式
+            import re
+            time_pattern = r'^\d{6}\s+\d{1,2}:\d{2}:\d{2}'
+            match = re.match(time_pattern, line_content)
+            if not match:
+                continue
+            
+            # 验证时间戳格式是否有效
+            timestamp_part = match.group(0)  # 获取匹配的时间戳部分
+            try:
+                # 将YYMMDD格式转换为YYYYMMDD格式再进行解析
+                time_str_convert_timestamp(f"20{timestamp_part}")
+            except ValueError:
+                # 如果解析失败，跳过此行
+                continue
+            
             if first_line is None:
                 first_line = line
             last_line = line
+        
         process.wait()
         log.info(f"first_line:{first_line},binlog:{binlog}")
         log.info(f"last_line:{last_line},binlog:{binlog}")
-        start_time = time_str_convert_timestamp(f"20{first_line[1:16]}")
-        end_time = time_str_convert_timestamp(f"20{last_line[1:16]}")
+        
+        if first_line is None or last_line is None:
+            log.error(f"No valid timestamp lines found in binlog: {binlog}")
+            return False, 0, 0
+            
+        # 使用正则表达式提取时间戳部分，确保能正确处理单数字小时
+        
+        first_time_match = re.match(r'^#\s*\d{6}\s+\d{1,2}:\d{2}:\d{2}', first_line)
+        last_time_match = re.match(r'^#\s*\d{6}\s+\d{1,2}:\d{2}:\d{2}', last_line)
+        
+        if not first_time_match or not last_time_match:
+            log.error(f"Could not extract valid timestamps from lines: first={first_line}, last={last_line}")
+            return False, 0, 0
+        
+        first_time_part = first_time_match.group(0)[1:]  # 去掉开头的 #
+        last_time_part = last_time_match.group(0)[1:]    # 去掉开头的 #
+        
+        start_time = time_str_convert_timestamp(f"20{first_time_part.strip()}")
+        end_time = time_str_convert_timestamp(f"20{last_time_part.strip()}")
     except Exception as exception_str:
         log.exception(exception_str)
         log.error(f"Get start time format err, error:{exception_str}")
