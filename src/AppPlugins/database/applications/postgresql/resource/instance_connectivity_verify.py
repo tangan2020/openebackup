@@ -33,7 +33,7 @@ from postgresql.common.const import PexpectResult, CmdRetCode
 from postgresql.common.error_code import ErrorCode
 from postgresql.common.pg_exec_sql import ExecPgSql
 from postgresql.common.util.get_sensitive_utils import get_env_variable
-from postgresql.common.util.get_version_util import get_version
+from postgresql.common.util.get_version_util import get_version, get_version2
 from postgresql.common.util.pg_common_utils import PostgreCommonUtils
 from postgresql.common.util.pg_param import JsonParam
 
@@ -107,8 +107,11 @@ class InstanceConnectivityVerify:
         LOGGER.info(
             f"Start to check connectivity os_username: {self.os_username}, client_path:{self.client_path}, "
             f"port: {self.port}, service_ip: {self.service_ip}, pid: {self.pid}")
+        
+        db_user = get_env_variable(f'application_auth_authKey_{self.pid}')
+        db_pwd = get_env_variable(f"application_auth_authPwd_{self.pid}")
         # 获取版本信息
-        get_version_res, version = get_version(self.pid, self.client_path, self.os_username, self.enable_root)
+        get_version_res, version = get_version2(self.pid, self.client_path, self.os_username, self.enable_root, db_user, db_pwd,self.port,self.extend_info.get("clientPath"))
         if not get_version_res:
             return ActionResult(code=ExecuteResultEnum.INTERNAL_ERROR, bodyErr=version,
                                 message="Get version failed!")
@@ -179,8 +182,9 @@ class InstanceConnectivityVerify:
         if not PostgreCommonUtils.check_db_user_valid(db_user):
             LOGGER.error(f"Db user name is invalid, check db_user:{db_user}!")
             return False, ErrorCode.CHECK_CONNECTIVITY_FAILED
-        cmd = cmd_format("su - {} -c \"{} -U {} -h {} -p {} -d postgres -W -H -c \'show {}\'\"",
-                         self.os_username, self.client_path, db_user, self.service_ip, self.port, param_name)
+        db_name = ExecPgSql.get_postgres_default_db(self.pid, self.client_path, self.os_username, self.enable_root)
+        cmd = cmd_format("su - {} -c \"{} -U {} -h {} -p {} -d {} -W -H -c \'show {}\'\"",
+                         self.os_username, self.client_path, db_user, self.service_ip, self.port,db_name, param_name)
         try:
             child = pexpect.spawn(cmd, timeout=10, encoding="utf-8")
             index = child.expect(PexpectResult.DB_LOGIN_PASSWORD)
@@ -218,8 +222,9 @@ class InstanceConnectivityVerify:
         if not PostgreCommonUtils.check_db_user_valid(db_user):
             LOGGER.error(f"Db user name is invalid, check db_user:{db_user}!")
             return False, ErrorCode.CHECK_CONNECTIVITY_FAILED
-        cmd = cmd_format("su - {} -c \"{} -U {} -h {} -p {} -d postgres -W -H -c \'show data_directory\'\"",
-                         self.os_username, self.client_path, db_user, self.service_ip, self.port)
+        db_name = ExecPgSql.get_postgres_default_db(self.pid, self.client_path, self.os_username, self.enable_root)
+        cmd = cmd_format("su - {} -c \"{} -U {} -h {} -p {} -d {} -W -H -c \'show data_directory\'\"",
+                         self.os_username, self.client_path, db_user, self.service_ip, self.port,db_name)
         try:
             child = pexpect.spawn(cmd, timeout=10, encoding="utf-8")
             index = child.expect(PexpectResult.DB_LOGIN_PASSWORD)
@@ -250,8 +255,10 @@ class InstanceConnectivityVerify:
 
     def _pg_login_by_os(self):
         child = None
-        cmd = cmd_format("su -{} -c \"{} -U {} -h {} -p {} -d postgres -H -c 'show data_directory'\"", self.os_username,
-                         self.client_path, self.os_username, self.service_ip, self.port)
+        
+        db_name = ExecPgSql.get_postgres_default_db(self.pid, self.client_path, self.os_username, self.enable_root)
+        cmd = cmd_format("su -{} -c \"{} -U {} -h {} -p {} -d {} -H -c 'show data_directory'\"", self.os_username,
+                         self.client_path, self.os_username, self.service_ip, self.port,db_name)
         try:
             child = pexpect.spawn(cmd, timeout=10, encoding="utf-8")
             LOGGER.info(f"Exec cmd :{cmd}, pid : {self.pid}")
@@ -290,3 +297,4 @@ if __name__ == '__main__':
         sys.exit(1)
     instance_check_connectivity = InstanceConnectivityVerify(pid)
     instance_check_connectivity.check_connectivity()
+
