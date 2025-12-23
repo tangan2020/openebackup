@@ -119,3 +119,6 @@ class ErrorCode:
 
     # 日志副本不连续，请执行全量备份后重试
     LOG_INCONSISTENT = 1577213480
+    
+    GET_VERSION_FAILED2 = 123456789
+

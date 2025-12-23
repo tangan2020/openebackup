@@ -72,13 +72,29 @@ class ExecPgSql(object):
         if not nodes or not nodes[0].get(key):
             return ""
         return nodes[0].get(key)
-
+    @staticmethod
+    def get_postgres_default_db(pid, client_path, os_user_name, enable_root):
+        """
+        获取PostgreSQL默认数据库名称
+        如果是hgdb则返回highgo，其他情况返回postgres
+        :param pid: 进程ID
+        :param client_path: 客户端路径
+        :param os_user_name: 操作系统用户名
+        :param enable_root: 是否启用root权限
+        :return: 默认数据库名称 ("highgo" 或 "postgres")
+        """
+        from postgresql.common.util.get_version_util import get_version
+        is_highgo, version_info = get_version(pid, client_path, os_user_name, enable_root)
+        
+        # 如果是highgo数据库且version_info是字符串类型且包含"hgdb_"，则返回"highgo"，否则返回"postgres"
+        return "highgo" if is_highgo and isinstance(version_info, str) and "hgdb_" in version_info else "postgres"
     def exec_sql_cmd(self, os_user_name, sql_cmd, timeout=-1, pager_off=False):
         if not os.path.isdir(self._client_path):
             LOGGER.error(f"Param client path {self._client_path} error, pid: {self._pid}.")
+            LOGGER.info(f"run exec_sql_cmd LINE:80 !")
             return CmdRetCode.EXEC_ERROR.value, "", "Param client path not exist."
-
         p_sql_path = os.path.join(self._client_path, "bin", "psql")
+        LOGGER.info(f"run exec_sql_cmd LINE:84, client_path {p_sql_path} !")
         if not os.path.exists(p_sql_path):
             LOGGER.error("Param psql path not exist!")
             return CmdRetCode.EXEC_ERROR.value, "", "Param psql path not exist."
@@ -90,9 +106,12 @@ class ExecPgSql(object):
         if not check_utils.is_port(self._port):
             LOGGER.error("Port is incorrect!")
             return CmdRetCode.EXEC_ERROR.value, "", "Port is incorrect."
+        
         # 数据库认证“-W”命令强制输入密码
         conn_cmd = cmd_format("{} -H -h {} -p {} -W", p_sql_path, self._service_ip, self._port)
         auth_type = get_env_variable(f"job_protectObject_auth_authType_{self._pid}")
+        last_type = auth_type
+        LOGGER.info(f"run exec_sql_cmd LINE:106 last_type {last_type} !")
         if int(auth_type) == AuthType.NO_AUTO.value:
             exec_cmd = f"su - {os_user_name} -c '{conn_cmd} -c \"{sql_cmd}\"'"
             code, out, err = execute_cmd(exec_cmd)
@@ -101,7 +120,8 @@ class ExecPgSql(object):
         if not PostgreCommonUtils.check_special_characters(db_user_name):
             LOGGER.error("Db username is incorrect!")
             return CmdRetCode.EXEC_ERROR.value, "", "Db username is incorrect."
-        conn_cmd = f"{conn_cmd} -U {db_user_name} -d postgres"
+        db_name = ExecPgSql.get_postgres_default_db(self._pid, p_sql_path, os_user_name, self.enable_root)
+        conn_cmd = f"{conn_cmd} -U {db_user_name} -d {db_name}"
         if pager_off:
             exec_cmd = f"su - {os_user_name} -c '{conn_cmd} -c \"\\pset pager off\" -c \"{sql_cmd}\"'"
         else:
@@ -126,18 +146,24 @@ class ExecPgSql(object):
         if not check_utils.is_port(self._port):
             LOGGER.error("Port is incorrect!")
             return CmdRetCode.EXEC_ERROR.value, "", "Port is incorrect."
-        # 数据库认证“-W”命令强制输入密码
+        
+        # 获取默认数据库名称
+        db_name = ExecPgSql.get_postgres_default_db(self._pid, p_sql_path, os_user_name, self.enable_root)
+        
+        # 数据库认证" -W"命令强制输入密码
         conn_cmd = cmd_format("{} -H -h {} -p {} -W", p_sql_path, self._service_ip, self._port)
         if not PostgreCommonUtils.check_db_user_valid(db_user_name):
             LOGGER.error("Db username is invalid!")
             return CmdRetCode.EXEC_ERROR.value, "", "Db username is invalid."
-        conn_cmd = f"{conn_cmd} -U {db_user_name} -d postgres"
+        conn_cmd = f"{conn_cmd} -U {db_user_name} -d {db_name}"
         exec_cmd = f"su - {os_user_name} -c '{conn_cmd} -c \"{sql_cmd}\"'"
         code, out, err = self.exec_sql_cmd_pass_resoource(exec_cmd, db_pwd)
         return code, out, err
 
     def exec_backup_cmd(self, os_user_name, sql_cmd, timeout=-1, pager_off=False):
         db_pwd = get_env_variable(f"job_protectObject_auth_authPwd_{self._pid}")
+        p_sql_path = os.path.join(self._client_path, "bin", "psql")
+        db_name = ExecPgSql.get_postgres_default_db(self._pid, p_sql_path, os_user_name, self.enable_root)
         while True:
             if ExecPgSql.pg_15_process is not None:
                 process = ExecPgSql.pg_15_process
@@ -148,7 +174,7 @@ class ExecPgSql(object):
                 db_user_name = get_env_variable(f"job_protectObject_auth_authKey_{self._pid}")
                 if check_command_injection(db_user_name):
                     raise Exception(f"Param of db_user_name invalid.{db_user_name}")
-                conn_cmd = f"{conn_cmd} -U {db_user_name} -d postgres"
+                conn_cmd = f"{conn_cmd} -U {db_user_name} -d {db_name}"
                 if pager_off:
                     exec_cmd = f"su - {os_user_name} -c '{conn_cmd} -c \"\\pset pager off\"'"
                 else:
@@ -249,3 +275,4 @@ class ExecPgSql(object):
                 if key == "hostname":
                     node_info[key] = domain_2_ip(value)
         return nodes
+
