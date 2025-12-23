@@ -1,5 +1,0 @@
-apiVersion: v2
-description: A Helm chart for Kubernetes
-name: pm-data-protection-service
-type: application
-version: 0.4.0

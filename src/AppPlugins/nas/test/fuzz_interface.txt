@@ -1,8 +1,0 @@
-HetroBackupJob::PrerequisiteJob
-HetroBackupJob::GenerateSubJob
-HetroBackupJob::ExecuteSubJob
-HetroBackupJob::PostJob
-HetroRestoreJob::PrerequisiteJob
-HetroRestoreJob::GenerateSubJob
-HetroRestoreJob::ExecuteSubJob
-HetroRestoreJob::PostJob
