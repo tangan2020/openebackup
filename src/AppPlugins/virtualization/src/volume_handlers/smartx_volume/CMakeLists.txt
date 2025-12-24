@@ -20,4 +20,3 @@ target_link_directories(smartx_volume_obj
     PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/zadp/lib64
 )
-MESSAGE("*****CMAKE_CURRENT_SOURCE_DIR*****: ${CMAKE_CURRENT_SOURCE_DIR}")

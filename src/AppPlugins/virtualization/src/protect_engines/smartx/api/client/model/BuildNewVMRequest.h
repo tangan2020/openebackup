@@ -41,7 +41,6 @@ namespace SmartXPlugin
 
            // VpcNic m_vpc_nic;
             std::string m_type;
-            //QOS信息，不必须，先不填
             //QOS m_qos;
             //std::string m_subnet_mask;
             //std::string m_gateway;
@@ -49,13 +48,14 @@ namespace SmartXPlugin
             //std::string m_nic_id;
             std::string m_connect_vlan_id;
             //bool m_mirror;
-            //std::string m_model;
+            std::string m_model;
             bool m_enabled;
             std::string m_mac_address;
             //td::string m_logical_id;
 
             BEGIN_SERIAL_MEMEBER
             SERIAL_MEMBER_TO_SPECIFIED_NAME(m_type, type)
+            SERIAL_MEMBER_TO_SPECIFIED_NAME(m_model, model)
             SERIAL_MEMBER_TO_SPECIFIED_NAME(m_enabled, enabled)
             SERIAL_MEMBER_TO_SPECIFIED_NAME(m_mac_address, mac_address)         
             SERIAL_MEMBER_TO_SPECIFIED_NAME(m_connect_vlan_id, connect_vlan_id)

@@ -1918,13 +1918,14 @@ int32_t SmartXProtectEngine::FormatDomainInterface(VMInfo &vmInfo, CreateNewVMRe
         auto nicInfo = nicInfos.m_responses.front();
         nic.m_enabled = nicInfo.m_enabled;
         nic.m_type = nicInfo.m_type;
+        nic.m_model = nicInfo.m_model;
         nic.m_mac_address = nicInfo.m_mac_address;
         auto it = nicId_vlanId_map.find(nicInfo.m_id);
         if (it != nicId_vlanId_map.end())
         {
             nic.m_connect_vlan_id = it->second;
         }
-        DBGLOG("Set interface vlanId: [%s]", nic.m_connect_vlan_id);
+        DBGLOG("Set interface vlanId: [%s], type:[%s], model:[%s]", nic.m_connect_vlan_id.c_str(), nic.m_type.c_str(), nic.m_model.c_str());
         reqInfo.m_vm_nics.push_back(nic);
     }
     return SUCCESS;

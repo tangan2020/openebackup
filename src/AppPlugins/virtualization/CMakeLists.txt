@@ -77,6 +77,15 @@ add_subdirectory(${MODULE_ROOT_PATH}/src/system system)
 
 add_library(virtualization_plugin SHARED src/PluginMain.cpp)
 
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|amd64|i386|i686")
+    set(SMARTX_LIBRARIES 
+        smartx_engine
+        smartx_volume_obj
+    )
+else()
+    set(SMARTX_LIBRARIES "")
+endif()
+
 if (TRACEPOINT)
 target_link_libraries(virtualization_plugin
     PRIVATE
@@ -91,7 +100,7 @@ target_link_libraries(virtualization_plugin
     volume_common_obj
     oceanstor_obj
     cloud_volume_obj
-    smartx_volume_obj
+    ${SMARTX_LIBRARIES}
     volume_fusionstorage_obj
     aio_datamoverobj
     thrift_client
@@ -105,7 +114,6 @@ target_link_libraries(virtualization_plugin
     cnware_engine
     apsara_stack_engine
     nutanix_engine
-    smartx_engine
 
     PUBLIC
     pluginsdk
@@ -137,7 +145,7 @@ target_link_libraries(virtualization_plugin
     volume_common_obj
     oceanstor_obj
     cloud_volume_obj
-    smartx_volume_obj
+    ${SMARTX_LIBRARIES}
     volume_fusionstorage_obj
     aio_datamoverobj
     thrift_client
@@ -151,7 +159,6 @@ target_link_libraries(virtualization_plugin
     cnware_engine
     apsara_stack_engine
     nutanix_engine
-    smartx_engine
 
     PUBLIC
     pluginsdk

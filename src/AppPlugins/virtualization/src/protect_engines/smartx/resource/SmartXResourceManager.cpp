@@ -409,20 +409,34 @@ int32_t SmartXResourceManager::GetVm(ResourceResultByPage &page, SmartXRequest &
             result.__set_parentName(vm.m_host.m_name);
             // extendInfo
             Json::Value hostExtendInfo;
-            Json::Value hostDetails;
-            
-            hostDetails["status"] = vm.m_status;//(vm.m_status == "RUNNING") ? "1" : "0";   
-            hostDetails["remark"] = vm.m_localId;
-            hostDetails["osVersion"] = vm.m_os;
-            hostDetails["osType"] = 0;
-            if (vm.m_guestOsType =="LINUX") {
-                hostDetails["osType"] = 1;
-            } else if (vm.m_guestOsType == "WINDOWS") {
-                hostDetails["osType"] = 2;
-            }            
-            hostDetails["ip"] = vm.m_ips;
+            Json::Value vmDetails;
             Json::FastWriter jsonWriter;
-            std::string detail = jsonWriter.write(hostDetails);
+            vmDetails["status"] = vm.m_status;//(vm.m_status == "RUNNING") ? "1" : "0";   
+            vmDetails["remark"] = vm.m_description;
+            Json::Value vmLabels;
+            for (auto &label: vm.m_labels)
+            {
+                if (label.m_key.find("system.cloudtower") != std::string::npos)
+                {
+                    continue;
+                }
+                vmLabels.append(label.m_key);
+            }
+            if (vmLabels.size() > 0)
+            {
+                vmDetails["tags"] = jsonWriter.write(vmLabels);
+            }
+            vmDetails["osVersion"] = vm.m_os;
+            vmDetails["osType"] = 0;
+            if (vm.m_guestOsType =="LINUX") {
+                vmDetails["osType"] = 1;
+            } else if (vm.m_guestOsType == "WINDOWS") {
+                vmDetails["osType"] = 2;
+            }            
+            vmDetails["ip"] = vm.m_ips;
+            
+            std::string detail = jsonWriter.write(vmDetails);
+            DBGLOG("GetVm [%s] Details: %s", vm.m_name.c_str(), detail.c_str());
             Utils::RemoveSpecialSymbols(detail);
             hostExtendInfo["os_type"] = vm.m_guestOsType;
             hostExtendInfo["remark"] = vm.m_nodeIp;

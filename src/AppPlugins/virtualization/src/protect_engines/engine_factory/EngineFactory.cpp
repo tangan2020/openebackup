@@ -115,8 +115,12 @@ std::shared_ptr<ProtectEngine> EngineFactory::CreateCNwareEngine(std::shared_ptr
 std::shared_ptr<ProtectEngine> EngineFactory::CreateSmartXEngine(std::shared_ptr<JobHandle> jobHandle,
     std::string jobId, std::string subJobId)
 {
-    INFOLOG("Creating SmartX ProtectEngine");
+#ifdef __x86_64__
     return std::make_shared<SmartXPlugin::SmartXProtectEngine>(jobHandle, jobId, subJobId);
+#else
+    ERRLOG("SmartX ProtectEngine is only supported on x86 architecture");
+    return nullptr;
+#endif
 }
 
 std::shared_ptr<ProtectEngine> EngineFactory::CreateNutanixEngine(std::shared_ptr<JobHandle> jobHandle,
@@ -154,7 +158,12 @@ std::shared_ptr<ProtectEngine> EngineFactory::CreateProtectEngineWithoutTask(con
     } else if (appType == ENV_APPTYPE_NUTANIX) {
         retValuePtr = std::make_shared<NutanixPlugin::NutanixProtectEngine>();
     }else if (appType == ENV_APPTYPE_SMARTX) {
+#ifdef __x86_64__
         retValuePtr = std::make_shared<SmartXPlugin::SmartXProtectEngine>();
+#else
+        WARNLOG("SmartX ProtectEngine is only supported on x86 architecture");
+        retValuePtr = nullptr;
+#endif
     }  else {
         WARNLOG("Can't create projectEngine object. appType: %s", appType.c_str());
         retValuePtr = nullptr;
