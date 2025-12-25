@@ -56,6 +56,9 @@ class PgConst:
     LOG_FILE_TIME_FORMATTER = "%Y%m%d%H%M%S"
     # 提取WAL中时间的正则表达式
     MATCH_WAL_TIME_REGEX = r"(\d{4}-\d{1,2}-\d{1,2}\s\d{1,2}:\d{1,2}:\d{1,2})"
+    
+    # polar-pg信息
+    POLAR_PG_TAG = "PolarDB"
 
     # “recovery_target”参数值“immediate”
     RECOVERY_TARGET_IMMEDIATE = "immediate"
@@ -238,3 +241,4 @@ class InstallDeployType:
 class ReportPgsqlLabel:
     # 前置任务检查失败。
     PREREQUISITE_CHECK_FAILED = "virtual_plugin_restore_job_check_before_recover_failed_label"
+
