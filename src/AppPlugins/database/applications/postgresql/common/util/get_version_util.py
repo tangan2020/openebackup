@@ -19,6 +19,7 @@ from common.util.cmd_utils import cmd_format
 from common.util.exec_utils import check_path_valid
 from postgresql.common.error_code import ErrorCode
 from postgresql.common.pg_exec_sql import ExecPgSql
+from postgresql.common.const import PgConst
 import re
 
 LOGGER = Logger().get_logger("postgresql.log")
@@ -70,6 +71,7 @@ def get_version2(pid, client_path, os_username, enable_root=0, db_user='postgres
     :client_path_info: 客户端安装路径信息不组合
     :return: 成功标志与版本号或错误码
     """
+    version_suffix  = ""
     LOGGER.info(f"Get pgsql version two!pid: {pid}")
     if not check_user_utils.check_os_user(os_username):
         LOGGER.error(f"Get pgsql version fail, os user {os_username} is invalid.")
@@ -112,19 +114,19 @@ def get_version2(pid, client_path, os_username, enable_root=0, db_user='postgres
     if not isinstance(std_out, str):
         LOGGER.error("执行SQL返回结果无效，无法解析版本信息。")
         return False, ErrorCode.GET_VERSION_FAILED
-
+    
     # 优先匹配 PolarDB 版本
     polar_match = re.search(r'(PolarDB \d+\.\d+\.\d+\.\d+)', std_out)
     if polar_match:
         polar_version_full = polar_match.group(1)
-        formatted_version = polar_version_full.replace(' ', '-').replace('PolarDB ', 'PolarDB-')
+        formatted_version = polar_version_full.replace(' ', '-').replace('PolarDB-', PgConst.POLAR_PG_TAG + '_')
         LOGGER.info(f"Success get polar-pg version version:{formatted_version}!pid: {pid}")
-        return True, formatted_version
+        version_suffix = f"{formatted_version}"
 
     # 如果不是 PolarDB，则检查是否为 PostgreSQL 版本
     # 检查是否为特殊的highgo数据库
     cmd2 = cmd_format("su - {} -c '{} --highgo-version'", os_username, client_path)
-    version_suffix  = ""
+    
     return_code2, std_out2, err2 = execute_cmd(cmd2)
     if return_code2 == CMDResult.SUCCESS.value:
         match = re.search(r'(\w+)-\w+-(\d+\.\d+\.\d+)', std_out2)
@@ -137,7 +139,11 @@ def get_version2(pid, client_path, os_username, enable_root=0, db_user='postgres
     if pg_match:
         version = pg_match.group(1)
         LOGGER.info(f"Success get pgsql version version:{version}!pid: {pid}")
-        return True, version+'-'+version_suffix
+        if version_suffix:
+            version = f"{version}-{version_suffix}" # 添加特殊版本后缀
+        else:
+            version = f"{version}"
+        return True, version
 
     # 都不匹配则返回错误
     LOGGER.error("未找到 PolarDB 或 PostgreSQL 版本信息")
