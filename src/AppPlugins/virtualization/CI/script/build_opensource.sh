@@ -107,12 +107,11 @@ function copy_3rd_lib()
     cp -rf ${MODULE_PATH}/platform/KMCv3_infra_rel/lib/*.so* ${OUTPUT_PKG_PATH}/lib/3rd
     cp -rf ${MODULE_PATH}/platform/SecureCLib_rel/lib/*.so* ${OUTPUT_PKG_PATH}/lib/3rd
 
-    if [ "${SYS_ARCH}" = "x86_64" ]; then
-        cp -rf ${VIRT_ROOT_DIR}/src/volume_handlers/smartx_volume/zadp/lib64/libzbs.so* ${OUTPUT_PKG_PATH}/lib/3rd
-        cp -rf ${VIRT_ROOT_DIR}/src/volume_handlers/smartx_volume/zadp/lib64/liburcu-common.so* ${OUTPUT_PKG_PATH}/lib/3rd
-        cp -rf ${VIRT_ROOT_DIR}/src/volume_handlers/smartx_volume/zadp/lib64/libzstd.so* ${OUTPUT_PKG_PATH}/lib/3rd
-        cp -rf ${VIRT_ROOT_DIR}/src/volume_handlers/smartx_volume/zadp/lib64/libunwind.so* ${OUTPUT_PKG_PATH}/lib/3rd        
-    fi
+    cp -rf ${VIRT_ROOT_DIR}/src/volume_handlers/smartx_volume/zadp/lib64/libzbs.so* ${OUTPUT_PKG_PATH}/lib/3rd
+    cp -rf ${VIRT_ROOT_DIR}/src/volume_handlers/smartx_volume/zadp/lib64/liburcu-common.so* ${OUTPUT_PKG_PATH}/lib/3rd
+    cp -rf ${VIRT_ROOT_DIR}/src/volume_handlers/smartx_volume/zadp/lib64/libzstd.so* ${OUTPUT_PKG_PATH}/lib/3rd
+    cp -rf ${VIRT_ROOT_DIR}/src/volume_handlers/smartx_volume/zadp/lib64/libunwind.so* ${OUTPUT_PKG_PATH}/lib/3rd        
+    
 }
 
 function copy_dep_binary()

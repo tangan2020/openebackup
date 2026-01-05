@@ -347,6 +347,7 @@ int32_t SmartXResourceManager::GetHost(ResourceResultByPage &page, SmartXRequest
             hostDetails["cpuArchitecture"] = GetClusterArch(req, host.m_cluster.m_id);
             hostDetails["remark"] = host.m_data_ip;
             hostDetails["ip"] = host.m_management_ip;
+            hostDetails["dataIp"] = host.m_data_ip;
             Json::FastWriter jsonWriter;
             std::string detail = jsonWriter.write(hostDetails);
             Utils::RemoveSpecialSymbols(detail);

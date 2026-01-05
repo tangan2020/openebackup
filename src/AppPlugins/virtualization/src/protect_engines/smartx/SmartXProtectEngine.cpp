@@ -428,10 +428,12 @@ bool SmartXProtectEngine::ParseHostClusterFromExtendInfo(std::string extendInfo)
         ERRLOG("Failed to parse extendInfo JSON string, %s", m_taskId.c_str());
         return false;
     }
-    
-    if (extendInfoJson.isMember("hostCluster")) {
+    if (extendInfoJson.isMember("hostClusterDatanet")) {
         m_zbs_hosts = extendInfoJson["hostCluster"].asString();
-        DBGLOG("Init smartx volume handler success, %s", m_zbs_hosts.c_str());        
+        DBGLOG("Init smartx volume handler success, DataNet:[%s]", m_zbs_hosts.c_str());
+    }else if (extendInfoJson.isMember("hostCluster")) {
+        m_zbs_hosts = extendInfoJson["hostCluster"].asString();
+        DBGLOG("Init smartx volume handler success, ManagementNet:[%s]", m_zbs_hosts.c_str());        
         return true;
     } else {
         WARNLOG("hostCluster field not found in extendInfo, %s", m_taskId.c_str());

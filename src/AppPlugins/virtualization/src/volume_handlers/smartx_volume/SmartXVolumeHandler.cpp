@@ -21,13 +21,6 @@
 namespace
 {
     const std::string MODULE_NAME = "SmartXVolumeHandler";
-    //const int32_t COMMON_WAIT_TIME = 10;
-    //const int32_t COMMON_WAIT_TIME_3S = 3;
-    //const int32_t SCAN_DISK_RETRY_TIMES = 3;
-    //const int32_t SmartX_ATTACH_VOLUME_BUS_VIRTIO = 1;
-    //const int32_t SmartX_ATTACH_VOLUME_EXIST_SOURCE = 2;
-    //const int32_t FIFTEEN_MIN_IN_SEC = 900;
-    //const int RETRY_TIMES = 3;
     constexpr uint32_t RETRY_INTERVAL_SECOND = 5;
     const uint32_t MAX_EXEC_COUNT = 5;
     const uint64_t ZBS_MAX_RW_SIZE = 2 * 1024 * 1024;
@@ -123,11 +116,6 @@ namespace SmartXPlugin
         return true;
     }
 
-    /*bool SmartXVolumeHandler::GetVolInfoOnStorage(const std::string &volId, SmartXDiskInfo &volumeDetail)
-    {        
-        return true;
-    }*/
-
     template <typename T>
     bool SmartXVolumeHandler::CommonCheckResponse(const T &response)
     {
@@ -143,55 +131,7 @@ namespace SmartXPlugin
             return true;
         }
     }
-
-    /*
-    bool SmartXVolumeHandler::CheckTaskStatus(const std::string taskId)
-    {        
-        return true;
-    }
-
-    int32_t SmartXVolumeHandler::DoAttachVolumeToHostInner(const std::string &volId)
-    {
-        return SUCCESS;
-    }
-
-    int32_t SmartXVolumeHandler::AttachDiskAndGetDev(const std::string &volId)
-    {
-        return SUCCESS;
-    }
-
-    int32_t SmartXVolumeHandler::DoAttachVolumeToHost(const std::string &volId)
-    {
-        return SUCCESS;
-    }
-
-    bool SmartXVolumeHandler::CheckAndAttachVolume()
-    {
-        return false;
-    }
-
-    bool SmartXVolumeHandler::CheckVolIsAttached(const std::string &volId)
-    {
-        return true;
-    }
-
-    bool SmartXVolumeHandler::GetNewAttachDev(const std::vector<std::string> &beforeDevList)
-    {
-        return false;
-    }
-
-    bool SmartXVolumeHandler::GetBusDevByVolId(std::string &bus, std::string &dev,
-                                               const std::string &volId, const std::string &serverId)
-    {
-        return false;
-    }
-
-    bool SmartXVolumeHandler::GetAttachedVolInfo(const std::string &volId,
-                                                 const std::vector<std::string> &beforeDevList)
-    {
-        return false;
-    }*/
-
+    
     int32_t SmartXVolumeHandler::DoCreateVolumeFromSnapShotId(const VolSnapInfo &snapshot)
     {
         if (LoadCreatedVolumeInfoFromeFile(snapshot, m_newCreateVolInfo))
@@ -245,63 +185,6 @@ namespace SmartXPlugin
         INFOLOG("Start to open disk for restore success.ID:[%s]", m_volId.c_str());
         return SUCCESS;
     }
-/*
-    bool SmartXVolumeHandler::GetVolBusDev(std::string &busDevStr, const std::string &detachVolId,
-                                           const std::string &serverId)
-    {
-        if (m_bus == "" || m_dev == "")
-        {
-            std::string bus;
-            std::string dev;
-            if (!GetBusDevByVolId(bus, dev, detachVolId, serverId))
-            {
-                ERRLOG("Get list of vols on agent failed, %s", m_taskId.c_str());
-                return false;
-            }
-            busDevStr = bus + "-" + dev;
-        }
-        else
-        {
-            busDevStr = m_bus + "-" + m_dev;
-        }
-        DBGLOG("Get vol(%s) bus dev(%s) on Vm(%s). %s", detachVolId.c_str(), busDevStr.c_str(), serverId.c_str(),
-               m_taskId.c_str());
-        return true;
-    }
-
-    
-    bool SmartXVolumeHandler::CheckBusDevStr(const std::string &BusDevStr, const std::string &serverId)
-    {
-        return true;
-    }
-
-    int32_t SmartXVolumeHandler::DoDetachVolumeFromeHostInner(const std::string &detachVolId, const std::string &serverId)
-    {
-        return SUCCESS;
-    }
-
-    int32_t SmartXVolumeHandler::CheckDetachDevList(const std::vector<std::string> &beforeDevList)
-    {
-        ERRLOG("CheckDetachDevList failed. %s", m_taskId.c_str());
-        return FAILED;
-    }
-
-    int32_t SmartXVolumeHandler::DoDetachVolumeFromeHost(const std::string &detachVolId, const std::string &serverId)
-    {
-        int32_t ret = FAILED;
-        if (DoDetachVolumeFromeHostInner(detachVolId, serverId) != SUCCESS)
-        {
-            return FAILED;
-        }
-
-        std::unique_lock<std::mutex> lock(g_attachCntMutex);
-        if (GetAttachLimit() > 0)
-        {
-            DBGLOG("Attach number check: notify. %s", m_jobId.c_str());
-            g_attachCntCv.notify_one();
-        }
-        return SUCCESS;
-    }*/
 
     int32_t SmartXVolumeHandler::Close()
     {
@@ -696,24 +579,6 @@ namespace SmartXPlugin
         return SUCCESS;
     }
 
-    /*
-    uint64_t SmartXVolumeHandler::GetAttachLimit()
-    {
-        return g_attachLimit;
-    }
-
-    uint64_t SmartXVolumeHandler::GetAttachedVolNumber()
-    {        
-        return 0;
-    }
-
-    std::string SmartXVolumeHandler::GetHostName()
-    {        
-        return "";
-    }
-    
-*/
-    // 实现 GetDiskDeviceFile 函数
     std::shared_ptr<DiskDeviceFile> SmartXVolumeHandler::GetDiskDeviceFile()
     {
         return nullptr;
