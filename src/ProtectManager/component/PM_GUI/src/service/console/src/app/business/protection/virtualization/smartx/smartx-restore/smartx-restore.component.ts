@@ -151,7 +151,7 @@ export class SmartxRestoreComponent implements OnInit, OnDestroy {
   };
   networkHelpLabel = this.i18n.get(
     'protection_cnware_restore_network_help_label',
-    [ResourceType.CNWARE]
+    [ResourceType.SmartX]
   );
 
   // 搜索之前保持原来的数据
