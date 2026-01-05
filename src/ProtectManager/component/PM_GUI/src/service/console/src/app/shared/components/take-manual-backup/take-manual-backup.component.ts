@@ -153,6 +153,12 @@ export class TakeManualBackupComponent implements OnInit {
     [DataMap.Resource_Type.openStackCloudServer.value]: this
       .specialActionConfig,
     [DataMap.Resource_Type.cNwareVm.value]: this.specialActionConfig,
+    [DataMap.Resource_Type.SmartXVm.value]: this.specialActionConfig,
+    [DataMap.Resource_Type.SmartXHost.value]: this.specialActionConfig,
+    [DataMap.Resource_Type.SmartXCluster.value]: this.specialActionConfig,
+    [DataMap.Resource_Type.HCIVm.value]: this.specialActionConfig,
+    [DataMap.Resource_Type.HCIHost.value]: this.specialActionConfig,
+    [DataMap.Resource_Type.HCIHostPool.value]: this.specialActionConfig,
     [DataMap.Resource_Type.hyperVVm.value]: this.specialActionConfig,
     [DataMap.Resource_Type.nutanixVm.value]: this.specialActionConfig
   };

@@ -12,6 +12,7 @@
 */
 package openbackup.data.access.framework.backup.listener.v1;
 
+import com.alibaba.fastjson.JSON;
 import com.huawei.oceanprotect.functionswitch.template.service.FunctionSwitchService;
 import com.huawei.oceanprotect.job.sdk.JobService;
 import com.huawei.oceanprotect.system.base.user.service.UserInternalService;
@@ -126,7 +127,7 @@ public class ProtectionBackupListener {
     @MessageListener(topics = TopicConstants.EXECUTE_BACKUP_PLAN, containerFactory = "retryFactory",
         log = {"job_log_protection_backup_execute_label", JOB_STATUS_LOG})
     public void backup(String consumerString, Acknowledgment acknowledgment) {
-        log.info("ProtectionBackupListener receive topic:{}", TopicConstants.EXECUTE_BACKUP_PLAN);
+        log.info("ProtectionBackupListener receive topic:{}", consumerString);
         if (consumerString == null) {
             log.info("Protection msg is null");
             return;
@@ -143,6 +144,7 @@ public class ProtectionBackupListener {
             return;
         }
         JobBo job = jobService.queryJob(backupObject.getRequestId());
+        log.info("backup job:{}", JSON.toJSONString(job));
         // 异常场景kafka可能重复消费，如果进度大于等于5%说明已经下发给UBC，不再重复下发
         if (job.getProgress() != null && job.getProgress() >= JobProgress.DELIVER_JOB_PROGRESS) {
             log.info("Job({}) already finish this process, no need to reprocess", backupObject.getRequestId());
@@ -153,6 +155,7 @@ public class ProtectionBackupListener {
             backupObject.getBackupType(), backupObject.getRequestId());
 
         backupPreCheck(job);
+        log.info("backupObject:{}", JSON.toJSONString(backupObject));
         // 资源子类型在是当前已经支持资源子类型，则走老框架的处理流程
         if (isOldCopyBackup(resourceSubType, backupObject.getBackupType())) {
             BackupProvider protectionProvider = providerManager.findProvider(BackupProvider.class, resourceSubType);

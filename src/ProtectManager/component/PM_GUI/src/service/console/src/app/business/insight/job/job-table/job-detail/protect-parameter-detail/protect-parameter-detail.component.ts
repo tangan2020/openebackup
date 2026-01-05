@@ -62,6 +62,8 @@ export class ProtectParameterDetailComponent implements OnInit {
     this.isProxy = [
       ApplicationType.Vmware,
       ApplicationType.CNware,
+      ApplicationType.HCI,
+      ApplicationType.SmartX,
       ApplicationType.FusionCompute,
       ApplicationType.KubernetesStatefulSet,
       ApplicationType.KubernetesDatasetCommon,

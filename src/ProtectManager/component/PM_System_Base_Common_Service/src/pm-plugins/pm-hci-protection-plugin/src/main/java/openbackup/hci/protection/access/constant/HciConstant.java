@@ -147,7 +147,7 @@ public class HciConstant {
     /**
      * Hci Version
      */
-    public static final String PRODUCT_VERSION = "productVersion";
+    public static final String PRODUCT_VERSION = "version";
 
     /**
      * Agent 返回的成功错误码
@@ -328,4 +328,20 @@ public class HciConstant {
      * 生产存储剩余容量阈值
      */
     public static final String AVAILABLE_CAPACITY_THRESHOLD = "available_capacity_threshold";
+
+    /**
+     * 注册的扩展参数，资源上最大任务并发数，1-20, 默认为8
+     */
+    public static final String MAX_CONCURRENT_JOB_NUMBER = "maxConcurrentJobNumber";
+
+    /**
+     * 目标位置
+     */
+    public static final String TARGET_ENV = "targetEnv";
+
+    /**
+     * uuid
+     */
+    public static final String UUID = "uuid";
+    public static final int CONCURRENT_REQUEST_MAX = 99999999;
 }

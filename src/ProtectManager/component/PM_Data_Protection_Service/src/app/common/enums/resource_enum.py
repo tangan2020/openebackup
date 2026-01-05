@@ -50,6 +50,7 @@ class ResourceTypeEnum(str, Enum):
     CLOUD_SERVER = "CloudServer"
     Agentless = "Agentless"
     CNWARE = "CNware"
+    SMARTX = "SmartX"
     NUTANIX = "Nutanix"
     ApsaraStack = "ApsaraStack"
     NDMP = "NDMP"
@@ -245,6 +246,12 @@ class ResourceSubTypeEnum(str, Enum):
     HCI_HOST_POOL = "HCIHostPool"
     HCI_VM = "HCIVm"
     HCI_DISK = "HCIDisk"
+    SMARTX = "SmartX"
+    SMARTX_CLUSTER = "SmartXCluster"
+    SMARTX_HOST = "SmartXHost"
+    SMARTX_HOST_POOL = "SmartXHostPool"
+    SMARTX_VM = "SmartXVm"
+    SMARTX_DISK = "SmartXDisk"
     APSARA_STACK = "ApsaraStack"
     APSARA_STACK_ORGANIZATION = "APS-organization"
     APSARA_STACK_REGION = "APS-region"
@@ -465,6 +472,24 @@ class ResourceSubTypeWithOrderEnum(Enum):
     CNWARE_VM = ("CNwareVm", 178)
     CNWARE_DISK = ("CNwareDisk", 179)
     CNWARE_STORAGE_POOL = ("CNwareStoragePool", 180)
+    # like CNWARE
+    HCI = ("HCI", 1174)
+    HCI_CLUSTER = ("HCICluster", 1175)
+    HCI_HOST = ("HCIHost", 1176)
+    HCI_HOST_POOL = ("HCIHostPool", 1177)
+    HCI_VM = ("HCIVm", 1178)
+    HCI_DISK = ("HCIDisk", 1179)
+    HCI_STORAGE_POOL = ("HCIStoragePool", 1180)
+
+
+    SMARTX = ("SmartX", 300)
+    SMARTX_CLUSTER = ("SmartXCluster", 301)
+    SMARTX_HOST = ("SmartXHost", 302)
+    SMARTX_HOST_POOL = ("SmartXHostPool", 303)
+    SMARTX_VM = ("SmartXVm", 304)
+    SMARTX_DISK = ("SmartXDisk", 305)
+    SMARTX_STORAGE_POOL = ("SmartXStoragePool", 306)
+
     APSARA_STACK = ("ApsaraStack", 181)
     APSARA_STACK_ORGANIZATION = ("APS-organization", 182)
     APSARA_STACK_RESOURCE_SET = ("APS-resourceSet", 183)

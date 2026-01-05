@@ -98,6 +98,8 @@ export class SlaInfoComponent implements OnInit {
     DataMap.Resource_Type.MongodbSingleInstance.value,
     ApplicationType.Vmware,
     ApplicationType.CNware,
+    ApplicationType.HCI,
+    ApplicationType.SmartX,
     ApplicationType.FusionCompute,
     ApplicationType.FusionOne,
     ApplicationType.KubernetesDatasetCommon,
@@ -179,6 +181,8 @@ export class SlaInfoComponent implements OnInit {
           ApplicationType.TDSQL,
           ApplicationType.HyperV,
           ApplicationType.CNware,
+          ApplicationType.SmartX,
+          ApplicationType.HCI,
           ApplicationType.Nutanix
         ],
         this.sla.application
@@ -233,7 +237,6 @@ export class SlaInfoComponent implements OnInit {
       this.sla,
       []
     ).policyList;
-
     this.backupTeams.sort((a, b) => {
       return (
         this.actionSort.indexOf(a.action) - this.actionSort.indexOf(b.action)

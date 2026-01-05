@@ -1,15 +1,15 @@
 /*
-* This file is a part of the open-eBackup project.
-* This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
-* If a copy of the MPL was not distributed with this file, You can obtain one at
-* http://mozilla.org/MPL/2.0/.
-*
-* Copyright (c) [2024] Huawei Technologies Co.,Ltd.
-*
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
-* EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
-* MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
-*/
+ * This file is a part of the open-eBackup project.
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * http://mozilla.org/MPL/2.0/.
+ *
+ * Copyright (c) [2024] Huawei Technologies Co.,Ltd.
+ *
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+ * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ */
 import { Component, OnInit, TemplateRef, ViewChild } from '@angular/core';
 import {
   AbstractControl,
@@ -109,6 +109,7 @@ export class RegisterVmComponent implements OnInit {
   originNameList = [];
   originIpList = [];
   defaultNutanixPort = '9440';
+  defaultHCIPort = '4430';
   nameErrorTip = {
     ...this.baseUtilService.nameErrorTip,
     invalidName: this.i18n.get('common_valid_name_label'),
@@ -144,9 +145,8 @@ export class RegisterVmComponent implements OnInit {
     [ResourceType.NUTANIX]: this.i18n.get(
       'protection_register_nutanix_cert_tips_label'
     ),
-    [ResourceType.HCI]: this.i18n.get(
-      'protection_register_hci_cert_tips_label'
-    )
+    [ResourceType.HCI]: this.i18n.get('protection_register_hci_cert_tips_label'),
+    [ResourceType.SmartX]: this.i18n.get('protection_register_smartx_cert_tips_label'),
   };
 
   @ViewChild('storageTypeTpl', { static: true }) storageTypeTpl: TemplateRef<
@@ -189,7 +189,10 @@ export class RegisterVmComponent implements OnInit {
 
   getProxyOptions() {
     if (
-      !includes([ResourceType.CNWARE, ResourceType.NUTANIX, ResourceType.HCI], this.resourceType)
+      !includes(
+        [ResourceType.CNWARE, ResourceType.NUTANIX, ResourceType.HCI, ResourceType.SmartX],
+        this.resourceType
+      )
     ) {
       return;
     }
@@ -283,6 +286,18 @@ export class RegisterVmComponent implements OnInit {
       if (includes([ResourceType.NUTANIX], this.resourceType)) {
         defaultPort = this.defaultNutanixPort;
       }
+      if (includes([ResourceType.HCI], this.resourceType)) {
+        defaultPort = this.defaultHCIPort;
+      }
+    }
+
+    let defaultCert = true;
+    if (includes([ResourceType.HCI], this.resourceType)) {
+      defaultCert = false;
+    } else {
+      if (this.isModify) {
+        defaultCert = !isEmpty(this.treeSelection[0].cert_name);
+      }
     }
 
     this.formGroup = this.fb.group({
@@ -319,23 +334,18 @@ export class RegisterVmComponent implements OnInit {
       userName: new FormControl(
         this.isModify ? this.treeSelection[0].userName : '',
         {
-          validators: [
-            this.baseUtilService.VALID.required(),
-            this.baseUtilService.VALID.maxLength(64)
-          ],
+          validators: [],
           updateOn: 'change'
         }
       ),
       password: new FormControl('', {
         validators: [
-          this.baseUtilService.VALID.required(),
-          this.baseUtilService.VALID.maxLength(64)
         ],
         updateOn: 'change'
       }),
-      cert: new FormControl(
-        this.isModify ? !isEmpty(this.treeSelection[0].cert_name) : true
-      ),
+      ak: new FormControl(''),
+      sk: new FormControl(''),
+      cert: new FormControl(defaultCert),
       tls_compatible: new FormControl(false),
       rescan_interval_in_sec: new FormControl(1, {
         validators: [
@@ -355,8 +365,35 @@ export class RegisterVmComponent implements OnInit {
       children: new FormControl([])
     });
 
+    // HCI需要填ak，sk，不需要填userName，password
+    if (includes([ResourceType.HCI], this.resourceType)) {
+      this.formGroup
+        .get('ak')
+        .setValidators([this.baseUtilService.VALID.required()]);
+
+      this.formGroup
+        .get('sk')
+        .setValidators([this.baseUtilService.VALID.required()]);
+    } else {
+      this.formGroup
+        .get('userName')
+        .setValidators([
+          this.baseUtilService.VALID.required(),
+          this.baseUtilService.VALID.maxLength(64)
+        ]);
+      this.formGroup
+        .get('password')
+        .setValidators([
+          this.baseUtilService.VALID.required(),
+          this.baseUtilService.VALID.maxLength(64)
+        ]);
+    }
+
     if (
-      includes([ResourceType.CNWARE, ResourceType.NUTANIX, ResourceType.HCI], this.resourceType)
+      includes(
+        [ResourceType.CNWARE, ResourceType.NUTANIX, ResourceType.HCI, ResourceType.SmartX],
+        this.resourceType
+      )
     ) {
       this.formGroup
         .get('ip')
@@ -596,7 +633,7 @@ export class RegisterVmComponent implements OnInit {
 
           if (
             includes(
-              [ResourceType.CNWARE, ResourceType.NUTANIX, ResourceType.HCI],
+              [ResourceType.CNWARE, ResourceType.SmartX, ResourceType.NUTANIX, ResourceType.HCI],
               this.resourceType
             )
           ) {
@@ -800,7 +837,10 @@ export class RegisterVmComponent implements OnInit {
   }
   getOriginInfo(startPage) {
     if (
-      includes([ResourceType.CNWARE, ResourceType.NUTANIX, ResourceType.HCI], this.resourceType)
+      includes(
+        [ResourceType.CNWARE, ResourceType.NUTANIX, ResourceType.HCI, ResourceType.SmartX],
+        this.resourceType
+      )
     ) {
       return;
     }
@@ -946,6 +986,7 @@ export class RegisterVmComponent implements OnInit {
         this.formGroup.value.agents
       );
     }
+    const { ak, sk } = this.formGroup.value;
     return {
       name: this.formGroup.value.name,
       type: this.resourceType,
@@ -957,6 +998,8 @@ export class RegisterVmComponent implements OnInit {
         authKey: this.formGroup.value.userName,
         authPwd: this.formGroup.value.password,
         extendInfo: {
+          ak: ak ?? '',
+          sk: sk ?? '',
           enableCert: this.formGroup.value.cert ? '1' : '0',
           certification: !isEmpty(this.selectFcSiteFile)
             ? this.selectFcSiteFile
@@ -993,7 +1036,15 @@ export class RegisterVmComponent implements OnInit {
   create(): Observable<void> {
     return new Observable<void>((observer: Observer<void>) => {
       if (
-        includes([ResourceType.CNWARE, ResourceType.NUTANIX, ResourceType.HCI], this.resourceType)
+        includes(
+          [
+            ResourceType.CNWARE,
+            ResourceType.SmartX,
+            ResourceType.NUTANIX,
+            ResourceType.HCI
+          ],
+          this.resourceType
+        )
       ) {
         this.protectedEnvironmentApiService
           .RegisterProtectedEnviroment({
@@ -1034,7 +1085,10 @@ export class RegisterVmComponent implements OnInit {
   modify(): Observable<void> {
     return new Observable<void>((observer: Observer<void>) => {
       if (
-        includes([ResourceType.CNWARE, ResourceType.NUTANIX, ResourceType.HCI], this.resourceType)
+        includes(
+          [ResourceType.CNWARE, ResourceType.SmartX, ResourceType.NUTANIX, ResourceType.HCI],
+          this.resourceType
+        )
       ) {
         this.protectedEnvironmentApiService
           .UpdateProtectedEnvironment({

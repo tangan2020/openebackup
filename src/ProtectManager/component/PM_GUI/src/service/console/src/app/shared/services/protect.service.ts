@@ -204,6 +204,8 @@ export class ProtectService {
           );
           break;
         case DataMap.Resource_Type.cNwareVm.value:
+        case DataMap.Resource_Type.SmartXVm.value:
+        case DataMap.Resource_Type.HCIVm.value:
         case DataMap.Resource_Type.nutanixVm.value:
         case DataMap.Resource_Type.hyperVVm.value:
         case DataMap.Resource_Type.openStackCloudServer.value:
@@ -919,6 +921,12 @@ export class ProtectService {
       case DataMap.Resource_Type.cNwareVm.value:
       case DataMap.Resource_Type.cNwareHost.value:
       case DataMap.Resource_Type.cNwareCluster.value:
+      case DataMap.Resource_Type.SmartXVm.value:
+      case DataMap.Resource_Type.SmartXHost.value:
+      case DataMap.Resource_Type.SmartXCluster.value:
+      case DataMap.Resource_Type.HCIVm.value:
+      case DataMap.Resource_Type.HCIHost.value:
+      case DataMap.Resource_Type.HCIHostPool.value:
       case DataMap.Resource_Type.hyperVHost.value:
       case DataMap.Resource_Type.hyperVVm.value:
       case DataMap.Resource_Type.nutanixVm.value:
@@ -1023,6 +1031,12 @@ export class ProtectService {
       case DataMap.Resource_Type.cNwareVm.value:
       case DataMap.Resource_Type.cNwareHost.value:
       case DataMap.Resource_Type.cNwareCluster.value:
+      case DataMap.Resource_Type.SmartXVm.value:
+      case DataMap.Resource_Type.SmartXHost.value:
+      case DataMap.Resource_Type.SmartXCluster.value:
+      case DataMap.Resource_Type.HCIVm.value:
+      case DataMap.Resource_Type.HCIHost.value:
+      case DataMap.Resource_Type.HCIHostPool.value:
       case DataMap.Resource_Type.hyperVHost.value:
       case DataMap.Resource_Type.hyperVVm.value:
       case DataMap.Resource_Type.nutanixVm.value:
@@ -1949,6 +1963,8 @@ export class ProtectService {
             [
               DataMap.Resource_Type.hyperVVm.value,
               DataMap.Resource_Type.cNwareVm.value,
+              DataMap.Resource_Type.SmartXVm.value,
+              DataMap.Resource_Type.HCIVm.value,
               DataMap.Resource_Type.nutanixVm.value
             ],
             params.subType
@@ -1960,7 +1976,7 @@ export class ProtectService {
           let disk_info = [];
           if (!enableSelectAll && !isEmpty(disks)) {
             disk_info = disks;
-            if (params.subType === DataMap.Resource_Type.cNwareVm.value) {
+            if (includes([DataMap.Resource_Type.cNwareVm.value, DataMap.Resource_Type.SmartXVm.value, DataMap.Resource_Type.HCIVm.value], params.subType)) {
               disk_info = map(disks, JSON.stringify);
             }
           }

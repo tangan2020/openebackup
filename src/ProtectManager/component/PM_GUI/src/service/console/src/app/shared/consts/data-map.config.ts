@@ -358,6 +358,38 @@ export const DataMap = {
       color: ColorConsts.OFFLINE
     }
   },
+  smartXLinkStatus: {
+    // 运行中
+    running: {
+      value: 'RUNNING',
+      label: 'common_running_label',
+      color: ColorConsts.NORMAL
+    },
+    // 未知
+    unknown: {
+      value: 'UNKNOWN',
+      label: 'common_unknown_label',
+      color: ColorConsts.OFFLINE
+    },
+    // 关机
+    stopped: {
+      value: 'STOPPED',
+      label: 'common_shut_down_label',
+      color: ColorConsts.OFFLINE
+    },
+    // 暂停
+    suspended: {
+      value: 'SUSPENDED',
+      label: 'common_status_pause_label',
+      color: ColorConsts.OFFLINE
+    },
+    // 已删除
+    deleted: {
+      value: 'DELETED',
+      label: 'common_status_deleted_label',
+      color: ColorConsts.OFFLINE
+    },
+  },
   nutanixHostStatus: {
     normal: {
       value: 'NORMAL',
@@ -2650,6 +2682,42 @@ export const DataMap = {
       value: 'CNwareVm',
       label: 'common_cnware_vm_label'
     },
+    SmartX: {
+      value: 'SmartX',
+      label: 'common_smartx_env_label'
+    },
+    SmartXHostPool: {
+      value: 'SmartXHostPool',
+      label: 'common_smartx_host_pool_label'
+    },
+    SmartXCluster: {
+      value: 'SmartXCluster',
+      label: 'common_smartx_cluster_label'
+    },
+    SmartXHost: {
+      value: 'SmartXHost',
+      label: 'common_smartx_host_label'
+    },
+    SmartXVm: {
+      value: 'SmartXVm',
+      label: 'common_smartx_vm_label'
+    },
+    HCI: {
+      value: 'HCI',
+      label: 'common_hci_env_label'
+    },
+    HCIHostPool: {
+      value: 'HCIHostPool',
+      label: 'common_hci_host_pool_label'
+    },
+    HCIHost: {
+      value: 'HCIHost',
+      label: 'common_hci_host_label'
+    },
+    HCIVm: {
+      value: 'HCIVm',
+      label: 'common_hci_vm_label'
+    },
     FusionComputePlatform: {
       value: 'Platform__and__FusionCompute',
       label: 'common_fc_platform_label'
@@ -4388,17 +4456,45 @@ export const DataMap = {
       value: 'HCI',
       label: 'common_hci_label'
     },
-    HCICluster: {
-      value: 'HCICluster',
-      label: 'common_cnware_cluster_label'
+    HCIHostPool: {
+      value: 'HCIHostPool',
+      label: 'common_hci_host_pool_label'
     },
     HCIHost: {
       value: 'HCIHost',
-      label: 'common_cnware_host_label'
+      label: 'common_hci_host_label'
     },
     HCIVm: {
       value: 'HCIVm',
       label: 'common_hci_vm_label'
+    },
+    HCIDisk: {
+      value: 'HCIDisk',
+      label: 'common_disk_label'
+    },
+    SmartX: {
+      value: 'SmartX',
+      label: 'common_smartx_label'
+    },
+    SmartXHostPool: {
+      value: 'SmartXHostPool',
+      label: 'common_smartx_host_pool_label'
+    },
+    SmartXCluster: {
+      value: 'SmartXCluster',
+      label: 'common_smartx_cluster_label'
+    },
+    SmartXHost: {
+      value: 'SmartXHost',
+      label: 'common_smartx_host_label'
+    },
+    SmartXVm: {
+      value: 'SmartXVm',
+      label: 'common_smartx_vm_label'
+    },
+    SmartXDisk: {
+      value: 'SmartXDisk',
+      label: 'common_disk_label'
     },
     cloudGroup: {
       value: 'CloudVmGroup',
@@ -4591,6 +4687,14 @@ export const DataMap = {
     cnware: {
       value: ApplicationType.CNware,
       label: 'common_cnware_label'
+    },
+    HCI: {
+      value: ApplicationType.HCI,
+      label: 'common_hci_label'
+    },
+    SmartX: {
+      value: ApplicationType.SmartX,
+      label: 'common_smartx_label'
     },
     nutanix: {
       value: ApplicationType.Nutanix,
@@ -8181,7 +8285,7 @@ export const DataMap = {
       label: 'ProtectManager'
     },
     openSource: {
-      value: 'open-eBackup',
+      value: '闪捷数据备份与恢复系统',
       label: 'open-eBackup'
     }
   },
@@ -9223,6 +9327,30 @@ export const DataMap = {
       value: 'usb',
       label: 'USB'
     }
+  },
+  HCIDiskType: {
+    virtio: {
+      value: 'virtio',
+      label: 'VIRTIO'
+    },
+    ide: {
+      value: 'ide',
+      label: 'IDE'
+    },
+  },
+  smartXDiskType: {
+    virtio: {
+      value: 'virtio',
+      label: 'VIRTIO'
+    },
+    ide: {
+      value: 'ide',
+      label: 'IDE'
+    },
+    scsi: {
+      value: 'scsi',
+      label: 'SCSI'
+    },
   },
   nutanixDiskType: {
     scsi: {

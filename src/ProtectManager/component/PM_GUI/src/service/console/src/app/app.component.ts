@@ -632,9 +632,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
     this.copyRightLabel = this.whitebox.isWhitebox
       ? this.whitebox.oem[`copyright_${this.isZh ? 'zh' : 'en'}`]
       : this.i18n.get('common_copy_right_label', [
-          new Date().getFullYear() === 2021
-            ? 2021
-            : `2021-${new Date().getFullYear()}`
+          `${new Date().getFullYear()}`
         ]);
     return this;
   }
@@ -720,6 +718,8 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
                   childrenLink: [
                     RouterUrl.ProtectionVirtualizationVmware,
                     RouterUrl.ProtectionVirtualizationCnware,
+                    RouterUrl.ProtectionVirtualizationSmartX,
+                    RouterUrl.ProtectionVirtualizationHCI,
                     RouterUrl.ProtectionVirtualizationFusionCompute,
                     RouterUrl.ProtectionVirtualizationHyperV,
                     RouterUrl.ProtectionVirtualizationFusionOne,
@@ -904,6 +904,8 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
                   childrenLink: [
                     RouterUrl.ExploreCopyDataVMware,
                     RouterUrl.ExploreCopyDataCNware,
+                    RouterUrl.ExploreCopyDataSmartX,
+                    RouterUrl.ExploreCopyDataHCI,
                     RouterUrl.ExploreCopyDataHyperv,
                     RouterUrl.ExploreCopyDataFusionCompute,
                     RouterUrl.ExploreCopyDataFusionOne,
@@ -992,6 +994,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
                     RouterUrl.ExploreLiveMountApplicationTdsql,
                     RouterUrl.ExploreLiveMountApplicationVmware,
                     RouterUrl.ExploreLiveMountApplicationCnware,
+                    RouterUrl.ExploreLiveMountApplicationHCI,
                     RouterUrl.ExploreLiveMountApplicationFileSystem,
                     RouterUrl.ExploreLiveMountApplicationNasshare
                   ]
@@ -1734,6 +1737,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
                   })
                 );
                 if (
+                  localCluster &&
                   !includes(
                     localCluster.clusterName,
                     `(${this.i18n.get('common_local_label')})`

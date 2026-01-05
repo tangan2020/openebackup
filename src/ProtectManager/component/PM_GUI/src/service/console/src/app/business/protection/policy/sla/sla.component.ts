@@ -184,6 +184,8 @@ export class SlaComponent implements OnInit, OnDestroy {
           ApplicationType.GaussDBDWS,
           ApplicationType.Vmware,
           ApplicationType.CNware,
+          ApplicationType.HCI,
+          ApplicationType.SmartX,
           ApplicationType.HDFS,
           ApplicationType.Hive,
           ApplicationType.HBase,
@@ -513,6 +515,8 @@ export class SlaComponent implements OnInit, OnDestroy {
             ApplicationType.ApsaraStack,
             ApplicationType.HyperV,
             ApplicationType.CNware,
+            ApplicationType.HCI,
+            ApplicationType.SmartX,
             ApplicationType.Nutanix
           ],
           item.application
@@ -537,6 +541,8 @@ export class SlaComponent implements OnInit, OnDestroy {
             ApplicationType.ApsaraStack,
             ApplicationType.HyperV,
             ApplicationType.CNware,
+            ApplicationType.HCI,
+            ApplicationType.SmartX,
             ApplicationType.Nutanix
           ],
           item.application
@@ -745,6 +751,8 @@ export class SlaComponent implements OnInit, OnDestroy {
               ApplicationType.ApsaraStack,
               ApplicationType.HyperV,
               ApplicationType.CNware,
+              ApplicationType.HCI,
+              ApplicationType.SmartX,
               ApplicationType.Nutanix
             ],
             item.application

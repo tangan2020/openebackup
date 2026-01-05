@@ -1,18 +1,19 @@
 /*
-* This file is a part of the open-eBackup project.
-* This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
-* If a copy of the MPL was not distributed with this file, You can obtain one at
-* http://mozilla.org/MPL/2.0/.
-*
-* Copyright (c) [2024] Huawei Technologies Co.,Ltd.
-*
-* THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
-* EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
-* MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
-*/
+ * This file is a part of the open-eBackup project.
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * http://mozilla.org/MPL/2.0/.
+ *
+ * Copyright (c) [2024] Huawei Technologies Co.,Ltd.
+ *
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+ * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ */
 import { Component, OnInit, ViewChild } from '@angular/core';
 import { FormBuilder, FormControl, FormGroup } from '@angular/forms';
 import {
+  BaseUtilService,
   DataMap,
   I18NService,
   ProtectedResourceApiService,
@@ -41,7 +42,10 @@ import { Subject } from 'rxjs';
 })
 export class ProtectionAdvancedComponent implements OnInit {
   resourceData;
+  // subType HCIHost,HCIHostPool...
   resourceType;
+  // 资源类型 HCI,CNware...
+  resourceParentType = ResourceType;
   proxyOptions = [];
   formGroup: FormGroup;
   valid$ = new Subject<boolean>();
@@ -56,12 +60,17 @@ export class ProtectionAdvancedComponent implements OnInit {
 
   slaOverwriteHelp: string;
   slaApplyAllHelp: string;
+  concurrentErrorTip = {
+    ...this.baseUtilService.rangeErrorTip,
+    invalidRang: this.i18n.get('common_valid_rang_label', [1, 99999999])
+  };
 
   @ViewChild(ProtectFilterComponent, { static: false })
   ProtectFilterComponent: ProtectFilterComponent;
 
   constructor(
     private fb: FormBuilder,
+    public baseUtilService: BaseUtilService,
     private i18n: I18NService,
     private appUtilsService: AppUtilsService,
     private protectedResourceApiService: ProtectedResourceApiService
@@ -149,7 +158,11 @@ export class ProtectionAdvancedComponent implements OnInit {
         DataMap.Resource_Type.cNwareHost.value,
         DataMap.Resource_Type.hyperVHost.value,
         DataMap.Resource_Type.nutanixCluster.value,
-        DataMap.Resource_Type.nutanixHost.value
+        DataMap.Resource_Type.nutanixHost.value,
+        DataMap.Resource_Type.HCIHost.value,
+        DataMap.Resource_Type.HCIHostPool.value,
+        DataMap.Resource_Type.SmartXCluster.value,
+        DataMap.Resource_Type.SmartXHost.value,
       ],
       this.resourceType
     );
@@ -157,7 +170,8 @@ export class ProtectionAdvancedComponent implements OnInit {
       includes(
         [
           DataMap.Resource_Type.cNwareCluster.value,
-          DataMap.Resource_Type.nutanixCluster.value
+          DataMap.Resource_Type.nutanixCluster.value,
+          DataMap.Resource_Type.SmartXCluster.value,
         ],
         this.resourceType
       )
@@ -191,7 +205,19 @@ export class ProtectionAdvancedComponent implements OnInit {
     this.formGroup = this.fb.group({
       proxyHost: new FormControl([]),
       slaOverwrite: new FormControl(false),
-      slaPolicy: new FormControl(['APPLY_TO_ALL', 'APPLY_TO_NEW'])
+      slaPolicy: new FormControl(['APPLY_TO_ALL', 'APPLY_TO_NEW']),
+      concurrent: new FormControl(
+        // ext?.concurrent_requests && ext?.concurrent_requests !== '0'
+        //   ? ext?.concurrent_requests
+        //   : '',
+        '',
+        {
+          validators: [
+            this.baseUtilService.VALID.integer(),
+            this.baseUtilService.VALID.rangeValue(1, 99999999)
+          ]
+        }
+      )
     });
     this.formGroup.statusChanges.subscribe(() => {
       this.valid$.next(this.formGroup.valid);
@@ -218,7 +244,8 @@ export class ProtectionAdvancedComponent implements OnInit {
       slaPolicy: extParameters.binding_policy || [
         'APPLY_TO_ALL',
         'APPLY_TO_NEW'
-      ]
+      ],
+      concurrent: extParameters.concurrent_requests || "",
     });
     // 索引
     this.extParams = extParameters;
@@ -245,6 +272,27 @@ export class ProtectionAdvancedComponent implements OnInit {
         resource_filters: !isEmpty(vmFilters) ? vmFilters : null,
         overwrite: this.formGroup.value.slaOverwrite,
         binding_policy: this.formGroup.value.slaPolicy
+      });
+    }
+    // HCI 除虚拟机外，主机，集群和虚拟机组添加并发请求数
+    if (
+      includes(
+        [
+          DataMap.Resource_Type.HCIHost.value,
+          DataMap.Resource_Type.HCIHostPool.value,
+          DataMap.Resource_Type.SmartXHost.value,
+          DataMap.Resource_Type.SmartXCluster.value,
+        ],
+        this.resourceType
+      ) ||
+      ([this.resourceParentType.HCI, this.resourceParentType.SmartX].includes(this.resourceData.sourceType) &&
+        this.resourceType === DataMap.Resource_Type.vmGroup.value)
+    ) {
+      assign(ext_parameters, {
+        concurrent_requests: this.formGroup.value.concurrent
+          ? `${this.formGroup.value.concurrent}`
+          : '8',
+        concurrent_requests_uuid: this.resourceData.uuid
       });
     }
 
