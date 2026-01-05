@@ -34,6 +34,12 @@ const routes: Routes = [
         canActivateChild: [RedirectGuard]
       },
       {
+        path: 'smartx',
+        loadChildren: () =>
+          import('./smartx/smartx.module').then(mod => mod.SmartXModule),
+        canActivateChild: [RedirectGuard]
+      },
+      {
         path: 'hci',
         loadChildren: () =>
           import('./hci/hci.module').then(mod => mod.HCIModule),

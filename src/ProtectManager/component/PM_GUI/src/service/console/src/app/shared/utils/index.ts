@@ -490,6 +490,7 @@ export function filterBackupType(item, resourceType, i18n) {
           DataMap.Resource_Type.virtualMachine.value,
           DataMap.Resource_Type.cNwareVm.value,
           DataMap.Resource_Type.HCIVm.value,
+          DataMap.Resource_Type.SmartXVm.value,
           DataMap.Resource_Type.APSCloudServer.value,
           DataMap.Resource_Type.APSResourceSet.value,
           DataMap.Resource_Type.APSZone.value,
@@ -834,6 +835,17 @@ export function filterGeneratedBy(item, resourceType) {
       DataMap.CopyData_generatedType.reverseReplication.value
     ].includes(item.value);
   } else if (
+    !!size(intersection([DataMap.Resource_Type.SmartXVm.value], resourceType))
+  ) {
+    return [
+      DataMap.CopyData_generatedType.backup.value,
+      DataMap.CopyData_generatedType.tapeArchival.value,
+      DataMap.CopyData_generatedType.cloudArchival.value,
+      DataMap.CopyData_generatedType.replicate.value,
+      DataMap.CopyData_generatedType.cascadedReplication.value,
+      DataMap.CopyData_generatedType.reverseReplication.value
+    ].includes(item.value);
+  } else if (
     !!size(intersection([DataMap.Resource_Type.ImportCopy.value], resourceType))
   ) {
     return [
@@ -1040,7 +1052,12 @@ export function filterJobType(item, resourceType) {
       ],
       item.value
     );
-  } else if (includes([DataMap.Resource_Type.cNwareVm.value, DataMap.Resource_Type.HCIVm.value], resourceType)) {
+  } else if (
+    includes(
+      [DataMap.Resource_Type.cNwareVm.value, DataMap.Resource_Type.HCIVm.value],
+      resourceType
+    )
+  ) {
     return includes(
       [
         DataMap.Job_type.resource_protection.value,
@@ -1056,6 +1073,20 @@ export function filterJobType(item, resourceType) {
         DataMap.Job_type.delete_copy_job.value,
         DataMap.Job_type.copyExpired.value,
         DataMap.Job_type.copies_verify_job.value
+      ],
+      item.value
+    );
+  } else if (includes([DataMap.Resource_Type.SmartXVm.value], resourceType)) {
+    return includes(
+      [
+        DataMap.Job_type.resource_protection.value,
+        DataMap.Job_type.resource_protection_modify.value,
+        DataMap.Job_type.backup_job.value,
+        DataMap.Job_type.restore_job.value,
+        DataMap.Job_type.copy_data_job.value,
+        DataMap.Job_type.archive_job.value,
+        DataMap.Job_type.delete_copy_job.value,
+        DataMap.Job_type.copyExpired.value,
       ],
       item.value
     );
@@ -1558,6 +1589,7 @@ export function hiddenHcsUserFileLevelRestore(data, isHcsUser) {
         DataMap.Resource_Type.openStackCloudServer.value,
         DataMap.Resource_Type.cNwareVm.value,
         DataMap.Resource_Type.HCIVm.value,
+        DataMap.Resource_Type.SmartXVm.value,
         DataMap.Resource_Type.nutanixVm.value,
         DataMap.Resource_Type.APSCloudServer.value,
         DataMap.Resource_Type.hyperVVm.value
@@ -1776,6 +1808,7 @@ export function disableValidCopyBtn(data, properties) {
         DataMap.Resource_Type.APSCloudServer.value,
         DataMap.Resource_Type.cNwareVm.value,
         DataMap.Resource_Type.HCIVm.value,
+        DataMap.Resource_Type.SmartXVm.value,
         DataMap.Resource_Type.nutanixVm.value
       ],
       data.resource_sub_type
@@ -2071,7 +2104,10 @@ export function getCopyStatusFilterOptions(
   // 支持即时挂载和副本校验
   if (
     !!size(
-      intersection(childResourceType, [DataMap.Resource_Type.cNwareVm.value, DataMap.Resource_Type.HCIVm.value])
+      intersection(childResourceType, [
+        DataMap.Resource_Type.cNwareVm.value,
+
+      ])
     )
   ) {
     return filter(copyStatusOptions, item =>
@@ -2102,7 +2138,8 @@ export function getCopyStatusFilterOptions(
         DataMap.Resource_Type.MySQLDatabase.value,
         DataMap.Resource_Type.tdsqlInstance.value,
         DataMap.Resource_Type.virtualMachine.value,
-        DataMap.Resource_Type.volume.value
+        DataMap.Resource_Type.volume.value,
+        DataMap.Resource_Type.HCIVm.value,
       ])
     )
   ) {
@@ -2190,6 +2227,17 @@ export function filterVersion(hostArray, verifyStatus, type?) {
   return hostArray;
 }
 
+// 新建开源数据源
+export const newDataSourceArray = [
+  DataMap.Resource_Type.HCIVm.value,
+  DataMap.Resource_Type.SmartXVm.value
+];
+
+// 隐藏worm相关的数据源 -- 目前索引未开源，新增数据源暂不展示
+export function isHideWormDatasource(data) {
+  return includes(newDataSourceArray, data);
+}
+
 // 判断worm相关的操作是否需要展示或调用
 export function isHideWorm(data, i18n) {
   const notSupportWorm = includes(
@@ -2216,7 +2264,11 @@ export function isHideWorm(data, i18n) {
       ],
       data.generated_by
     ) ||
-    includes([DataMap.Resource_Type.commonShare.value, DataMap.Resource_Type.HCIVm.value], data.resource_sub_type)
+    includes(
+      [DataMap.Resource_Type.commonShare.value],
+      data.resource_sub_type
+    ) ||
+    isHideWormDatasource(data.resource_sub_type)
   );
 }
 

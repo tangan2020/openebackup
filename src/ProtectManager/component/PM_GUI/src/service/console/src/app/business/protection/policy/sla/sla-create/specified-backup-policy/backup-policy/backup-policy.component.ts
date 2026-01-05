@@ -42,7 +42,8 @@ import {
   ProtectResourceAction,
   ScheduleTrigger,
   StoragesApiService,
-  WarningMessageService
+  WarningMessageService,
+  isHideWormDatasource
 } from 'app/shared';
 import { AppUtilsService } from 'app/shared/services/app-utils.service';
 import { DrawModalService } from 'app/shared/services/draw-modal.service';
@@ -71,6 +72,7 @@ import {
   styleUrls: ['./backup-policy.component.less']
 })
 export class BackupPolicyComponent implements OnInit, OnChanges {
+  isHideWormDatasource = isHideWormDatasource;
   onlyIncrement = false;
   dateItems = [];
   weekItems = [];
@@ -253,6 +255,7 @@ export class BackupPolicyComponent implements OnInit, OnChanges {
         ApplicationType.Vmware,
         ApplicationType.CNware,
         ApplicationType.HCI,
+        ApplicationType.SmartX,
         ApplicationType.HCSCloudHost,
         ApplicationType.FusionCompute,
         ApplicationType.FusionOne,
@@ -1236,6 +1239,7 @@ export class BackupPolicyComponent implements OnInit, OnChanges {
         ApplicationType.Vmware,
         ApplicationType.CNware,
         ApplicationType.HCI,
+        ApplicationType.SmartX,
         ApplicationType.HCSCloudHost,
         ApplicationType.FusionCompute,
         ApplicationType.FusionOne,

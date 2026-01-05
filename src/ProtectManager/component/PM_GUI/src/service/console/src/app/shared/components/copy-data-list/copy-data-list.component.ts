@@ -49,6 +49,7 @@ import {
   isHideWorm,
   isIncompleteOracleCopy,
   isIndexedFilesetCLoudArchival,
+  newDataSourceArray,
   StorageUnitService,
   TapeCopyApiService,
   WarningMessageService
@@ -232,7 +233,6 @@ export class CopyDataListComponent
         [
           DataMap.Resource_Type.virtualMachine.value,
           DataMap.Resource_Type.cNwareVm.value,
-          DataMap.Resource_Type.HCIVm.value,
           DataMap.Resource_Type.FusionComputeVM.value,
           DataMap.Resource_Type.FusionCompute.value,
           DataMap.Resource_Type.fusionOne.value,
@@ -864,13 +864,14 @@ export class CopyDataListComponent
         label: this.i18n.get('explore_worm_th_label'),
         width: '80px',
         filters: this.dataMapService.toArray('copyDataWormStatus'),
-        hidden: this.appUtilsService.isDistributed,
+        hidden:
+          this.appUtilsService.isDistributed || newDataSourceArray.includes(this.resType),
         isShow: true
       },
       {
         key: 'worm_expiration_time',
         label: this.i18n.get('common_worm_expiration_time_label'),
-        hidden: this.appUtilsService.isDistributed,
+        hidden: this.appUtilsService.isDistributed || newDataSourceArray.includes(this.resType),
         isShow: true
       },
       {
@@ -884,7 +885,7 @@ export class CopyDataListComponent
           DataMap.Resource_Type.FusionComputeVM.value,
           DataMap.Resource_Type.fusionOne.value,
           DataMap.Resource_Type.cNwareVm.value,
-          DataMap.Resource_Type.HCIVm.value,
+          // DataMap.Resource_Type.HCIVm.value,
           DataMap.Resource_Type.APSCloudServer.value,
           DataMap.Resource_Type.nutanixVm.value
         ].includes(this.resType),
@@ -910,7 +911,7 @@ export class CopyDataListComponent
             this.resourceType.ObjectSet.value,
             this.resourceType.APSCloudServer.value,
             this.resourceType.cNwareVm.value,
-            this.resourceType.HCIVm.value,
+            // this.resourceType.HCIVm.value,
             this.resourceType.hyperVVm.value,
             this.resourceType.nutanixVm.value,
             this.resourceType.tdsqlDistributedInstance.value,
@@ -1810,6 +1811,7 @@ export class CopyDataListComponent
                 DataMap.Resource_Type.APSCloudServer.value,
                 DataMap.Resource_Type.cNwareVm.value,
                 DataMap.Resource_Type.HCIVm.value,
+                DataMap.Resource_Type.SmartXVm.value,
                 DataMap.Resource_Type.hyperVVm.value
               ],
               data.resource_sub_type
@@ -1830,6 +1832,7 @@ export class CopyDataListComponent
             DataMap.Resource_Type.kubernetesDatasetCommon.value,
             DataMap.Resource_Type.cNwareVm.value,
             DataMap.Resource_Type.HCIVm.value,
+            DataMap.Resource_Type.SmartXVm.value,
             DataMap.Resource_Type.APSCloudServer.value,
             DataMap.Resource_Type.hyperVVm.value
           ],
@@ -2453,6 +2456,8 @@ export class CopyDataListComponent
               DataMap.Resource_Type.ObjectSet.value,
               DataMap.Resource_Type.ndmp.value,
               DataMap.Resource_Type.nutanixVm.value,
+              DataMap.Resource_Type.HCIVm.value,
+              DataMap.Resource_Type.SmartXVm.value,
               DataMap.Resource_Type.AntDBClusterInstance.value,
               DataMap.Resource_Type.AntDBInstance.value,
               DataMap.Resource_Type.hyperVVm.value
@@ -2880,7 +2885,10 @@ export class CopyDataListComponent
               data.generated_by) ||
           data.generated_by ===
             DataMap.CopyData_generatedType.tapeArchival.value ||
-          [DataMap.Resource_Type.HCIVm.value].includes(this.resType),
+          [
+            DataMap.Resource_Type.HCIVm.value,
+            DataMap.Resource_Type.SmartXVm.value
+          ].includes(this.resType),
         onClick: () => this.modifyRetention(data)
       },
       {

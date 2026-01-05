@@ -530,7 +530,7 @@ export class AdvancedParametersComponent implements OnInit, OnChanges {
         includes(
           [
             ApplicationType.CNware,
-            ApplicationType.HCI,
+            // ApplicationType.HCI,
             ApplicationType.FusionCompute,
             ApplicationType.FusionOne,
             ApplicationType.KubernetesStatefulSet,
@@ -651,6 +651,7 @@ export class AdvancedParametersComponent implements OnInit, OnChanges {
           ApplicationType.FusionOne,
           ApplicationType.CNware,
           ApplicationType.HCI,
+          ApplicationType.SmartX,
           ApplicationType.OpenStack
         ],
         this.appType

@@ -93,6 +93,7 @@ export class SelectDiskComponent implements OnInit {
         'SATA',
         'USB'
       ],
+      [DataMap.Resource_Type.SmartXVm.value]: ['VIRTIO', 'IDE', 'SCSI'],
       [DataMap.Resource_Type.HCIVm.value]: ['VIRTIO', 'IDE']
     };
     each(config[this.resourceSubType], type => {
@@ -136,6 +137,8 @@ export class SelectDiskComponent implements OnInit {
     const config = {
       [DataMap.Resource_Type.cNwareVm.value]:
         DataMap.Resource_Type.cNwareDisk.value,
+      [DataMap.Resource_Type.SmartXVm.value]:
+        DataMap.Resource_Type.SmartXDisk.value,
       [DataMap.Resource_Type.HCIVm.value]: DataMap.Resource_Type.HCIDisk.value
     };
     const params = {

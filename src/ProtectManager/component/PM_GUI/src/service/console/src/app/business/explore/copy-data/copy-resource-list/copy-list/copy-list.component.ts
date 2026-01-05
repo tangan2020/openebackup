@@ -62,6 +62,7 @@ import {
   isHideOracleInstanceRestore,
   isHideOracleMount,
   isHideWorm,
+  newDataSourceArray,
   isIncompleteOracleCopy,
   isIndexedFilesetCLoudArchival,
   MODAL_COMMON,
@@ -273,7 +274,7 @@ export class CopyListComponent implements OnInit, OnDestroy, AfterViewInit {
           DataMap.Resource_Type.openStackCloudServer.value,
           DataMap.Resource_Type.APSCloudServer.value,
           DataMap.Resource_Type.cNwareVm.value,
-          DataMap.Resource_Type.HCIVm.value,
+          // DataMap.Resource_Type.HCIVm.value,
           DataMap.Resource_Type.hyperVVm.value,
           DataMap.Resource_Type.nutanixVm.value
         ])
@@ -905,6 +906,7 @@ export class CopyListComponent implements OnInit, OnDestroy, AfterViewInit {
           },
           {
             key: 'browse_mounted',
+            // 文件集挂载状态
             label: this.i18n.get('common_exploration_mount_status_label'),
             displayCheck: () => this.isVirtualizationAndCloud,
             filter: true,
@@ -976,15 +978,23 @@ export class CopyListComponent implements OnInit, OnDestroy, AfterViewInit {
             ),
             filter: true,
             filterMap: this.dataMapService.toArray('copyDataWormStatus'),
-            show: !this.appUtilsService.isDistributed,
-            hidden: this.appUtilsService.isDistributed,
+            show:
+              !this.appUtilsService.isDistributed &&
+              !intersection(this.childResourceType, newDataSourceArray),
+            hidden:
+              this.appUtilsService.isDistributed ||
+              intersection(this.childResourceType, newDataSourceArray),
             isLeaf: true
           },
           {
             key: 'worm_expiration_time',
             label: this.i18n.get('common_worm_expiration_time_label'),
-            show: !this.appUtilsService.isDistributed,
-            hidden: this.appUtilsService.isDistributed,
+            show:
+              !this.appUtilsService.isDistributed &&
+              !intersection(this.childResourceType, newDataSourceArray),
+            hidden:
+              this.appUtilsService.isDistributed ||
+              intersection(this.childResourceType, newDataSourceArray),
             isLeaf: true
           },
           {
@@ -998,7 +1008,6 @@ export class CopyListComponent implements OnInit, OnDestroy, AfterViewInit {
               DataMap.Resource_Type.FusionComputeVM.value,
               DataMap.Resource_Type.fusionOne.value,
               DataMap.Resource_Type.cNwareVm.value,
-              DataMap.Resource_Type.HCIVm.value,
               DataMap.Resource_Type.APSCloudServer.value,
               DataMap.Resource_Type.nutanixVm.value
             ],
@@ -1024,7 +1033,6 @@ export class CopyListComponent implements OnInit, OnDestroy, AfterViewInit {
               DataMap.Resource_Type.ObjectSet.value,
               DataMap.Resource_Type.APSCloudServer.value,
               DataMap.Resource_Type.cNwareVm.value,
-              DataMap.Resource_Type.HCIVm.value,
               DataMap.Resource_Type.hyperVVm.value,
               DataMap.Resource_Type.nutanixVm.value,
               DataMap.Resource_Type.tdsqlInstance.value,
@@ -1987,6 +1995,7 @@ export class CopyListComponent implements OnInit, OnDestroy, AfterViewInit {
                 DataMap.Resource_Type.openStackCloudServer.value,
                 DataMap.Resource_Type.cNwareVm.value,
                 DataMap.Resource_Type.HCIVm.value,
+                DataMap.Resource_Type.SmartXVm.value,
                 DataMap.Resource_Type.APSCloudServer.value,
                 DataMap.Resource_Type.nutanixVm.value
               ],
@@ -2273,6 +2282,7 @@ export class CopyListComponent implements OnInit, OnDestroy, AfterViewInit {
                 DataMap.Resource_Type.APSCloudServer.value,
                 DataMap.Resource_Type.cNwareVm.value,
                 DataMap.Resource_Type.HCIVm.value,
+                DataMap.Resource_Type.SmartXVm.value,
                 DataMap.Resource_Type.hyperVHost.value,
                 DataMap.Resource_Type.hyperVVm.value
               ],
@@ -2294,6 +2304,7 @@ export class CopyListComponent implements OnInit, OnDestroy, AfterViewInit {
             DataMap.Resource_Type.kubernetesDatasetCommon.value,
             DataMap.Resource_Type.cNwareVm.value,
             DataMap.Resource_Type.HCIVm.value,
+            DataMap.Resource_Type.SmartXVm.value,
             DataMap.Resource_Type.APSCloudServer.value,
             DataMap.Resource_Type.hyperVVm.value,
             DataMap.Resource_Type.hyperVHost.value
@@ -2863,6 +2874,8 @@ export class CopyListComponent implements OnInit, OnDestroy, AfterViewInit {
               DataMap.Resource_Type.ObjectSet.value,
               DataMap.Resource_Type.ndmp.value,
               DataMap.Resource_Type.nutanixVm.value,
+              DataMap.Resource_Type.HCIVm.value,
+              DataMap.Resource_Type.SmartXVm.value,
               DataMap.Resource_Type.AntDBInstance.value,
               DataMap.Resource_Type.AntDBClusterInstance.value,
               DataMap.Resource_Type.hyperVVm.value
@@ -3291,7 +3304,10 @@ export class CopyListComponent implements OnInit, OnDestroy, AfterViewInit {
               DataMap.CopyData_generatedType.download.value) ||
           data.generated_by ===
             DataMap.CopyData_generatedType.tapeArchival.value ||
-          [DataMap.Resource_Type.HCIVm.value].includes(data.resource_sub_type),
+          [
+            DataMap.Resource_Type.HCIVm.value,
+            DataMap.Resource_Type.SmartXVm.value
+          ].includes(data.resource_sub_type),
         onClick: () => {
           this.modifyRetentionPolicy(data);
         }

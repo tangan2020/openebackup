@@ -25,7 +25,11 @@
     <lv-form-label lvRequired>
       {{
         (includes(
-          [ResourceType.CNWARE, ResourceType.NUTANIX],
+          [
+            ResourceType.CNWARE,
+            ResourceType.SmartX,
+            ResourceType.NUTANIX,
+          ],
           resourceType
         )
           ? 'common_ip_address_domain_label'
@@ -92,7 +96,7 @@
   <lv-form-item
     *ngIf="
       includes(
-        [ResourceType.CNWARE, ResourceType.NUTANIX, ResourceType.HCI],
+        [ResourceType.CNWARE, ResourceType.NUTANIX, ResourceType.HCI, ResourceType.SmartX],
         resourceType
       )
     "
@@ -176,7 +180,12 @@
   <lv-form-item
     *ngIf="
       !includes(
-        [ResourceType.CNWARE, ResourceType.NUTANIX, ResourceType.HCI],
+        [
+          ResourceType.CNWARE,
+          ResourceType.SmartX,
+          ResourceType.NUTANIX,
+          ResourceType.HCI
+        ],
         resourceType
       )
     "
@@ -202,7 +211,14 @@
     </lv-form-control>
   </lv-form-item>
   <!-- cnware过滤虚拟机 -->
-  <ng-container *ngIf="includes([ResourceType.CNWARE], resourceType)">
+  <ng-container
+    *ngIf="
+      includes(
+        [ResourceType.CNWARE],
+        resourceType
+      )
+    "
+  >
     <lv-form-item>
       <lv-form-label>
         {{ 'protection_vm_filter_label' | i18n }}
@@ -234,7 +250,12 @@
 <ng-container
   *ngIf="
     !includes(
-      [ResourceType.CNWARE, ResourceType.NUTANIX, ResourceType.HCI],
+      [
+        ResourceType.CNWARE,
+        ResourceType.SmartX,
+        ResourceType.NUTANIX,
+        ResourceType.HCI
+      ],
       resourceType
     )
   "

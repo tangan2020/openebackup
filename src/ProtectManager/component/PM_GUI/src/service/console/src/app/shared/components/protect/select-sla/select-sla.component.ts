@@ -558,6 +558,7 @@ export class SelectSlaComponent implements OnInit {
               ApplicationType.TDSQL,
               ApplicationType.HyperV,
               ApplicationType.CNware,
+              ApplicationType.SmartX,
               ApplicationType.HCI,
               ApplicationType.Nutanix
             ],
@@ -726,6 +727,17 @@ export class SelectSlaComponent implements OnInit {
       )
     ) {
       this.applications = [ApplicationType.Common, ApplicationType.HCI];
+    } else if (
+      includes(
+        [
+          DataMap.Resource_Type.SmartXCluster.value,
+          DataMap.Resource_Type.SmartXHost.value,
+          DataMap.Resource_Type.SmartXVm.value
+        ],
+        this.subResourceType
+      )
+    ) {
+      this.applications = [ApplicationType.Common, ApplicationType.SmartX];
     } else if (
       includes(
         [

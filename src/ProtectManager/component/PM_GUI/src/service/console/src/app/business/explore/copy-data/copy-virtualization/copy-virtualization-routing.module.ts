@@ -40,6 +40,12 @@ const routes: Routes = [
         canActivateChild: [RedirectGuard]
       },
       {
+        path: 'smartx',
+        loadChildren: () =>
+          import('../smartx/smartx.module').then(mod => mod.SmartxModule),
+        canActivateChild: [RedirectGuard]
+      },
+      {
         path: 'fusion-compute',
         loadChildren: () =>
           import('../fusion-compute/fusion-compute.module').then(

@@ -160,7 +160,9 @@ export class ProtectionAdvancedComponent implements OnInit {
         DataMap.Resource_Type.nutanixCluster.value,
         DataMap.Resource_Type.nutanixHost.value,
         DataMap.Resource_Type.HCIHost.value,
-        DataMap.Resource_Type.HCIHostPool.value
+        DataMap.Resource_Type.HCIHostPool.value,
+        DataMap.Resource_Type.SmartXCluster.value,
+        DataMap.Resource_Type.SmartXHost.value,
       ],
       this.resourceType
     );
@@ -168,7 +170,8 @@ export class ProtectionAdvancedComponent implements OnInit {
       includes(
         [
           DataMap.Resource_Type.cNwareCluster.value,
-          DataMap.Resource_Type.nutanixCluster.value
+          DataMap.Resource_Type.nutanixCluster.value,
+          DataMap.Resource_Type.SmartXCluster.value,
         ],
         this.resourceType
       )
@@ -241,7 +244,8 @@ export class ProtectionAdvancedComponent implements OnInit {
       slaPolicy: extParameters.binding_policy || [
         'APPLY_TO_ALL',
         'APPLY_TO_NEW'
-      ]
+      ],
+      concurrent: extParameters.concurrent_requests || "",
     });
     // 索引
     this.extParams = extParameters;
@@ -275,11 +279,13 @@ export class ProtectionAdvancedComponent implements OnInit {
       includes(
         [
           DataMap.Resource_Type.HCIHost.value,
-          DataMap.Resource_Type.HCIHostPool.value
+          DataMap.Resource_Type.HCIHostPool.value,
+          DataMap.Resource_Type.SmartXHost.value,
+          DataMap.Resource_Type.SmartXCluster.value,
         ],
         this.resourceType
       ) ||
-      ([this.resourceParentType.HCI].includes(this.resourceData.sourceType) &&
+      ([this.resourceParentType.HCI, this.resourceParentType.SmartX].includes(this.resourceData.sourceType) &&
         this.resourceType === DataMap.Resource_Type.vmGroup.value)
     ) {
       assign(ext_parameters, {

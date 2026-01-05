@@ -92,8 +92,10 @@ import { CopyDataComponent as NasSharedCopyDataComponent } from 'app/business/pr
 import { SummaryComponent as NasSharedSummaryComponent } from 'app/business/protection/storage/nas-shared/summary/summary.component';
 import { SummaryComponent as ObjectSetSummaryComponent } from 'app/business/protection/storage/object/object-service/summary/summary.component';
 import { CopyDataComponent as CnwareCopyDataComponent } from 'app/business/protection/virtualization/cnware/copy-data/copy-data.component';
-import { CopyDataComponent as HCICopyDataComponent } from 'app/business/protection/virtualization/hci/copy-data/copy-data.component';
 import { SummaryComponent as CnwareSummaryComponent } from 'app/business/protection/virtualization/cnware/summary/summary.component';
+import { CopyDataComponent as SmartxCopyDataComponent } from 'app/business/protection/virtualization/smartx/copy-data/copy-data.component';
+import { SummaryComponent as SmartxSummaryComponent } from 'app/business/protection/virtualization/smartx/summary/summary.component';
+import { CopyDataComponent as HCICopyDataComponent } from 'app/business/protection/virtualization/hci/copy-data/copy-data.component';
 import { SummaryComponent as HCISummaryComponent } from 'app/business/protection/virtualization/hci/summary/summary.component';
 import { SummaryComponent as NutanixSummaryComponent } from 'app/business/protection/virtualization/nutanix/summary/summary.component';
 import { FusionComputeCopyDataComponent } from 'app/business/protection/virtualization/fusion-compute/fusion-list/copy-data/fusion-compute-copy-data.component';
@@ -1780,7 +1782,7 @@ const DETAIL_CONFIG = {
       ...JOBS_CONFIG
     ]
   },
-   [DataMap.Resource_Type.HCIVm.value]: {
+  [DataMap.Resource_Type.HCIVm.value]: {
     lvWidth: MODAL_COMMON.xLargeModal,
     tabs: [
       {
@@ -1792,6 +1794,22 @@ const DETAIL_CONFIG = {
         title: 'common_copy_data_label',
         activeId: 'copydata',
         component: HCICopyDataComponent
+      },
+      ...JOBS_CONFIG
+    ]
+  },
+  [DataMap.Resource_Type.SmartXVm.value]: {
+    lvWidth: MODAL_COMMON.xLargeModal,
+    tabs: [
+      {
+        title: 'common_summary_label',
+        activeId: 'summary',
+        component: SmartxSummaryComponent
+      },
+      {
+        title: 'common_copy_data_label',
+        activeId: 'copydata',
+        component: SmartxCopyDataComponent
       },
       ...JOBS_CONFIG
     ]

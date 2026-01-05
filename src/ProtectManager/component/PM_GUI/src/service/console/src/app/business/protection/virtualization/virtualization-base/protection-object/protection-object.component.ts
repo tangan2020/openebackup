@@ -126,6 +126,7 @@ export class ProtectionObjectComponent implements OnInit, AfterViewInit {
         includes(
           [
             DataMap.Resource_Type.cNwareVm.value,
+            DataMap.Resource_Type.SmartXVm.value,
             DataMap.Resource_Type.HCIVm.value
           ],
           this.resourceSubType
@@ -207,10 +208,14 @@ export class ProtectionObjectComponent implements OnInit, AfterViewInit {
       [
         DataMap.Resource_Type.cNwareHost.value,
         DataMap.Resource_Type.cNwareCluster.value,
+        DataMap.Resource_Type.SmartXHost.value,
+        DataMap.Resource_Type.SmartXCluster.value,
         DataMap.Resource_Type.hyperVHost.value,
         DataMap.Resource_Type.nutanixHost.value,
         DataMap.Resource_Type.nutanixCluster.value,
         DataMap.Resource_Type.nutanixVm.value,
+        DataMap.Resource_Type.SmartXCluster.value,
+        DataMap.Resource_Type.SmartXHost.value,
         DataMap.Resource_Type.HCIHostPool.value,
         DataMap.Resource_Type.HCIHost.value
       ],

@@ -1768,6 +1768,7 @@ export class JobTableComponent implements OnInit, AfterViewInit {
             DataMap.Resource_Type.openStackCloudServer.value,
             DataMap.Resource_Type.tdsqlInstance.value,
             DataMap.Resource_Type.cNwareVm.value,
+            DataMap.Resource_Type.SmartXVm.value,
             DataMap.Resource_Type.HCIVm.value,
             DataMap.Resource_Type.nutanixVm.value,
             DataMap.Resource_Type.hyperVVm.value,
@@ -1884,6 +1885,7 @@ export class JobTableComponent implements OnInit, AfterViewInit {
                   : includes(
                       [
                         DataMap.Resource_Type.cNwareVm.value,
+                        DataMap.Resource_Type.SmartXVm.value,
                         DataMap.Resource_Type.HCIVm.value,
                         DataMap.Resource_Type.FusionCompute.value,
                         DataMap.Resource_Type.fusionOne.value,
@@ -1981,6 +1983,7 @@ export class JobTableComponent implements OnInit, AfterViewInit {
         [
           DataMap.Resource_Type.generalDatabase.value,
           DataMap.Resource_Type.cNwareVm.value,
+          DataMap.Resource_Type.SmartXVm.value,
           DataMap.Resource_Type.HCIVm.value,
           DataMap.Resource_Type.msVirtualMachine.value,
           DataMap.Resource_Type.GaussDB_T.value,
