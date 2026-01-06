@@ -77,10 +77,12 @@ add_subdirectory(${MODULE_ROOT_PATH}/src/system system)
 
 add_library(virtualization_plugin SHARED src/PluginMain.cpp)
 
-set(SMARTX_LIBRARIES 
-    smartx_engine
-    smartx_volume_obj
-)
+if (NOT WIN32)
+    set(SMARTX_LIBRARIES 
+        smartx_engine
+        smartx_volume_obj
+    )
+endif()
 
 if (TRACEPOINT)
 target_link_libraries(virtualization_plugin
