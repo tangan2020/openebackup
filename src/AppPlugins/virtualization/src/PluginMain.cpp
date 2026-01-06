@@ -187,6 +187,7 @@ void InitAppCfg()
     InitOpenStackCfg();
     InitApsaraStackCfg();
     InitCNwareCfg();
+    InitSmartXCfg();
     InitNutanixCfg();
     InitHyperVCfg();
 }
@@ -321,6 +322,31 @@ void InitCNwareCfg()
     Module::ConfigReaderImpl::instance()->putIntConfigInfo("CNwareConfig", "DiskSynchronousWrites",
         CONFIG_CLOSE, CONFIG_OPEN, CONFIG_CLOSE);
     Module::ConfigReaderImpl::instance()->putIntConfigInfo("CNwareConfig", "RestoreOsVersion",
+        CONFIG_CLOSE, CONFIG_OPEN, CONFIG_OPEN);
+}
+
+void InitSmartXCfg()
+{
+    Module::ConfigReaderImpl::instance()->putStringConfigInfo("SmartXConfig", "SupportVersion",
+        "4.6.1");
+    Module::ConfigReaderImpl::instance()->putIntConfigInfo("SmartXConfig", "CpuLimit",
+        MIN_RATE, MAX_RATE, DEFAULT_CPU_USAGE_RATE_LIMIT);
+    Module::ConfigReaderImpl::instance()->putIntConfigInfo("SmartXConfig", "MemoryLimit",
+        MIN_RATE, MAX_RATE, DEFAULT_MEMORY_USAGE_RATE_LIMIT);
+    Module::ConfigReaderImpl::instance()->putIntConfigInfo("SmartXConfig", "StorageLimit",
+        MIN_RATE, MAX_RATE, DEFAULT_STORAGE_USAGE_RATE_LIMIT);
+    Module::ConfigReaderImpl::instance()->putIntConfigInfo("SmartXConfig", "RequestPageNums",
+        MIN_RATE, MAX_PAGENUM, DEFAULT_MAX_PAGENUM);
+    Module::ConfigReaderImpl::instance()->putStringConfigInfo("SmartXConfig", "DomainName", "default");
+    Module::ConfigReaderImpl::instance()->putStringConfigInfo("SmartXConfig", "RetryErrorCode",
+        "1126,2382,4095,2182");
+    Module::ConfigReaderImpl::instance()->putIntConfigInfo("SmartXConfig", "MigrateDownTimeMax",
+        MIN_DOWN_TIME, MAX_DOWN_TIME, DEFAULT_MAX_DOWN_TIME);
+    Module::ConfigReaderImpl::instance()->putIntConfigInfo("SmartXConfig", "MigrateDownTimeMin",
+        MIN_DOWN_TIME, MAX_DOWN_TIME, DEFAULT_MIN_DOWN_TIME);
+    Module::ConfigReaderImpl::instance()->putIntConfigInfo("SmartXConfig", "DiskSynchronousWrites",
+        CONFIG_CLOSE, CONFIG_OPEN, CONFIG_CLOSE);
+    Module::ConfigReaderImpl::instance()->putIntConfigInfo("SmartXConfig", "RestoreOsVersion",
         CONFIG_CLOSE, CONFIG_OPEN, CONFIG_OPEN);
 }
 

@@ -78,6 +78,7 @@ void InitAppCfg();
 void InitOpenStackCfg();
 void InitApsaraStackCfg();
 void InitCNwareCfg();
+void InitSmartXCfg();
 void InitNutanixCfg();
 void InitHyperVCfg();
 void InitHCSCfg();
