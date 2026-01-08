@@ -28,6 +28,9 @@ class ListResRespApi:
     def build_host_resp(az_list:list, host_list:list, scp_info:ResourcePara, type:str, subtype:str, total):
         resource_list = list()
         for host_dict in host_list:
+            az_name = scp_info.az_id2name(host_dict.get("az_id", ""), az_list)
+            if az_name is None:
+                continue
             cpu_type = host_dict.get("cpu", {}).get("type", "")
             ip = host_dict.get("ip", "")
             status = 1 if host_dict.get("status", None) == "running" else 2
@@ -168,7 +171,7 @@ class ListResRespApi:
             storage_id = storage_info.get("id", None)
             storage_name = storage_info.get("name", None)
             storage_type = storage_info.get("type", None)
-            storage_tag_id = storage_info.get("storage_tag_id", "") 
+            storage_tag_id = storage_info.get("storage_tag_id", "")
 
             tag_name = ""
             for tag_info in storages_tag_list:
@@ -209,6 +212,9 @@ class ListResRespApi:
     def build_portgrp_resp(scp_info:ResourcePara, az_id:str, az_list:list, bvswitch_list:list, dvswitch_list:list, type:str, subtype:str):
         resource_list = list()
         for bvswitch_info in bvswitch_list:
+            if az_id != bvswitch_info.get("az_id", ""):
+                continue
+
             phy_if = bvswitch_info.get("phy_if", [])
             vlan_grp = bvswitch_info.get("vlan_group", [])
             bvswitch_id = bvswitch_info.get("id", "")
@@ -239,6 +245,8 @@ class ListResRespApi:
             resource_list.append(result_object)
 
         for dvswitch_info in dvswitch_list:
+            if az_id != dvswitch_info.get("az_id", ""):
+                continue
             dvswitch_id = dvswitch_info.get("id", "")
             dvswitch_name = dvswitch_info.get("name", "")
             details_dict = {

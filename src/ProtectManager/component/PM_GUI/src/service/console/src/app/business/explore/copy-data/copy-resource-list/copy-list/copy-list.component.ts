@@ -43,6 +43,8 @@ import {
   GenerationType,
   getCommonRestoreLabel,
   getCopyStatusFilterOptions,
+  getDeleteCopyParams,
+  getDwsFineGrained,
   getGeneralDatabaseConf,
   getLabelList,
   getPermissionMenuItem,
@@ -157,6 +159,7 @@ export class CopyListComponent implements OnInit, OnDestroy, AfterViewInit {
   pageSize = CommonConsts.PAGE_SIZE;
   total = CommonConsts.PAGE_TOTAL;
   sizeOptions = CommonConsts.PAGE_SIZE_OPTIONS;
+  getDwsFineGrained = getDwsFineGrained;
   isHyperdetect =
     this.i18n.get('deploy_type') === DataMap.Deploy_Type.hyperdetect.value;
   columns = [];
@@ -1078,6 +1081,13 @@ export class CopyListComponent implements OnInit, OnDestroy, AfterViewInit {
             resourceType: [DataMap.Resource_Type.ObjectSet.value],
             filter: false,
             filterMap: this.dataMapService.toArray('aclType'),
+            show: true,
+            isLeaf: true
+          },
+          {
+            key: 'physical_fine_grained',
+            label: this.i18n.get('protection_dws_fine_grained_backup_label'),
+            resourceType: [DataMap.Resource_Type.DWS_Cluster.value],
             show: true,
             isLeaf: true
           },
@@ -2185,7 +2195,7 @@ export class CopyListComponent implements OnInit, OnDestroy, AfterViewInit {
             ),
             onOK: () => {
               this.commonShareRestoreApiService
-                .StopRestore({ copyId: data.uuid })
+                .StopRestore({ copyId: data.uuid, memberEsn: data?.device_esn })
                 .subscribe(() => {
                   this.getCopies();
                 });
@@ -3460,14 +3470,9 @@ export class CopyListComponent implements OnInit, OnDestroy, AfterViewInit {
             ]),
             onOK: modal => {
               this.copiesApiService
-                .deleteCopyV1CopiesCopyIdDelete({
-                  copyId: data.uuid,
-                  isForced: get(
-                    modal,
-                    'contentInstance.forciblyDeleteCopy',
-                    null
-                  )
-                })
+                .deleteCopyV1CopiesCopyIdDelete(
+                  getDeleteCopyParams(data, modal)
+                )
                 .subscribe(res => this.getCopies());
             }
           });
