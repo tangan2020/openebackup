@@ -77,6 +77,13 @@ add_subdirectory(${MODULE_ROOT_PATH}/src/system system)
 
 add_library(virtualization_plugin SHARED src/PluginMain.cpp)
 
+if (NOT WIN32)
+    set(SMARTX_LIBRARIES 
+        smartx_engine
+        smartx_volume_obj
+    )
+endif()
+
 if (TRACEPOINT)
 target_link_libraries(virtualization_plugin
     PRIVATE
@@ -91,6 +98,7 @@ target_link_libraries(virtualization_plugin
     volume_common_obj
     oceanstor_obj
     cloud_volume_obj
+    ${SMARTX_LIBRARIES}
     volume_fusionstorage_obj
     aio_datamoverobj
     thrift_client
@@ -135,6 +143,7 @@ target_link_libraries(virtualization_plugin
     volume_common_obj
     oceanstor_obj
     cloud_volume_obj
+    ${SMARTX_LIBRARIES}
     volume_fusionstorage_obj
     aio_datamoverobj
     thrift_client

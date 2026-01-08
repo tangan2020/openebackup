@@ -17,6 +17,7 @@
 #include "protect_engines/hcs/HCSProtectEngine.h"
 #include "protect_engines/openstack/OpenStackProtectEngine.h"
 #include "protect_engines/cnware/CNwareProtectEngine.h"
+#include "protect_engines/smartx/SmartXProtectEngine.h"
 #include "protect_engines/apsara_stack/ApsaraStackProtectEngine.h"
 #include "protect_engines/nutanix/NutanixProtectEngine.h"
 #else
@@ -30,6 +31,7 @@ const std::string ENV_APPTYPE_HCS = "HCSContainer";
 const std::string ENV_APPTYPE_HCSENVOP = "HcsEnvOp";
 const std::string ENV_APPTYPE_OPENSTACK = "OpenStackContainer";
 const std::string ENV_APPTYPE_CNWARE = "CNware";
+const std::string ENV_APPTYPE_SMARTX = "SmartX";
 const std::string ENV_APPTYPE_APSARASTACK = "ApsaraStack";
 const std::string ENV_APPTYPE_HYPERV_SCVMM = "HyperV.SCVMM";
 const std::string ENV_APPTYPE_HYPERV_CLUSTER = "HyperV.Cluster";
@@ -47,6 +49,7 @@ EngineFactoryPipeline EngineFactory::m_enginePipeline = {
     {ENV_APPTYPE_OPENSTACK, CreateOpenStackEngine},
     {ENV_APPTYPE_APSARASTACK, CreateApsaraStackEngine},
     {ENV_APPTYPE_CNWARE, CreateCNwareEngine},
+    {ENV_APPTYPE_SMARTX, CreateSmartXEngine},
     {ENV_APPTYPE_NUTANIX, CreateNutanixEngine}
 #else
     {ENV_APPTYPE_HYPERV_SCVMM, CreateHyperVEngine},
@@ -109,6 +112,17 @@ std::shared_ptr<ProtectEngine> EngineFactory::CreateCNwareEngine(std::shared_ptr
     return std::make_shared<CNwarePlugin::CNwareProtectEngine>(jobHandle, jobId, subJobId);
 }
 
+std::shared_ptr<ProtectEngine> EngineFactory::CreateSmartXEngine(std::shared_ptr<JobHandle> jobHandle,
+    std::string jobId, std::string subJobId)
+{
+#ifdef __x86_64__
+    return std::make_shared<SmartXPlugin::SmartXProtectEngine>(jobHandle, jobId, subJobId);
+#else
+    ERRLOG("SmartX ProtectEngine is only supported on x86 architecture");
+    return nullptr;
+#endif
+}
+
 std::shared_ptr<ProtectEngine> EngineFactory::CreateNutanixEngine(std::shared_ptr<JobHandle> jobHandle,
     std::string jobId, std::string subJobId)
 {
@@ -143,7 +157,14 @@ std::shared_ptr<ProtectEngine> EngineFactory::CreateProtectEngineWithoutTask(con
         retValuePtr = std::make_shared<ApsaraStackPlugin::ApsaraStackProtectEngine>();
     } else if (appType == ENV_APPTYPE_NUTANIX) {
         retValuePtr = std::make_shared<NutanixPlugin::NutanixProtectEngine>();
-    } else {
+    }else if (appType == ENV_APPTYPE_SMARTX) {
+#ifdef __x86_64__
+        retValuePtr = std::make_shared<SmartXPlugin::SmartXProtectEngine>();
+#else
+        WARNLOG("SmartX ProtectEngine is only supported on x86 architecture");
+        retValuePtr = nullptr;
+#endif
+    }  else {
         WARNLOG("Can't create projectEngine object. appType: %s", appType.c_str());
         retValuePtr = nullptr;
     }

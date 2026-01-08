@@ -15,7 +15,7 @@ from app.common.logger import get_logger
 from app.common.clients.resource_client import ResourceClient
 from app.common.enums.resource_enum import ResourceSubTypeEnum
 from app.protection.object.common.protection_enums import ResourceFilter
-from app.protection.object.schemas.extends.params.cnware_ext_param import CnwareVmExtParam, CnwareHostExtParam
+from app.protection.object.schemas.extends.params.smartx_ext_param import SmartxVmExtParam, SmartxHostExtParam
 from app.protection.object.service.projected_object_service import build_protection_object_without_task
 from app.protection.object.service.protection_plugin import ProtectionPlugin
 
@@ -42,21 +42,25 @@ class SmartxProtectionPlugin(ProtectionPlugin):
         if resource.get("sub_type") in [ResourceSubTypeEnum.SMARTX.value,
                                         ResourceSubTypeEnum.SMARTX_HOST_POOL.value,
                                         ResourceSubTypeEnum.SMARTX_HOST.value]:
-            return CnwareHostExtParam(**{
+            return SmartxHostExtParam(**{
                 "agents": extend_parameter.agents,
                 "binding_policy": extend_parameter.binding_policy,
                 "overwrite": extend_parameter.overwrite,
                 "resource_filters": extend_parameter.resource_filters,
                 "archive_res_auto_index": extend_parameter.archive_res_auto_index,
                 "backup_res_auto_index": extend_parameter.backup_res_auto_index,
+                "concurrent_requests": extend_parameter.concurrent_requests,
+                "concurrent_requests_uuid": extend_parameter.concurrent_requests_uuid,
                 "disk_filters": extend_parameter.disk_filters
             })
 
-        return CnwareVmExtParam(**{
+        return SmartxVmExtParam(**{
             "agents": extend_parameter.agents,
             "all_disk": "true",
             "archive_res_auto_index": extend_parameter.archive_res_auto_index,
             "backup_res_auto_index": extend_parameter.backup_res_auto_index,
+            "concurrent_requests": extend_parameter.concurrent_requests,
+            "concurrent_requests_uuid": extend_parameter.concurrent_requests_uuid,
             "disk_info": []
         })
 
@@ -93,7 +97,8 @@ class SmartxProtectionPlugin(ProtectionPlugin):
         return []
 
     def build_ext_parameters(self, ext_parameters):
-        return CnwareHostExtParam(**json.loads(ext_parameters))
+        return SmartxHostExtParam(**json.loads(ext_parameters))
+
 
 
 def create():

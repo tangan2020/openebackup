@@ -13,11 +13,14 @@
 package openbackup.hci.protection.access.provider.indexer;
 
 import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.serializer.SerializerFeature;
 import com.huawei.oceanprotect.job.sdk.JobQueueProvider;
 import lombok.extern.slf4j.Slf4j;
 import openbackup.data.protection.access.provider.sdk.resource.ProtectedObject;
 import openbackup.data.protection.access.provider.sdk.resource.ProtectedResource;
 import openbackup.data.protection.access.provider.sdk.resource.ResourceService;
+import openbackup.data.protection.access.provider.sdk.resourcegroup.resp.ResourceGroupDetailVo;
+import openbackup.data.protection.access.provider.sdk.resourcegroup.resp.ResourceGroupProtectedObjectVo;
 import openbackup.data.protection.access.provider.sdk.resourcegroup.service.ResourceGroupService;
 import openbackup.system.base.common.constants.CommonErrorCode;
 import openbackup.system.base.common.exception.LegoCheckedException;
@@ -33,6 +36,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 
 /**
@@ -87,16 +91,32 @@ public class HciJobQueueProvider implements JobQueueProvider {
         if (JobTypeEnum.BACKUP.getValue().equals(job.getType())) {
             String resourceId = job.getSourceId();
             ProtectedResource resource = resourceService.getBasicResourceById(resourceId)
-                .orElseThrow(() -> new LegoCheckedException(CommonErrorCode.OBJ_NOT_EXIST,
-                    "Protected Resource is not exists. uuid: " + resourceId));
+                    .orElseThrow(() -> new LegoCheckedException(CommonErrorCode.OBJ_NOT_EXIST,
+                            "Protected Resource is not exists. uuid: " + resourceId));
             ProtectedObject protectedObject=resource.getProtectedObject();
 
+            AtomicBoolean hasGroupSlaId = new AtomicBoolean(false);
+            Optional.ofNullable(resource.getResourceGroupId())
+                    .map(resourceGroupService::queryResourceGroupDetail)
+                    .map(ResourceGroupDetailVo::getProtectedObject)
+                    .map(ResourceGroupProtectedObjectVo::getSlaId)
+                    .ifPresent(slaId -> {
+                        hasGroupSlaId.set(Boolean.TRUE);
+                        log.info("current vm has group slaId:{}",slaId);
+                    });
+            if(Objects.nonNull(resource.getResourceGroupId())&&!hasGroupSlaId.get()){
+                //虚拟机属于资源组，且已经继承了 组里的sla
+                return ;
+            }
+            Map<String, Object> stringObjectMap= Optional.ofNullable(protectedObject.getExtParameters()).orElse(new HashMap<>());
+            log.info("stringObjectMap with nulls: {}", JSON.toJSONString(stringObjectMap, SerializerFeature.WriteMapNullValue));
+            String concurrentRequests = Optional.ofNullable(stringObjectMap.get("concurrent_requests"))
+                    .map(Object::toString)
+                    .orElse("8");
 
-            resourceGroupService.queryResourceGroupDetail(resource.getResourceGroupId());
-
-            Map<String, Object> stringObjectMap= protectedObject.getExtParameters();
-            String concurrentRequests=stringObjectMap.getOrDefault("concurrent_requests","8").toString();
-            String concurrentRequestsUuid= stringObjectMap.getOrDefault("concurrent_requests_uuid","000000").toString();
+            String concurrentRequestsUuid = Optional.ofNullable(stringObjectMap.get("concurrent_requests_uuid"))
+                    .map(Object::toString)
+                    .orElse("000000");
             fillJobPayLoad(job,concurrentRequestsUuid,concurrentRequests,jobSchedulePolicy);
             log.info("fillJobPayLoad,concurrentRequests:{},concurrentRequestsUuid:{}",concurrentRequests,concurrentRequestsUuid);
 

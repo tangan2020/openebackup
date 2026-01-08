@@ -31,6 +31,8 @@ class SmartxHostExtParam(BaseExtParam):
     is_consistent: bool = Field(False, description="是否开启一致性备份")
     archive_res_auto_index: Optional[bool] = Field(description="归档是否启用自动索引")
     backup_res_auto_index: Optional[bool] = Field(description="备份是否启用自动索引")
+    concurrent_requests: str = Field(None, description="并发数")
+    concurrent_requests_uuid: str = Field(None, description="并发数uuid")
 
     @staticmethod
     def support_values() -> List[object]:
@@ -46,7 +48,8 @@ class SmartxVmExtParam(BaseExtParam):
     disk_info: Optional[List[str]] = Field(description="保护VM的磁盘id信息")
     archive_res_auto_index: Optional[bool] = Field(description="归档是否启用自动索引")
     backup_res_auto_index: Optional[bool] = Field(description="备份是否启用自动索引")
-
+    concurrent_requests: str = Field(None, description="并发数")
+    concurrent_requests_uuid: str = Field(None, description="并发数uuid")
     @staticmethod
     def support_values() -> List[object]:
         return [ResourceSubTypeEnum.SMARTX_VM]

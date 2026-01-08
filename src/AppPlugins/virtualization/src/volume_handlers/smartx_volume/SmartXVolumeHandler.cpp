@@ -1,0 +1,586 @@
+/*
+ * This file is a part of the open-eBackup project.
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * http://mozilla.org/MPL/2.0/.
+ *
+ * Copyright (c) [2024] Huawei Technologies Co.,Ltd.
+ *
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+ * EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ */
+#include "SmartXVolumeHandler.h"
+#include <boost/uuid/uuid_io.hpp>
+#include "common/Structs.h"
+#include "zbs/libzbs.h"
+#include "volume_handlers/common/DiskCommDef.h"
+#include "curl_http/HttpStatus.h"
+
+
+namespace
+{
+    const std::string MODULE_NAME = "SmartXVolumeHandler";
+    constexpr uint32_t RETRY_INTERVAL_SECOND = 5;
+    const uint32_t MAX_EXEC_COUNT = 5;
+    const uint64_t ZBS_MAX_RW_SIZE = 2 * 1024 * 1024;
+    std::mutex m_fileMutex;
+}
+
+std::shared_ptr<uint8_t[]> SmartXPlugin::SmartXVolumeHandler::m_allZeroDirtyRangeShaPtr = nullptr;
+
+namespace SmartXPlugin
+{
+    uint64_t g_attachLimit = -1;
+    uint64_t g_versionAttachLimit = -1;
+    std::mutex g_attachCntMutex;
+    std::condition_variable g_attachCntCv;
+    std::mutex g_attachVolumeMutex;
+
+    SmartXVolumeHandler::SmartXVolumeHandler(std::shared_ptr<JobHandle> jobHandle, const VolInfo &volInfo, std::string jobId,
+        std::string subJobId) : VolumeHandler(jobHandle, volInfo, jobId, subJobId)
+    {
+        m_volumeAvailableStatus = SMARTX_DISK_STATUS_NORMAL;
+        m_volId = volInfo.m_uuid;
+        DBGLOG("SmartXVolumeHandler constructor, m_moRef: %s, uuid:%s", volInfo.m_moRef.c_str(), volInfo.m_uuid.c_str());
+    }
+    std::string SmartXVolumeHandler::GetProxyHostId()
+    {
+        return Utils::GetProxyHostId(true);
+    }
+
+    int32_t SmartXVolumeHandler::DoCreateNewVolumeFromSnapShotId(const VolSnapInfo &snapshot)
+    {
+        return SUCCESS;
+    }
+
+    int32_t SmartXVolumeHandler::DoWaitVolumeStatus(const std::string &volId, const std::string &status,
+                                                    std::vector<std::string> intermediateState, uint32_t interval, uint32_t retryCount)
+    {
+        return SUCCESS;
+    }
+
+    bool SmartXVolumeHandler::CheckAndDetachVolume(const std::string &volId)
+    {
+        return true;
+    }
+
+    bool SmartXVolumeHandler::LoadCreatedVolumeInfoFromeFile(const VolSnapInfo &snapshot,
+        OpenStackPlugin::Volume &newCreateVolume)
+    {
+        if (m_volumeInfoRepoHandler->Exists(m_snapshotCreateVolumeFile)) {
+            std::lock_guard<std::mutex> lock(m_fileMutex);
+            if (Utils::LoadFileToStructWithRetry(m_volumeInfoRepoHandler, m_snapshotCreateVolumeFile,
+                m_newCreatedVolumeList) != SUCCESS) {
+                ERRLOG("Load created volume list info failed.");
+                return false;
+            }
+    
+            for (auto volume : m_newCreatedVolumeList.m_volumelist) {
+                if (volume.m_snapshotId == snapshot.m_snapshotId && !volume.m_id.empty()) {
+                    INFOLOG("snapshot(%s) has been created volume(%s).", volume.m_snapshotId.c_str(), volume.m_id.c_str());
+                    newCreateVolume = volume;
+                    m_newCreateVolId = volume.m_id;
+                    return true;
+                }
+            }
+        }
+        ERRLOG("Not found snapshotCreateVolumeFile id director.");
+        return false;
+    }
+
+    bool SmartXVolumeHandler::InitClient(const std::string &zbshosts)
+    {
+        try{
+        if (zbshosts.empty())
+        {
+            ERRLOG("ZBS hosts is empty.");
+            return false;
+        }
+        char *err = nullptr;
+        m_zbs_hosts = zbshosts;
+        zbs_enable_zadp_mode(80);
+        m_zbs_context = zbs_create_external(m_zbs_hosts.c_str(), &err);
+        if (m_zbs_context == nullptr)
+        {
+            ERRLOG("Login ZBS failed! Err: %s, ZBS Hosts: %s", err, m_zbs_hosts.c_str());
+            return false;
+        }
+        //m_zbs_databuffer = std::shared_ptr<char>(new char[ZBS_MAX_RW_SIZE], [](char* p) { delete[] p; });
+        m_clientInitialized = true;
+        }catch (std::exception &e)
+        {
+            ERRLOG("Init client failed, %s", e.what());
+            return false;
+        }
+        return true;
+    }
+
+    template <typename T>
+    bool SmartXVolumeHandler::CommonCheckResponse(const T &response)
+    {
+        if (response == nullptr)
+        {
+            ERRLOG("%s response is nullptr, %s", m_taskId.c_str());
+            return false;
+        }
+        if (response->GetStatusCode() != static_cast<uint32_t>(Module::SC_OK))
+        {
+            ERRLOG("Response is not ok. http status code: %d, body : %s, %s", response->GetStatusCode(),
+                   (response->GetBody()).c_str(), m_taskId.c_str());
+            return true;
+        }
+    }
+    
+    int32_t SmartXVolumeHandler::DoCreateVolumeFromSnapShotId(const VolSnapInfo &snapshot)
+    {
+        if (LoadCreatedVolumeInfoFromeFile(snapshot, m_newCreateVolInfo))
+        {
+            INFOLOG("snapshot(%s) has been created volume(%s).", m_newCreateVolInfo.m_snapshotId.c_str(),
+                    m_newCreateVolInfo.m_id.c_str());
+            return SUCCESS;
+        }
+        if (DoCreateNewVolumeFromSnapShotId(snapshot) != SUCCESS)
+        {
+            ERRLOG("Snapshot(%s) create volume failed.", snapshot.m_snapshotId.c_str());
+            return FAILED;
+        }
+        return SUCCESS;
+    }
+
+
+    int32_t SmartXVolumeHandler::Open(const VolOpenMode &mode, const BackupSubJobInfo &jobInfo)
+    {        
+        m_volId = jobInfo.m_curSnapshotInfo.m_storageSnapId;
+
+        // 获取volume对象
+        if (zbs_volume_get_by_id(m_zbs_context, m_volId.c_str(), &m_volume) != 0)
+        {
+            ERRLOG("Get Volume object failed.");
+            return FAILED;
+        }
+
+        // 获取有数据的区域
+        zbs_diff_t diff;
+        auto ret = zbs_get_written_area(m_zbs_context, m_volId.c_str(), 0, m_volume.size >> 30, &diff);
+        if (ret != 0)
+        {
+            ERRLOG("Get written area failed.");
+            return FAILED;
+        }
+        m_zbs_diff_iter = zbs_diff_iter_begin(diff, DIRTY_RANGE_BLOCK_SIZE);
+        INFOLOG("Start to open disk for backup success. vol size: %ld", m_volume.size);
+        return SUCCESS;
+    }
+
+    int32_t SmartXVolumeHandler::Open(const VolOpenMode &mode)
+    {
+        LOGGUARD("Enter Open Volume for restore, volId: %s", m_volId.c_str());
+        if (zbs_volume_get_by_id(m_zbs_context, m_volId.c_str(), &m_volume) != 0)
+        {
+            ERRLOG("Get Volume object failed.");
+            return FAILED;
+        }
+
+        INFOLOG("Start to open disk for restore success.ID:[%s]", m_volId.c_str());
+        return SUCCESS;
+    }
+
+    int32_t SmartXVolumeHandler::Close()
+    {
+        if (m_zbs_context != nullptr)
+        {
+            zbs_destroy(m_zbs_context);
+            m_zbs_context = nullptr;
+        }
+        return SUCCESS;
+    }
+
+    /**
+     * @brief 从指定偏移量读取数据到缓冲区
+     *
+     * @param offsetInBytes 数据读取的起始偏移量（字节）
+     * @param bufferSizeInBytes 请求读取的数据大小（字节），返回实际读取的大小
+     * @param buffer 存储读取数据的缓冲区
+     * @return int 成功返回0，失败返回错误码
+     */
+    int SmartXVolumeHandler::ReadData(zbs_t zbs, const char *volume_id, uint64_t offsetInBytes, uint64_t &bufferSizeInBytes,
+                                      std::shared_ptr<uint8_t[]> &buffer)
+    {
+
+        uint64_t bytes_to_read = bufferSizeInBytes > 0 ? bufferSizeInBytes : UINT64_MAX;
+        uint64_t offset = offsetInBytes;    
+        uint32_t bytes_read = 0;
+        while (bytes_to_read > 0)
+        {
+            uint32_t read_len = std::min(bytes_to_read, ZBS_MAX_RW_SIZE);
+            int res = zbs_read(zbs, volume_id, reinterpret_cast<char*>(buffer.get())+bytes_read, read_len, offset);
+            if (res != 0)
+            {
+                if (res != zbs_error_code::LIBZBS_EOK)
+                {                    
+                    ERRLOG("Read volume failed at offset %llu, rc: %s", offset, zbs_strerror(res));
+                    return res;
+                }
+                break;
+            }          
+    
+            offset += read_len;
+            bytes_read += read_len;
+            if (bytes_to_read != UINT64_MAX)
+            {
+                bytes_to_read -= read_len;
+            }
+    
+            if (read_len < ZBS_MAX_RW_SIZE)
+            {
+                break;
+            }
+        }
+
+        return 0;
+    }
+
+    int32_t SmartXVolumeHandler::ReadBlocks(const uint64_t &offsetInBytes, uint64_t &bufferSizeInBytes, std::shared_ptr<uint8_t[]> &buffer,
+                                            std::shared_ptr<uint8_t[]> &calBuffer, std::shared_ptr<uint8_t[]> &readBuffer)
+    {
+
+        int res = ReadData(m_zbs_context, m_volId.c_str(), offsetInBytes, bufferSizeInBytes, buffer);
+        if (res != 0)
+        {
+            ERRLOG("Backup Volume [%s] failed.", m_newCreateVolInfo.m_name.c_str());
+            return FAILED;
+        }
+        uint64_t readStartAddr = offsetInBytes / DEFAULT_BLOCK_SIZE * SHA256_DIGEST_LENGTH;
+
+        if (m_backupType == AppProtect::BackupJobType::INCREMENT_BACKUP)
+        {
+            if (CalculateSha256::CalculateSha256Value(buffer, bufferSizeInBytes, calBuffer) != SUCCESS)
+            {
+                ERRLOG("Volume calculate hash data failed. start addr: %lld", offsetInBytes);
+                return FAILED;
+            }
+            if (ReadHashData(readStartAddr, readBuffer))
+            {
+                if (memcmp(readBuffer.get(), calBuffer.get(), SHA256_DIGEST_LENGTH) == 0)
+                {
+                    return DATA_SAME_IGNORE_WRITE;
+                }
+            }
+            else
+            {
+                WARNLOG("Read volume hash data failed, start addr: %llu, change the backuptype to full backup",
+                        readStartAddr);
+                m_backupType = AppProtect::BackupJobType::FULL_BACKUP;
+            }
+
+            if (!UpdateHashValue(readStartAddr, calBuffer))
+            {
+                ERRLOG("Failed to update hash value, start addr(%lld).", readStartAddr);
+                return FAILED;
+            }
+        }
+        else if (m_backupType == AppProtect::BackupJobType::FULL_BACKUP)
+        {
+            if (memcmp(buffer.get(), GetAllZeroDirtyRangeDataPtr().get(), DIRTY_RANGE_BLOCK_SIZE) == 0)
+            {
+                calBuffer = GetAllZeroDirtyRangeShaPtr();
+                if (calBuffer == nullptr)
+                {
+                    ERRLOG("Failed to get all zero dirty range sha ptr.");
+                    return FAILED;
+                }
+                if (!UpdateHashValue(readStartAddr, calBuffer))
+                {
+                    ERRLOG("Failed to update hash value, start addr(%lld).", readStartAddr);
+                    return FAILED;
+                }
+                return DATA_ALL_ZERO_IGNORE_WRITE;
+            }
+            if (CalculateSha256::CalculateSha256Value(buffer, bufferSizeInBytes, calBuffer) != SUCCESS)
+            {
+                ERRLOG("Volume calculate hash data failed. start addr: %lld", offsetInBytes);
+                return FAILED;
+            }
+            if (!UpdateHashValue(readStartAddr, calBuffer))
+            {
+                ERRLOG("Failed to update hash value, start addr(%lld).", readStartAddr);
+                return FAILED;
+            }
+        }
+        return SUCCESS;
+    }
+
+    std::shared_ptr<uint8_t[]> SmartXVolumeHandler::GetAllZeroDirtyRangeShaPtr()
+    {
+        if (m_allZeroDirtyRangeShaPtr != nullptr)
+        {
+            return m_allZeroDirtyRangeShaPtr;
+        }
+        static std::mutex mtx;
+        std::lock_guard<std::mutex> lock(mtx);
+        if (m_allZeroDirtyRangeShaPtr == nullptr)
+        {
+            std::shared_ptr<unsigned char[]> dirtyRangeDataPtr = std::make_unique<unsigned char[]>(DIRTY_RANGE_BLOCK_SIZE);
+            memset_s(dirtyRangeDataPtr.get(), DIRTY_RANGE_BLOCK_SIZE, 0, DIRTY_RANGE_BLOCK_SIZE);
+            m_allZeroDirtyRangeShaPtr = std::make_unique<unsigned char[]>(SHA256_DIGEST_LENGTH);
+            if (CalculateSha256::CalculateSha256Value(dirtyRangeDataPtr, static_cast<uint64_t>(DIRTY_RANGE_BLOCK_SIZE),
+                                                      m_allZeroDirtyRangeShaPtr) != SUCCESS)
+            {
+                ERRLOG("Cal all zero data's sha256 value failed.");
+            }
+        }
+        return m_allZeroDirtyRangeShaPtr;
+    }
+
+    int32_t SmartXVolumeHandler::WriteData(zbs_t zbs, const char *volume_id, uint64_t offsetInBytes, uint64_t &bufferSizeInBytes, std::shared_ptr<uint8_t[]> &buffer)
+    {
+        //DBGLOG("---Write at offset %llu, size %d---", offsetInBytes, bufferSizeInBytes);
+        // 将数据写入volume
+        int res = WriteDataExtended(zbs, volume_id, buffer, bufferSizeInBytes, offsetInBytes);
+        if (res != 0)
+        {
+            ERRLOG("Write volume failed at offset %d, rc: %s", offsetInBytes, zbs_strerror(res));
+            return res;
+        }
+
+        return 0;
+    }
+
+    int32_t SmartXVolumeHandler::WriteDataExtended(zbs_t zbs, const char *volume_id, std::shared_ptr<uint8_t[]> data, uint64_t dataSize, uint64_t offset)
+    {        
+        uint64_t bytesToWrite = dataSize;
+        uint64_t writeOffset = offset;
+        uint8_t *dataPtr = data.get();
+
+        while (bytesToWrite > 0)
+        {
+            uint64_t chunkSize = std::min(bytesToWrite, ZBS_MAX_RW_SIZE);
+
+            int res = zbs_write(zbs, volume_id, reinterpret_cast<char *>(dataPtr), chunkSize, writeOffset);
+            if (res != 0)
+            {
+                ERRLOG("Write volume failed at offset %llu, chunk size: %llu, rc: %s",
+                       writeOffset, chunkSize, zbs_strerror(res));
+                return res;
+            }
+
+            bytesToWrite -= chunkSize;
+            writeOffset += chunkSize;
+            dataPtr += chunkSize;
+        }
+
+        return 0;
+    }
+
+    int32_t SmartXVolumeHandler::WriteBlocks(const uint64_t &offsetInBytes, uint64_t &bufferSizeInBytes, std::shared_ptr<uint8_t[]> &buffer)
+    {
+        if (m_zbs_context == nullptr || buffer == nullptr)
+        {
+            ERRLOG("ZBS context is empty.");
+            return Module::FAILED;
+        }
+        if (WriteData(m_zbs_context, m_volId.c_str(), offsetInBytes, bufferSizeInBytes, buffer) != 0)
+        {
+            return Module::FAILED;
+        }
+        int32_t ret = SUCCESS;
+        TP_START("TP_WriteBlocks", 1, &ret);
+        TP_END
+        if (ret == FAILED)
+        {
+            return Module::FAILED;
+        }
+
+        return SUCCESS;
+    }
+
+    int32_t SmartXVolumeHandler::InitializeVolumeInfo()
+    {
+        if (m_jobHandle == nullptr)
+        {
+            ERRLOG("Job handle is null.");
+            return FAILED;
+        }
+        m_isBackup = m_jobHandle->GetJobType() == JobType::BACKUP;
+        m_volSizeInBytes = m_volInfo.m_volSizeInBytes; // 卷大小
+        m_taskId = m_jobHandle->GetTaskId();
+        InitRepoHandler();
+        if (m_isBackup && BackupInitBaseInfo() != SUCCESS)
+        {
+            return FAILED;
+        }
+        m_serverId = GetProxyHostId();
+        if (m_serverId.empty())
+        {
+            ERRLOG("Get server id failed, %s.", m_taskId.c_str());
+            return FAILED;
+        }
+
+        m_appEnv = m_jobHandle->GetAppEnv();
+        m_application = m_jobHandle->GetApp();
+        return SUCCESS;
+    }
+
+    int32_t SmartXVolumeHandler::BackupInitBaseInfo()
+    {
+        if (m_metaRepoHandler == nullptr || m_volumeInfoRepoHandler == nullptr)
+        {
+            ERRLOG("Create meta repository failed.");
+            return FAILED;
+        }
+        m_volHashFile = m_metaRepoPath + VIRT_PLUGIN_VOLUMES_HASH_DIR + m_volInfo.m_uuid + "_hash.record";
+        m_backupType = m_jobHandle->GetBackupType();
+        m_volHashFileIsExist = m_metaRepoHandler->Exists(m_volHashFile);
+        m_snapshotCreateVolumeFile = m_metaRepoPath + VIRT_PLUGIN_SNAPHOT_CREATE_VOLUME_INFO;
+        if (m_backupType == AppProtect::BackupJobType::FULL_BACKUP || (!m_volHashFileIsExist))
+        {
+            m_backupType = AppProtect::BackupJobType::FULL_BACKUP;
+            std::string hashDir = m_metaRepoPath + VIRT_PLUGIN_VOLUMES_HASH_DIR;
+            m_metaRepoHandler->CreateDirectory(hashDir);
+            if (m_metaRepoHandler->Open(m_volHashFile, "w") != SUCCESS)
+            {
+                ERRLOG("Create file %s failed.", m_volHashFile.c_str());
+                return FAILED;
+            }
+            if (m_metaRepoHandler->Close() != SUCCESS)
+            {
+                ERRLOG("Close file %s failed.", m_volHashFile.c_str());
+                return FAILED;
+            }
+        }
+
+        if (m_metaRepoHandler->Open(m_volHashFile, "r+") != SUCCESS)
+        {
+            ERRLOG("Open file(%s) failed.", m_volHashFile.c_str());
+            return FAILED;
+        }
+        return SUCCESS;
+    }
+    int32_t SmartXVolumeHandler::GetDirtyRanges(const VolSnapInfo &preVolSnapshot, const VolSnapInfo &curVolSnapshot,
+                                                DirtyRanges &dirtyRanges, const uint64_t startOffset, uint64_t &endOffset)
+    {
+        if (m_zbs_context == nullptr || curVolSnapshot.m_snapshotId.empty())
+        {
+            dirtyRanges.UseFull();
+            DirtyRange everything(startOffset, endOffset - startOffset);
+            (void)dirtyRanges.AddRange(everything);
+            return SUCCESS;            
+        }
+        zbs_snapshot_t snapshot;
+        int res = zbs_snapshot_get_by_id(m_zbs_context, curVolSnapshot.m_storageSnapId.c_str(), &snapshot);
+        if (res != 0)
+        {
+            ERRLOG("Failed to get snapshot info, rc: %s", zbs_strerror(res));
+            return FAILED;
+        }
+        zbs_diff_t diff;
+        DBGLOG("Backup Type:[%d].preSnapshotId: [%s], curSnapshotId:[%s]", m_backupType, preVolSnapshot.m_storageSnapId.c_str(), curVolSnapshot.m_storageSnapId.c_str());
+                
+        if (m_backupType == AppProtect::BackupJobType::FULL_BACKUP)
+        {
+            if (zbs_get_written_area(m_zbs_context, curVolSnapshot.m_storageSnapId.c_str(), startOffset >> 30, endOffset >> 30, &diff) != 0)
+            {
+                ERRLOG("FULL: Get volume diff failed.SnapshotId: %s", curVolSnapshot.m_snapshotId.c_str());
+                return FAILED;
+            }
+        }
+        else
+        {
+            if (zbs_get_volume_diff(m_zbs_context, preVolSnapshot.m_storageSnapId.c_str(), curVolSnapshot.m_storageSnapId.c_str(), startOffset >> 30, endOffset >> 30, &diff) != 0)
+            {
+                ERRLOG("INRC: Get volume diff failed.preSnapshotId: [%s], curSnapshotId:[%s]", preVolSnapshot.m_storageSnapId.c_str(), curVolSnapshot.m_storageSnapId.c_str());
+                return FAILED;
+            } 
+        }
+        
+
+        zbs_diff_iter_t iter = zbs_diff_iter_begin(diff, snapshot.block_size);
+
+        while (iter != zbs_diff_iter_end(diff))
+        {
+            diff_range_t range = zbs_diff_iter_deref(iter);
+            //DBGLOG("Range start [%u], size [%d]", range.start, range.length);
+            DirtyRange dr(range.start, range.length);
+            dirtyRanges.AddRange(dr);
+            iter = zbs_diff_iter_next(iter);
+        }
+
+        return SUCCESS;
+    }
+
+    bool SmartXVolumeHandler::ReadHashData(uint64_t startAddr, std::shared_ptr<uint8_t[]> &hashBuffer)
+    {
+        int32_t retryTimes = 0;
+        while (retryTimes < MAX_EXEC_COUNT)
+        {
+            std::lock_guard<std::mutex> lock(m_metaRepoHandler->m_repoMutex);
+            if (m_metaRepoHandler->Seek(startAddr) != SUCCESS)
+            {
+                ERRLOG("Seek hash file <%llu> failed", startAddr);
+                sleep(RETRY_INTERVAL_SECOND);
+                retryTimes++;
+                continue;
+            }
+            if (m_metaRepoHandler->Read(hashBuffer, SHA256_DIGEST_LENGTH) == SHA256_DIGEST_LENGTH)
+            {
+                return true;
+            }
+            ERRLOG("Read hash to file failed, try again.");
+            sleep(RETRY_INTERVAL_SECOND);
+            retryTimes++;
+        }
+        return false;
+    }
+
+    bool SmartXVolumeHandler::UpdateHashValue(uint64_t startAddr, std::shared_ptr<uint8_t[]> &hashBuffer)
+    {
+        int32_t retryTimes = 0;
+        while (retryTimes < MAX_EXEC_COUNT)
+        {
+            {
+                std::lock_guard<std::mutex> lock(m_metaRepoHandler->m_repoMutex);
+                if (m_metaRepoHandler->Seek(startAddr) != SUCCESS)
+                {
+                    ERRLOG("Seek hash file <%llu> failed", startAddr);
+                    sleep(RETRY_INTERVAL_SECOND);
+                    retryTimes++;
+                    continue;
+                }
+                if (m_metaRepoHandler->Write(hashBuffer, SHA256_DIGEST_LENGTH) == SHA256_DIGEST_LENGTH)
+                {
+                    return true;
+                }
+            }
+            ERRLOG("Write hash to file failed, try again.");
+            sleep(RETRY_INTERVAL_SECOND);
+            retryTimes++;
+        }
+        return false;
+    }
+
+    uint64_t SmartXVolumeHandler::GetVolumeSize()
+    {
+        return m_volInfo.m_volSizeInBytes;
+    }
+
+    int32_t SmartXVolumeHandler::CleanLeftovers()
+    {
+        return SUCCESS;
+    }
+
+    int32_t SmartXVolumeHandler::Flush()
+    {
+        return SUCCESS;
+    }
+
+    int32_t SmartXVolumeHandler::TestDeviceConnection(const std::string &authExtendInfo, int32_t &erroCode)
+    {
+        return SUCCESS;
+    }
+
+    std::shared_ptr<DiskDeviceFile> SmartXVolumeHandler::GetDiskDeviceFile()
+    {
+        return nullptr;
+    }
+}

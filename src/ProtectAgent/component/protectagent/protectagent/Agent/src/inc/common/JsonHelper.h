@@ -48,7 +48,7 @@ inline bool JsonValueToStruct(Json::Value& jsonValue, T& t)
     try {
         tmpValue.Serial(jsonValue, true);
     } catch (std::exception& e) {
-        COMMLOG(OS_LOG_ERROR, "Json value to struct throw a exception. %s", e.what());
+        COMMLOG(OS_LOG_ERROR, "Json value to struct throw a exception. %s, [%s]", e.what(), jsonValue.toStyledString().c_str());
         return false;
     }
 

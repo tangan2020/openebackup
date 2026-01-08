@@ -138,7 +138,16 @@ function uncompress_deps
     cp -arf ${tmp_path}/bin/patchelf "${REST_VIRT_PATH}/deps"
     cp -arf ${tmp_path}/install/python3.pluginFrame.${SYS_NAME}.tar.gz "${REST_VIRT_PATH}/deps"
 
+    if [ ! -d "${REST_VIRT_PATH}/src/volume_handlers/smartx_volume/zadp/lib64" ]; then
+        echo "INFO: ZADP libs not found, copy zadp lib64, SYSNAME: ${SYS_NAME}"
+        mkdir -p ${REST_VIRT_PATH}/src/volume_handlers/smartx_volume/zadp/
+        cp "${OPEN_VIRT_PATH}/${SYS_NAME}/Zadplib_${SYS_NAME}.tar.gz" "${tmp_path}"
+        tar -zxf "${tmp_path}/Zadplib_${SYS_NAME}.tar.gz" -C "${tmp_path}"
+        cp -r "${tmp_path}/zadp/lib64" ${REST_VIRT_PATH}/src/volume_handlers/smartx_volume/zadp/
+    fi
+    
     rm -rf "${tmp_path}"
+    
 }
 
 function copy_opensource_deps
