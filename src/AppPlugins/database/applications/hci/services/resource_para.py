@@ -61,6 +61,7 @@ class ResourcePara:
         for az in az_list:
             if id == az.get("id", None):
                 return az.get("name", None)
+        return None
 
     def set_auth_info(self):
         """
