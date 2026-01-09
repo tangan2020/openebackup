@@ -12,6 +12,7 @@
 */
 package openbackup.smartx.protection.access.provider.indexer;
 
+import com.huawei.oceanprotect.copy.sdk.CopyEntityService;
 import com.huawei.oceanprotect.system.base.user.service.ResourceSetApi;
 
 import com.google.common.collect.ImmutableList;
@@ -28,7 +29,6 @@ import openbackup.data.protection.access.provider.sdk.restore.RestoreObject;
 import openbackup.data.protection.access.provider.sdk.restore.RestoreProvider;
 import openbackup.data.protection.access.provider.sdk.restore.RestoreRequest;
 import openbackup.system.base.common.utils.JSONObject;
-import openbackup.system.base.sdk.copy.CopyRestApi;
 import openbackup.system.base.sdk.resource.model.ResourceSubTypeEnum;
 
 import org.springframework.stereotype.Component;
@@ -55,13 +55,14 @@ public class SmartxFlrProvider extends AbstractVmFileLevelRestoreProvider implem
      * @param flrService flrService
      * @param resourceSetApi resourceSetApi
      */
-    public SmartxFlrProvider(CopyRestApi copyRestApi, ResourceService resourceService,
-                             ProtectedResourceMonitorService protectedResourceMonitorService,
-                             IvmFileLevelRestoreService flrService,
-                             ResourceSetApi resourceSetApi) {
-        super(copyRestApi, resourceService, protectedResourceMonitorService, flrService, resourceSetApi);
+    public SmartxFlrProvider( CopyEntityService copyEntityService,
+                                         ResourceService resourceService,
+                                         ProtectedResourceMonitorService protectedResourceMonitorService,
+                                         IvmFileLevelRestoreService flrService,
+                                         ResourceSetApi resourceSetApi
+    ) {
+        super(copyEntityService, resourceService, protectedResourceMonitorService, flrService, resourceSetApi);
     }
-
     /**
      * 生成快照元数据信息
      *
