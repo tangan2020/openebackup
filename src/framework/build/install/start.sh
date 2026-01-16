@@ -187,12 +187,12 @@ start_plugin()
             curPid=$(ps -efww | grep -E "./bin/${executable_file}\>" | grep -v start.sh | grep -v grep | ${AWK} '{print $2}')
         fi
         if [ -n "${curPid}" ]; then
-            log_echo "INFO" "Start nas process sucessfully. Process id is ${curPid}" >> ${LOG_FILE}
+            log_echo "INFO" "Start ${PLUGIN_NAME} process sucessfully. Process id is ${curPid}" >> ${LOG_FILE}
             return 0
         fi
         let i+=1
     done
-    log_echo "ERROR" "Failed to start the nas process." >> ${LOG_FILE}
+    log_echo "ERROR" "Failed to start the ${PLUGIN_NAME} process." >> ${LOG_FILE}
     return 1
 }
 
