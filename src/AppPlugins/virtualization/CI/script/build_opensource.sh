@@ -109,7 +109,7 @@ function copy_3rd_lib()
 
     cp -rf ${VIRT_ROOT_DIR}/src/volume_handlers/smartx_volume/zadp/lib64/lib*.so* ${OUTPUT_PKG_PATH}/lib/3rd
     if [ $? -ne 0 ]; then
-        echo "Error: Failed to copy libunwind libraries"
+        echo "Error: Failed to copy zadp libraries"
         exit 1
     fi         
     
