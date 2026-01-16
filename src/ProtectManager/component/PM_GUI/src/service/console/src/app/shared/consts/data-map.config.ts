@@ -8309,7 +8309,7 @@ export const DataMap = {
       label: 'ProtectManager'
     },
     openSource: {
-      value: '闪捷数据备份与恢复系统',
+      value: '鲲洺智安数据备份与恢复系统',
       label: 'open-eBackup'
     }
   },

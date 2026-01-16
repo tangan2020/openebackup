@@ -198,7 +198,6 @@ export class SmartxRestoreComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    console.log(this.rowCopy, 'this.rowCopy');
     this.isNutanix =
       this.rowCopy?.resource_type === DataMap.Resource_Type.nutanix.value;
     this.initConfig();
@@ -718,9 +717,7 @@ export class SmartxRestoreComponent implements OnInit, OnDestroy {
       return;
     }
     const properties = JSON.parse(this.rowCopy?.properties);
-    console.log(properties, 'properties');
     const networks = properties?.interfaceList;
-    console.log(networks, 'networks');
     this.networkTableData = {
       data: networks || [],
       total: size(networks) || 0
@@ -1605,7 +1602,6 @@ export class SmartxRestoreComponent implements OnInit, OnDestroy {
       const targetPortGroup = find(this.targetPortGroupOptions, {
         uuid: item.recoveryPortGroup
       });
-      console.log(targetPortGroup, 'targetPortGroup');
       const details = JSON.parse(targetPortGroup.extendInfo?.details || '{}');
       assign(details, { id: item.recoveryPortGroup });
       return {
@@ -1645,7 +1641,6 @@ export class SmartxRestoreComponent implements OnInit, OnDestroy {
   restore(): Observable<void> {
     return new Observable<void>((observer: Observer<void>) => {
       const params = this.getParams();
-      console.log(params, 'params');
       if (
         this.formGroup.value.restoreTo === RestoreV2LocationType.ORIGIN &&
         !this.checkOriginalDatastore()
